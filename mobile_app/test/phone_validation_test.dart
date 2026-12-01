@@ -36,11 +36,11 @@ void main() {
     test('rejects what the server rejects', () {
       for (final bad in [
         '',
-        '01',              // the guess that used to pass
-        '0102452777',      // one short
-        '010245277701',    // one long
-        '01324527770',     // 13 is not an Egyptian mobile prefix
-        '+20 2 24527770',  // Cairo landline
+        '01', // the guess that used to pass
+        '0102452777', // one short
+        '010245277701', // one long
+        '01324527770', // 13 is not an Egyptian mobile prefix
+        '+20 2 24527770', // Cairo landline
         'not a number',
       ]) {
         expect(normalizeMobile(bad), '', reason: bad);
@@ -63,7 +63,11 @@ void main() {
       expect(composeMobile('20', '1024527770'), '+201024527770');
       expect(composeMobile('20', '102452777'), '');
       expect(composeMobile('966', '512345678'), '+966512345678');
-      expect(composeMobile('966', '112345678'), '', reason: 'not a Saudi mobile prefix');
+      expect(
+        composeMobile('966', '112345678'),
+        '',
+        reason: 'not a Saudi mobile prefix',
+      );
     });
 
     test('splitMobile seeds the picker from a stored number', () {
@@ -78,14 +82,23 @@ void main() {
 
       final junk = splitMobile('nonsense');
       expect(junk.matched, isFalse);
-      expect(junk.dial, defaultDial, reason: 'falls back to the default market');
+      expect(
+        junk.dial,
+        defaultDial,
+        reason: 'falls back to the default market',
+      );
     });
 
     test('each country advertises an example of its own valid shape', () {
       for (final c in countries) {
-        expect(isValidNational(c.dial, c.example), isTrue,
-            reason: '${c.iso} placeholder must be a number the rules accept');
-        expect(c.example.length, nationalLength(c.dial), reason: c.iso);
+        expect(
+          isValidNational(c.dial, c.example),
+          isTrue,
+          reason: '${c.iso} placeholder must be a number the rules accept',
+        );
+        // Some countries allow several lengths (Somalia: 7 to 9); the box is sized for
+        // the longest.
+        expect(c.example.length, lessThanOrEqualTo(nationalLength(c.dial)), reason: c.iso);
       }
     });
   });
@@ -101,6 +114,30 @@ void main() {
       for (final bad in ['', 'a@b', 'a b@c.com', '@b.com', 'a@.com', null]) {
         expect(isEmail(bad), isFalse, reason: '$bad');
       }
+    });
+  });
+
+  group('the Arab world, Turkey and Iran (client, 2026-12-01)', () {
+    test('every country in the picker accepts its own example number', () {
+      expect(countries, hasLength(24));
+      for (final c in countries) {
+        expect(
+          composeMobile(c.dial, c.example),
+          '+${c.dial}${c.example}',
+          reason: c.iso,
+        );
+        expect(
+          normalizeMobile('00${c.dial}${c.example}'),
+          '+${c.dial}${c.example}',
+          reason: c.iso,
+        );
+      }
+    });
+
+    test('Syria and Libya, refused before, are accepted', () {
+      expect(normalizeMobile('+963 944 567 890'), '+963944567890');
+      expect(normalizeMobile('00218912345678'), '+218912345678');
+      expect(normalizeMobile('+218212345678'), ''); // Tripoli landline
     });
   });
 }
