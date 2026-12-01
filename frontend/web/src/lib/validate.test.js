@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   COUNTRIES, composeMobile, isEmail, nationalDigits, nationalLength, normalizeMobile, splitMobile,
 } from './validate.js';
@@ -68,7 +68,25 @@ it('offers one example per country, and every example is itself valid', () => {
   expect(COUNTRIES[0].iso).toBe('EG');           // the default sits first
   for (const country of COUNTRIES) {
     expect(country.example).toMatch(/^\d+$/);
-    expect(country.example.length).toBe(nationalLength(country.dial));
+    // Some countries allow several lengths (Somalia: 7 to 9); the box is sized for the longest.
+    expect(country.example.length).toBeLessThanOrEqual(nationalLength(country.dial));
     expect(composeMobile(country.dial, country.example)).toBe(`+${country.dial}${country.example}`);
   }
+});
+
+describe('the Arab world, Turkey and Iran (client, 2026-12-01)', () => {
+  it('offers every country and accepts its own example number', () => {
+    expect(COUNTRIES).toHaveLength(24);
+    for (const c of COUNTRIES) {
+      expect(composeMobile(c.dial, c.example)).toBe(`+${c.dial}${c.example}`);
+      expect(normalizeMobile(`00${c.dial}${c.example}`)).toBe(`+${c.dial}${c.example}`);
+    }
+  });
+
+  it('takes the numbers that were refused before', () => {
+    expect(normalizeMobile('+963 944 567 890')).toBe('+963944567890');   // Syria
+    expect(normalizeMobile('00218912345678')).toBe('+218912345678');     // Libya
+    expect(composeMobile('218', '0912345678')).toBe('+218912345678');    // trunk 0 typed
+    expect(normalizeMobile('+218212345678')).toBe('');                    // Tripoli landline
+  });
 });
