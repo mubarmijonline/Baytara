@@ -112,14 +112,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         ),
       ];
 
-  Future<void> _finish() async {
+  /// Leaves the tour for good. The last page offers three ways out (client, 2026-12-09):
+  /// create an account, sign in, or look around first.
+  Future<void> _finish([String to = '/']) async {
     await ref.read(onboardingSeenProvider.notifier).complete();
-    if (mounted) context.go('/');
+    if (mounted) context.go(to);
   }
+
+  /// Skip goes to the last page rather than past it, so nobody misses the choice between
+  /// creating an account and signing in.
+  void _skip(int total) => _controller.animateToPage(
+        total - 1,
+        duration: const Duration(milliseconds: 520),
+        curve: Curves.easeOutCubic,
+      );
 
   void _next(int total) {
     if (_offset.round() >= total - 1) {
-      _finish();
+      _finish('/auth?mode=signup');
       return;
     }
     _controller.nextPage(
@@ -183,13 +193,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                     child: Row(children: [
                       Image.asset('assets/brand/wordmark_white.png', height: 22),
                       const Spacer(),
-                      TextButton(
-                        onPressed: _finish,
-                        style: TextButton.styleFrom(
-                          foregroundColor: Colors.white.withValues(alpha: 0.75),
+                      if (!isLast)
+                        TextButton(
+                          onPressed: () => _skip(pages.length),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white.withValues(alpha: 0.75),
+                          ),
+                          child: Text(l.onboardSkip),
                         ),
-                        child: Text(l.onboardSkip),
-                      ),
                     ]),
                   ),
                   Expanded(
@@ -220,11 +231,39 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                       ),
                       const SizedBox(height: 24),
                       _CtaButton(
-                        label: isLast ? l.onboardStart : l.onboardNext,
+                        label: isLast ? l.onboardCreateAccount : l.onboardNext,
                         showArrow: !isLast,
                         accent: pages[index].accent,
                         onPressed: () => _next(pages.length),
                       ),
+                      if (isLast) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: OutlinedButton(
+                            onPressed: () => _finish('/auth'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: BorderSide(color: Colors.white.withValues(alpha: 0.6)),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(15)),
+                            ),
+                            // Styled on the Text, not the button: a button textStyle without
+                            // the family drops the app's Arabic font.
+                            child: Text(l.onboardSignIn,
+                                style: const TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.w700)),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => _finish(),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white.withValues(alpha: 0.75),
+                          ),
+                          child: Text(l.onboardBrowse),
+                        ),
+                      ],
                     ]),
                   ),
                 ],

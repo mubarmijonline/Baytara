@@ -77,7 +77,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.signIn,
-        builder: (_, state) => SignInScreen(next: state.uri.queryParameters['next']),
+        builder: (_, state) => SignInScreen(
+          next: state.uri.queryParameters['next'],
+          signUp: state.uri.queryParameters['mode'] == 'signup',
+        ),
       ),
       GoRoute(
         path: Routes.phoneGate,
