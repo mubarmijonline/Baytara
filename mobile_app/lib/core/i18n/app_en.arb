@@ -605,5 +605,8 @@
   "sonarMeasureSmallVesicle": "Inner chorionic cavity ICC",
   "sonarMeasureSmallTrunk": "Body/abdominal diameter BD",
   "sonarWeeks": "{w} weeks",
-  "sonarWeeksDays": "{w} weeks {d} days"
+  "sonarWeeksDays": "{w} weeks {d} days",
+  "onboardCreateAccount": "Create an account",
+  "onboardSignIn": "I have an account, sign in",
+  "onboardBrowse": "Browse without an account"
 }

@@ -11,13 +11,17 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/validation/phone.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_repository.dart';
+import 'google_sign_in_button.dart';
 import 'phone_field.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
-  const SignInScreen({super.key, this.next});
+  const SignInScreen({super.key, this.next, this.signUp = false});
 
   /// Where the user was going before the guard sent them here.
   final String? next;
+
+  /// Open on the "create account" tab (the onboarding's "إنشاء حساب").
+  final bool signUp;
 
   @override
   ConsumerState<SignInScreen> createState() => _SignInScreenState();
@@ -25,7 +29,8 @@ class SignInScreen extends ConsumerStatefulWidget {
 
 class _SignInScreenState extends ConsumerState<SignInScreen>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 2, vsync: this);
+  late final TabController _tabs =
+      TabController(length: 2, vsync: this, initialIndex: widget.signUp ? 1 : 0);
 
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -199,14 +204,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
                             const Expanded(child: Divider()),
                           ]),
                           const SizedBox(height: 12),
-                          OutlinedButton.icon(
+                          GoogleSignInButton(
+                            label: l.authContinueWithGoogle,
                             onPressed: _busy ? null : () => _submitGoogle(id),
-                            icon: const Icon(Icons.g_mobiledata, size: 28),
-                            label: Text(l.authContinueWithGoogle),
-                            style: OutlinedButton.styleFrom(
-                              minimumSize:
-                                  const Size(double.infinity, BrandLayout.minTouchTarget),
-                            ),
                           ),
                         ],
                       ),

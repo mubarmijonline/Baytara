@@ -39,7 +39,7 @@
   "authPassword": "كلمة المرور",
   "authName": "الاسم",
   "authPhone": "رقم الهاتف",
-  "authContinueWithGoogle": "المتابعة عبر Google",
+  "authContinueWithGoogle": "المتابعة باستخدام Google",
   "authOr": "أو",
   "authCreateAccount": "إنشاء الحساب",
   "authPasswordTooShort": "كلمة المرور ٨ أحرف على الأقل.",
@@ -612,5 +612,8 @@
   "sonarWeeks": "{w} أسبوع",
   "@sonarWeeks": {"placeholders": {"w": {"type": "int"}}},
   "sonarWeeksDays": "{w} أسبوع و {d} يوم",
-  "@sonarWeeksDays": {"placeholders": {"w": {"type": "int"}, "d": {"type": "int"}}}
+  "@sonarWeeksDays": {"placeholders": {"w": {"type": "int"}, "d": {"type": "int"}}},
+  "onboardCreateAccount": "إنشاء حساب",
+  "onboardSignIn": "لديّ حساب، تسجيل الدخول",
+  "onboardBrowse": "تصفّح بدون حساب"
 }
