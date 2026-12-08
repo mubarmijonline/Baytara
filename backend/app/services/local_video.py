@@ -31,6 +31,22 @@ def lesson_dir(app, lesson_id):
     return video_root(app) / str(lesson_id)
 
 
+def packaged_duration_seconds(app, lesson_id):
+    """The exact length of a packaged video, from its own playlist (the #EXTINF segment
+    durations), or None when it is not packaged. Whole minutes are fine for a catalogue
+    card, not for deciding where a video ends: a 47-second clip stored as "1 minute" could
+    never be completed, and resumed itself at its own end (app report, 2026-12-08)."""
+    for playlist in sorted(lesson_dir(app, lesson_id).glob("*/index.m3u8")):
+        try:
+            total = sum(float(line.split(":", 1)[1].split(",", 1)[0])
+                        for line in playlist.read_text().splitlines() if line.startswith("#EXTINF:"))
+        except (OSError, ValueError):
+            continue
+        if total > 0:
+            return int(round(total))
+    return None
+
+
 def probe_duration_minutes(path):
     """Video length in whole minutes, or None when ffprobe cannot tell."""
     try:

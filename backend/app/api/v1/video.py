@@ -81,6 +81,12 @@ def _resume_position_seconds(user, lesson):
     ).first()
     if not session or session.completion_percent >= 90:
         return 0
+    # The player said it reached the end last time: start again rather than at the end,
+    # where it would finish at once and report "ended" again, for ever (app, 2026-12-08).
+    last = (VideoPlaybackEvent.query.filter_by(session_id=session.id)
+            .order_by(VideoPlaybackEvent.id.desc()).first())
+    if last and last.event_type == "ended":
+        return 0
     duration = session.duration_seconds or ((lesson.duration_minutes or 0) * 60)
     position = max(0, int(session.current_position_seconds or 0))
     if duration and position >= max(duration - 5, 0):

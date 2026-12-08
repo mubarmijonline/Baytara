@@ -2,6 +2,8 @@ from datetime import datetime, timedelta, timezone
 from math import ceil, isfinite
 from uuid import UUID, uuid4
 
+from flask import current_app
+
 from ..extensions import db
 from ..models import Course, CourseVideo, VideoPlaybackEvent, VideoPlaybackSession
 
@@ -17,6 +19,20 @@ class PlaybackEventError(ValueError):
         self.code = code
         self.status = status
         super().__init__(code)
+
+
+def _known_duration_seconds(video):
+    """The length a session starts with. Exact for a video we host (its playlist); whole
+    minutes from the catalogue otherwise, until the player reports better."""
+    if not video:
+        return None
+    if getattr(video, "source", None) == "local":
+        from .local_video import packaged_duration_seconds
+
+        exact = packaged_duration_seconds(current_app, video.id)
+        if exact:
+            return exact
+    return video.duration_minutes * 60 if video.duration_minutes else None
 
 
 def _now():
@@ -95,7 +111,7 @@ def start_playback_attempt(
         user_agent=(user_agent or "")[:500] or None,
         status=status,
         reason=reason,
-        duration_seconds=(video.duration_minutes * 60) if video and video.duration_minutes else None,
+        duration_seconds=_known_duration_seconds(video),
         started_at=now,
         last_event_at=now,
     )

@@ -186,13 +186,13 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
 
-            // 4. Free videos.
+            // 4. Free videos. Titled as videos: the CMS's `new_title` is the website's
+            // "أحدث الدورات" (newest courses), and on this section it promised courses and
+            // opened videos (client, 2026-12-08).
             if (videos.items.isNotEmpty)
               SliverToBoxAdapter(
                 child: HomeSection(
-                  title: settings.home.newTitle.isNotEmpty
-                      ? settings.home.newTitle
-                      : l.videosTitle,
+                  title: l.videosTitle,
                   actionLabel: l.seeAll,
                   onAction: () => context.go('/videos'),
                   child: Padding(
