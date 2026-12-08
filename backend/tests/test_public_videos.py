@@ -504,3 +504,55 @@ def test_video_listing_filters_by_a_list_of_access_types(public_video_app):
     titles = {video["title"] for video in body["videos"]}
     assert titles == {"مقدمة", "خاص بالأطباء"}, titles
     assert body["total"] == 2
+
+
+def test_a_video_whose_last_session_ended_starts_again_from_the_beginning(public_video_app):
+    """App report, 2026-12-08: a 47-second clip stored as "1 minute" was resumed at 47 s,
+    its own end; the player finished at once, reported "ended", and the next open resumed
+    at the end again, for ever. A session the player ended is never resumed."""
+    from app.models import VideoPlaybackEvent
+
+    app, ids = public_video_app
+    client = app.test_client()
+    headers = _viewer_headers(client, "ended-phone")
+    with app.app_context():
+        student = User.query.filter_by(email="public-video-student@example.test").one()
+        video = db.session.get(Lesson, ids["Introduction"])
+        session = VideoPlaybackSession(
+            public_id="cccccccc-cccc-4ccc-8ccc-cccccccccccc", user_id=student.id, video_id=video.id,
+            video_title=video.title_en, access_type=video.access_type, device_id="ended-phone",
+            status="abandoned", current_position_seconds=47, max_position_seconds=47,
+            duration_seconds=60, completion_percent=78,
+            started_at=datetime(2026, 12, 8, 20, 56, tzinfo=timezone.utc),
+            last_event_at=datetime(2026, 12, 8, 20, 56, 10, tzinfo=timezone.utc),
+        )
+        db.session.add(session)
+        db.session.flush()
+        db.session.add(VideoPlaybackEvent(session_id=session.id, event_type="ended",
+                                          client_event_id="dddddddd-dddd-4ddd-8ddd-dddddddddddd"))
+        db.session.commit()
+
+    response = client.post("/api/v1/video/playback", headers=headers,
+                           json={"lesson_id": ids["Introduction"]})
+    assert response.status_code == 200
+    assert response.get_json()["resume_position_seconds"] == 0
+
+
+def test_a_self_hosted_video_is_timed_by_its_own_playlist(public_video_app, tmp_path):
+    from app.services.local_video import packaged_duration_seconds
+    from app.services.video_monitoring import _known_duration_seconds
+
+    app, ids = public_video_app
+    app.config["LOCAL_VIDEO_DIR"] = str(tmp_path / "videos")
+    with app.app_context():
+        video = db.session.get(Lesson, ids["Introduction"])
+        video.source, video.duration_minutes = "local", 1
+        rendition = tmp_path / "videos" / str(video.id) / "480p"
+        rendition.mkdir(parents=True)
+        rendition.joinpath("index.m3u8").write_text(
+            "#EXTM3U\n" + "".join(f"#EXTINF:{d},\nseg_{i:04d}.ts\n" for i, d in enumerate([8, 8, 8, 8, 8, 7]))
+            + "#EXT-X-ENDLIST\n")
+        assert packaged_duration_seconds(app, video.id) == 47
+        assert _known_duration_seconds(video) == 47          # not the 60 that "1 minute" says
+        video.source = "vdocipher"
+        assert _known_duration_seconds(video) == 60          # unchanged for hosted providers
