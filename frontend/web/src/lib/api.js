@@ -71,6 +71,17 @@ export function getDeviceGroup() {
   return signature;
 }
 
+// A phone's screen, "android 412x892", or '' off a phone. The app sends the same reading,
+// so the app and the browser on one phone count as one device (client, 2026-12-10): a
+// learner has to open the website on the phone to buy, and that must not take a slot.
+export function getDeviceScreen() {
+  const platform = platformClass();
+  if (platform !== 'android' && platform !== 'ios') return '';
+  const w = Math.round(window.screen?.width || 0);
+  const h = Math.round(window.screen?.height || 0);
+  return w && h ? `${platform} ${w}x${h}` : '';
+}
+
 // Public reads that are identical for every visitor and change rarely. Without this they
 // are refetched on every navigation -- categories and instructors alone are two round
 // trips per page, and from Egypt each is a few hundred milliseconds of a page that looks
@@ -177,6 +188,7 @@ async function authFetch(path, opts = {}, retried = false) {
       'Content-Type': 'application/json',
       'X-Baytara-Device-ID': getDeviceId(),
       'X-Baytara-Device-Group': getDeviceGroup(),
+      ...(getDeviceScreen() ? { 'X-Baytara-Device-Screen': getDeviceScreen() } : {}),
       ...(opts.headers || {}),
       ...(t ? { Authorization: `Bearer ${t}` } : {}),
     },

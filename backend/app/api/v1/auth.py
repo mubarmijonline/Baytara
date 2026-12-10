@@ -1,4 +1,5 @@
 import os
+import re
 import uuid
 from datetime import datetime, timezone
 
@@ -38,6 +39,57 @@ def _device_group():
     return (request.headers.get("X-Baytara-Device-Group") or "").strip()[:64] or None
 
 
+# A phone's screen as the client reports it: "android 412x892". The browser reads
+# window.screen and the app reads the display's size over its pixel ratio, which on the
+# same phone come out the same, give or take rounding. Phones only: on a desktop the
+# browser signature above already does this job and must stay as it is.
+_PHONE_SCREEN = re.compile(r"^(android|ios) (\d{3,4})x(\d{3,4})$")
+# The browser and the app may round the same screen a pixel apart.
+SCREEN_TOLERANCE = 2
+
+
+def _phone_screen():
+    """(platform, short side, long side) from X-Baytara-Device-Screen, or None.
+
+    Sides are sorted, so a phone held sideways at sign-in is still the same phone.
+    """
+    match = _PHONE_SCREEN.match((request.headers.get("X-Baytara-Device-Screen") or "").strip())
+    if not match:
+        return None
+    a, b = int(match.group(2)), int(match.group(3))
+    return match.group(1), min(a, b), max(a, b)
+
+
+def _same_phone(group, screen):
+    """Whether an existing group is a phone group for this screen."""
+    match = re.match(r"^(android|ios):(\d+)x(\d+)$", group or "")
+    if not match or match.group(1) != screen[0]:
+        return False
+    return (abs(int(match.group(2)) - screen[1]) <= SCREEN_TOLERANCE
+            and abs(int(match.group(3)) - screen[2]) <= SCREEN_TOLERANCE)
+
+
+def _phone_group(user, device_id):
+    """The group a phone joins: the one this account already has for this screen, or a new
+    one named after the screen.
+
+    The app and the browser on one phone cannot share storage any more than two browsers
+    can, so each has its own device id; the screen is what they have in common. The same
+    holds for a reinstalled app, whose new id would otherwise take a second slot.
+    Two phones of one model on one account count once; that loosens the limit, it never
+    locks anyone out.
+    """
+    screen = _phone_screen()
+    if not screen:
+        return None
+    rows = UserDevice.query.filter(UserDevice.user_id == user.id,
+                                   UserDevice.device_id != device_id).all()
+    for row in rows:
+        if _same_phone(row.group, screen):
+            return row.group
+    return f"{screen[0]}:{screen[1]}x{screen[2]}"
+
+
 def _register_device(user, device_id, label, group=None):
     """Device Limit (contract البند2): two devices, counted per machine.
 
@@ -47,7 +99,7 @@ def _register_device(user, device_id, label, group=None):
     """
     if not device_id:
         return True
-    group = group or _device_group() or device_id
+    group = group or _phone_group(user, device_id) or _device_group() or device_id
     now = datetime.now(timezone.utc)
     dev = UserDevice.query.filter_by(user_id=user.id, device_id=device_id).first()
     if dev:

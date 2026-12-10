@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import '../storage/device_id.dart';
 import '../storage/secure_store.dart';
 import 'api_error.dart';
+import 'device_screen.dart';
 import 'refresh_interceptor.dart';
 
 /// The marker the backend looks for before it will mint an OTP for a capture-protected
@@ -96,6 +97,9 @@ class ApiClient {
       ..['X-Baytara-Device-ID'] = await _deviceId.get()
       ..['Accept-Language'] = lang
       ..['User-Agent'] = kAppUserAgent;
+    // The app and the website on one phone count as one device (device_screen.dart).
+    final screen = deviceScreen();
+    if (screen != null) options.headers['X-Baytara-Device-Screen'] = screen;
 
     // Public GETs localise off ?lang= as well as the header; the backend checks the query
     // string first (req_lang in backend/app/utils.py). Sending both costs nothing.

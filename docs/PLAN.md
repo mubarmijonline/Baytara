@@ -6,6 +6,16 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 33: one phone is one device
+
+See `docs/milestones/33-one-phone-one-device.md`. Phone clients (website on a phone, and
+the app) send `X-Baytara-Device-Screen` ("android 412x892"). `_register_device` puts a
+phone into the account's existing group for that screen (2 px tolerance, sides sorted) or a
+new `android:412x892` group, so the app, the phone's browser and a reinstalled app share
+one slot. No schema change: the group string carries the screen. Desktop unchanged.
+
+---
+
 ## In flight, milestone 31: the App Store / Google Play review account
 
 See `docs/milestones/31-store-review-account.md`. One CLI command,
