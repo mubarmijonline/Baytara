@@ -95,6 +95,61 @@ def test_several_browsers_on_one_machine_are_one_device(app):
         assert len(UserDevice.groups_for(user.id)) == 2
 
 
+def phone_login(client, device_id, screen, group=None):
+    """A phone client: the app sends no machine signature, the browser sends its own, and
+    both send the screen (X-Baytara-Device-Screen)."""
+    hdrs = {"X-Baytara-Device-Screen": screen}
+    if group:
+        hdrs["X-Baytara-Device-Group"] = group
+    return client.post("/api/v1/auth/login",
+                       json={"email": EMAIL, "password": PASSWORD, "device_id": device_id},
+                       headers=hdrs)
+
+
+def groups(app):
+    with app.app_context():
+        user = User.query.filter_by(email=EMAIL).one()
+        return UserDevice.groups_for(user.id)
+
+
+def test_the_app_and_the_browser_on_one_phone_are_one_device(app):
+    """The client's rule (2026-12-10): a learner has to open the website on the phone to buy,
+    so the app and the phone's browser must not take two slots."""
+    client = app.test_client()
+    assert login(client, "laptop", group="laptop").status_code == 200
+    assert phone_login(client, "phone-app", "android 412x892").status_code == 200
+    # Chrome on the same phone: its own id and signature, a screen off by rounding, and
+    # held sideways. With the laptop and the app already in, it would be the third.
+    assert phone_login(client, "phone-chrome", "android 893x411",
+                       group="android-5e1f00aa").status_code == 200
+    assert groups(app) == {"laptop", "android:412x892"}
+
+
+def test_a_reinstalled_app_keeps_its_slot(app):
+    """A reinstall gets a new device id; it must not cost the slot the old install held."""
+    client = app.test_client()
+    assert login(client, "laptop", group="laptop").status_code == 200
+    assert phone_login(client, "install-1", "android 412x892").status_code == 200
+    assert phone_login(client, "install-2", "android 412x892").status_code == 200
+    assert len(groups(app)) == 2
+
+
+def test_a_different_phone_is_still_a_device(app):
+    client = app.test_client()
+    assert login(client, "laptop", group="laptop").status_code == 200
+    assert phone_login(client, "phone-a", "android 412x892").status_code == 200
+    # Another screen size, and an iPhone of the same size: both are other phones.
+    assert phone_login(client, "phone-b", "android 360x800").status_code == 403
+    assert phone_login(client, "iphone", "ios 412x892").status_code == 403
+
+
+def test_a_malformed_screen_header_changes_nothing(app):
+    client = app.test_client()
+    assert phone_login(client, "m1", "windows 1920x1080", group="win").status_code == 200
+    assert phone_login(client, "m2", "android 99999x1", group="other").status_code == 200
+    assert groups(app) == {"win", "other"}
+
+
 def test_removing_a_machine_frees_the_slot(app):
     client = app.test_client()
     first = headers(client, "machine-1")

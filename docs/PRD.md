@@ -106,8 +106,9 @@ What verification unlocks, by access tier:
   before any video, then returned to where it was going. The phone is printed in the video
   watermark, which is why it is mandatory.
 - **Device limit:** an account may be signed in on two machines. Several browsers on the same
-  machine count as one. Signing in on a third machine is refused with the list of registered
-  machines and a message explaining that a slot must be freed from one of them.
+  machine count as one, and so do the app and the browsers on the same phone. Signing in on a
+  third machine is refused with the list of registered machines and a message explaining that
+  a slot must be freed from one of them.
 - **Device change ("swap"):** from the account screen a learner may remove a machine themselves
   once per window (180 days by default, admin-set; the window starts at the first removal). The
   screen shows changes left and when the window resets. Once spent, the screen offers a request
@@ -272,8 +273,8 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
   someone who has it and the website for someone who does not.
 - **Policy pages** (privacy, terms, refund, delivery, about, contact) open on the website.
 - **Delete account:** in settings for a student, the same screen and rules as the website's.
-- Sign-out frees the device slot. Reinstalling the app on the same phone uses a new slot (device
-  identity is not restored from backups).
+- Sign-out frees the device slot. Reinstalling the app on the same phone keeps the phone's slot,
+  and the app and the website on one phone are one device.
 
 ---
 
