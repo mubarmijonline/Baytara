@@ -32,6 +32,6 @@ it is one device.
   a reinstalled app keeps its slot; a different screen or an iPhone of the same size is
   still refused as a third device; malformed headers change nothing.
 - [x] Website test for the header; app unit test for the reading; app analyze clean.
-- [ ] Live: a phone browser sign-in sends the header (checked on baytara.app).
+- [x] Live: laptop, app, Chrome on the same phone and a reinstall took 2 slots; another phone was refused (throwaway account, deleted).
 - [ ] With the next app release: the app and Chrome on one Android phone show as one
   device on the profile's devices tab.
