@@ -3,6 +3,6 @@
   "target": {
     "namespace": "android_app",
     "package_name": "app.baytara.app",
-    "sha256_cert_fingerprints": ["0E:52:14:67:E0:FE:64:D6:4E:EC:82:10:46:9F:64:A6:4D:BE:62:B0:05:E8:2D:4E:8F:E4:B4:DC:23:01:EF:E2"]
+    "sha256_cert_fingerprints": ["0E:52:14:67:E0:FE:64:D6:4E:EC:82:10:46:9F:64:A6:4D:BE:62:B0:05:E8:2D:4E:8F:E4:B4:DC:23:01:EF:E2", "14:EE:84:9E:3E:09:97:3B:14:70:88:95:59:54:81:29:73:91:50:F6:CF:D0:04:D2:A1:F5:D5:4F:38:8A:81:C6", "1D:B0:CB:0A:5F:54:1E:71:7D:9F:F5:9F:BA:FC:3C:B7:8E:AF:23:77:E5:C5:E4:2A:50:DB:B0:01:24:33:3B:7B"]
   }
 }]
