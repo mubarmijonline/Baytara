@@ -264,11 +264,11 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
   counts, course and video pages with the same vet-only lock, paths, bundles, instructors, library
   with the book reader, player, exams, certificates and verification of both kinds, verification
   routes, notifications, profile, payments history, settings.
-- **Purchase on Android:** the gateway opens in a secure browser tab; the return opens the app,
-  which asks the server for the outcome. Discount codes work as on the website.
-- **Purchase on iOS (reader model):** prices are shown and owned content plays, but there is no buy
-  button, no discount box and no link out. In place of a buy button the app shows the plain,
-  non-tappable sentence "لتفعيل الاشتراك أو شراء الدورة، يرجى زيارة موقعنا الإلكتروني baytara.app".
+- **Enrolling and buying are website-only, on both platforms:** the app shows prices and plays what
+  the account owns, with no buy, enrol or renew button and no discount box. An enrolled user gets
+  "watch now". Android says, as plain text and never a link, that enrolment is handled on
+  baytara.app; iOS says only that enrolment is not available in the app.
+- **Google sign-in** is offered on Android only.
 - **Sharing:** a book or article is shared as an ordinary website link that opens the app for
   someone who has it and the website for someone who does not.
 - **Policy pages** (privacy, terms, refund, delivery, about, contact) open on the website.
