@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.baytara.app",
+    "sha256_cert_fingerprints": ["0E:52:14:67:E0:FE:64:D6:4E:EC:82:10:46:9F:64:A6:4D:BE:62:B0:05:E8:2D:4E:8F:E4:B4:DC:23:01:EF:E2"]
+  }
+}]
