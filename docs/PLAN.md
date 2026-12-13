@@ -6,6 +6,14 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 34: Android release 1.0.1
+
+See `docs/milestones/34-android-release-1-0-1.md`. Merges the store-release branch (PR #4:
+signing, website-only enrolment, player theme fix) with everything on main since October,
+builds `1.0.1+20` with the Play upload key, and uploads it to Play Console.
+
+---
+
 ## In flight, milestone 33: one phone is one device
 
 See `docs/milestones/33-one-phone-one-device.md`. Phone clients (website on a phone, and
