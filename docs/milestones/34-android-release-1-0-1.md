@@ -1,6 +1,6 @@
 # 34 - Android release 1.0.1
 
-**Status:** bundle built and verified 2026-12-13; not uploaded yet.
+**Status:** in internal testing on Google Play since 2026-12-13; production still has 1.0.0.
 
 ## Goal
 
@@ -34,6 +34,7 @@ deliberate and harmless.
 
 - [x] `flutter analyze` clean, `flutter test` passes on the merged code (282 tests).
 - [x] The bundle is signed with the Baytara upload key (SHA-1 0F:4A:A8:...:F2:BE, the one Play Console shows).
-- [ ] Play Console accepts the bundle and the release is sent for review.
-- [ ] After approval: sign-in, a video and the calculator work on a real Android phone, and
+- [x] Play Console accepts the bundle; released to internal testing (2026-12-13).
+- [ ] Promoted to production after the phone check below.
+- [ ] On a tester's phone: email and Google sign-in, a video and the calculator work on a real Android phone, and
   the app and Chrome on that phone show as one device.
