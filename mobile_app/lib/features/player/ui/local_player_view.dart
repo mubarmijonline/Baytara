@@ -27,6 +27,8 @@ class LocalPlayerView extends StatefulWidget {
     this.watermark,
     this.resumePositionSeconds = 0,
     this.paused = false,
+    this.fullscreen = false,
+    this.onToggleFullscreen,
   });
 
   /// Absolute master playlist URL, token already in the query.
@@ -46,6 +48,12 @@ class LocalPlayerView extends StatefulWidget {
 
   /// The capture guard is holding playback down. Nothing may play while this is true.
   final bool paused;
+
+  /// Whether the screen is showing the video full screen; picks the button's icon.
+  final bool fullscreen;
+
+  /// The full-screen button. Hidden when null.
+  final VoidCallback? onToggleFullscreen;
 
   @override
   State<LocalPlayerView> createState() => _LocalPlayerViewState();
@@ -82,7 +90,9 @@ class _LocalPlayerViewState extends State<LocalPlayerView> {
     try {
       await controller.initialize();
       if (widget.resumePositionSeconds > 0) {
-        await controller.seekTo(Duration(seconds: widget.resumePositionSeconds));
+        await controller.seekTo(
+          Duration(seconds: widget.resumePositionSeconds),
+        );
       }
       if (!mounted) return;
       setState(() => _ready = true);
@@ -107,12 +117,14 @@ class _LocalPlayerViewState extends State<LocalPlayerView> {
 
     if (!v.isInitialized) return;
 
-    widget.onSnapshot(PlayerSnapshot(
-      position: v.position,
-      duration: v.duration,
-      isPlaying: v.isPlaying,
-      isEnded: v.isCompleted,
-    ));
+    widget.onSnapshot(
+      PlayerSnapshot(
+        position: v.position,
+        duration: v.duration,
+        isPlaying: v.isPlaying,
+        isEnded: v.isCompleted,
+      ),
+    );
 
     if (mounted) setState(() {});
   }
@@ -175,8 +187,11 @@ class _LocalPlayerViewState extends State<LocalPlayerView> {
               child: v.isPlaying
                   ? const SizedBox.shrink()
                   : const Center(
-                      child: Icon(Icons.play_arrow_rounded,
-                          size: 64, color: Colors.white70),
+                      child: Icon(
+                        Icons.play_arrow_rounded,
+                        size: 64,
+                        color: Colors.white70,
+                      ),
                     ),
             ),
           ),
@@ -186,6 +201,21 @@ class _LocalPlayerViewState extends State<LocalPlayerView> {
             bottom: 0,
             child: _Scrubber(controller: controller),
           ),
+          if (widget.onToggleFullscreen != null)
+            Positioned(
+              top: 4,
+              right: 4,
+              child: IconButton(
+                onPressed: widget.onToggleFullscreen,
+                color: Colors.white,
+                iconSize: 30,
+                icon: Icon(
+                  widget.fullscreen
+                      ? Icons.fullscreen_exit_rounded
+                      : Icons.fullscreen_rounded,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -261,8 +291,10 @@ class _Scrubber extends StatelessWidget {
         textDirection: TextDirection.ltr,
         child: Row(
           children: [
-            Text(_clock(v.position),
-                style: const TextStyle(color: Colors.white70, fontSize: 11)),
+            Text(
+              _clock(v.position),
+              style: const TextStyle(color: Colors.white70, fontSize: 11),
+            ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -277,8 +309,10 @@ class _Scrubber extends StatelessWidget {
                 ),
               ),
             ),
-            Text(_clock(v.duration),
-                style: const TextStyle(color: Colors.white70, fontSize: 11)),
+            Text(
+              _clock(v.duration),
+              style: const TextStyle(color: Colors.white70, fontSize: 11),
+            ),
           ],
         ),
       ),
