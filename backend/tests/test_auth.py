@@ -171,6 +171,48 @@ def test_google_sign_in_rejects_bad_audience_and_unverified_email(google_app, mo
     assert client.post("/api/v1/auth/google", json={}).status_code == 422
 
 
+def test_google_sign_in_merges_into_the_password_account_with_the_same_email(google_app, monkeypatch):
+    """One person, one account: Google joins the account that already has the address, whatever
+    case either side wrote it in, and everything on that account stays reachable both ways."""
+    client = google_app.test_client()
+    registered = client.post("/api/v1/auth/register", json={
+        "name": "Dr Vet", "email": "Vet@Gmail.test", "phone": "+201000000004",
+        "password": "secret12", "device_id": "phone-m",
+    })
+    assert registered.status_code == 201
+    account_id = registered.get_json()["user"]["id"]
+
+    _fake_google(monkeypatch, email="VET@gmail.test")
+    merged = client.post("/api/v1/auth/google", json={"credential": "tok", "device_id": "phone-m"})
+    assert merged.status_code == 200, "an existing address must not create a second account"
+    body = merged.get_json()
+    assert body["user"]["id"] == account_id
+    assert body["user"]["name"] == "Dr Vet" and body["needs_phone"] is False
+    assert body["user"]["has_password"] is True
+
+    # The password still opens the same account.
+    by_password = client.post("/api/v1/auth/login", json={
+        "email": "vet@gmail.test", "password": "secret12", "device_id": "phone-m"})
+    assert by_password.status_code == 200
+    assert by_password.get_json()["user"]["id"] == account_id
+    with google_app.app_context():
+        assert User.query.count() == 1
+
+
+def test_registering_an_address_that_belongs_to_a_google_account_is_refused(google_app, monkeypatch):
+    """The other way round cannot merge: registering proves nothing about owning the address,
+    so accepting it would hand the Google account to whoever typed it. The app points the
+    reader at the Google button instead."""
+    client = google_app.test_client()
+    _fake_google(monkeypatch)
+    assert client.post("/api/v1/auth/google", json={"credential": "tok"}).status_code == 201
+    again = client.post("/api/v1/auth/register", json={
+        "name": "Someone", "email": "vet@gmail.test", "phone": "+201000000005", "password": "secret12"})
+    assert again.status_code == 409 and again.get_json()["error"] == "email_taken"
+    with google_app.app_context():
+        assert User.query.one().password_hash is None
+
+
 def test_google_config_is_empty_when_unconfigured(auth_app):
     assert auth_app.test_client().get("/api/v1/auth/google-config").get_json() == {"client_id": ""}
     assert auth_app.test_client().post("/api/v1/auth/google",

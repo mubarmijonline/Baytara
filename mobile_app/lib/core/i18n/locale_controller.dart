@@ -16,9 +16,14 @@ class LocaleController extends Notifier<Locale> {
   static const _key = 'baytara_lang';
   final _prefs = const FlutterSecureStorage();
 
+  /// Completes once the saved choice has been read. The splash waits for it, so an English
+  /// reader never sees a frame, or a first page of content, in Arabic.
+  Future<void> restored = Future<void>.value();
+
   @override
   Locale build() {
-    _restore();
+    // A storage failure keeps the default language rather than holding the app on the splash.
+    restored = _restore().catchError((Object _) {});
     return defaultLocale;
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/i18n/app_localizations.dart';
+import '../../../../core/i18n/language_button.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../learning/data/learning_dto.dart';
 import '../../data/catalogue_dto.dart';
@@ -46,6 +47,7 @@ class HomeHero extends StatelessWidget {
             // The wordmark, so the brand is present from the first pixel of the app.
             Image.asset('assets/brand/wordmark_white.png', height: 26),
             const Spacer(),
+            const LanguageButton(),
           ]),
           const SizedBox(height: 22),
           if (greeting != null) ...[

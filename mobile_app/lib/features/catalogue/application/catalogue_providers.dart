@@ -2,14 +2,19 @@
 // already on screen.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/i18n/locale_controller.dart';
 import '../../../core/providers.dart';
 import '../data/catalogue_dto.dart';
 import '../data/catalogue_repository.dart';
 import '../data/site_settings.dart';
 
-final catalogueRepositoryProvider = Provider<CatalogueRepository>(
-  (ref) => CatalogueRepository(client: ref.watch(apiClientProvider)),
-);
+/// Rebuilt when the language changes, and every provider below watches it. The API localises
+/// its own text, so switching language without refetching left an English page full of Arabic
+/// course titles until the user thought to pull to refresh.
+final catalogueRepositoryProvider = Provider<CatalogueRepository>((ref) {
+  ref.watch(languageCodeProvider);
+  return CatalogueRepository(client: ref.watch(apiClientProvider));
+});
 
 final categoriesProvider = FutureProvider<List<Category>>(
   (ref) => ref.watch(catalogueRepositoryProvider).categories(),
@@ -111,6 +116,7 @@ class CoursesController extends Notifier<ListingState<Course>> {
 
   @override
   ListingState<Course> build() {
+    ref.watch(languageCodeProvider);
     Future.microtask(refresh);
     return const ListingState<Course>(loading: true);
   }
@@ -169,6 +175,7 @@ class VideosController extends Notifier<ListingState<Video>> {
 
   @override
   ListingState<Video> build() {
+    ref.watch(languageCodeProvider);
     Future.microtask(refresh);
     return const ListingState<Video>(loading: true);
   }

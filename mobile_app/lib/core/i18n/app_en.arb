@@ -609,5 +609,8 @@
   "sonarWeeksDays": "{w} weeks {d} days",
   "onboardCreateAccount": "Create an account",
   "onboardSignIn": "I have an account, sign in",
-  "onboardBrowse": "Browse without an account"
+  "onboardBrowse": "Browse without an account",
+  "authOrEmail": "or with email and password",
+  "authGoogleHint": "If you signed up with Google, use Continue with Google.",
+  "errGoogleNoAccount": "There is no Google account on this phone. Add one in the phone settings, or sign in with your email."
 }

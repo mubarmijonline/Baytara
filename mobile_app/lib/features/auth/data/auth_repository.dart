@@ -57,9 +57,11 @@ class AuthRepository {
     try {
       final res = await _dio.get<Map<String, dynamic>>('/auth/google-config');
       return res.data?['client_id'] as String? ?? '';
-    } catch (_) {
-      // A missing config is not worth blocking sign-in over; hide the button.
-      return '';
+    } catch (e) {
+      // Thrown rather than answered with '': the provider keeps its answer for the life of
+      // the app, so one dropped request used to hide the button until a restart. Riverpod
+      // retries an error, and the button stays hidden until it succeeds.
+      throw asApiException(e);
     }
   }
 

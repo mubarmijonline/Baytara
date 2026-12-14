@@ -1,10 +1,12 @@
-// Sign in / create account, tabbed, matching the web's /auth page.
+// Sign in / create account, matching the web's /auth page: Google first, then email and
+// password under it, tabbed between signing in and creating an account.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
+import '../../../core/i18n/language_button.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/tokens.dart';
@@ -40,6 +42,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
   String _national = '';
 
   bool _busy = false;
+
+  /// Which of the two ways in is running, so the spinner shows on the button that was tapped.
+  bool _googleBusy = false;
+
+  /// Under the Google button rather than under the form, where it would be read as being
+  /// about the password.
+  String? _googleError;
   String? _error;
 
   /// Revealed by the eye toggle. Off by default: a password field is obscured because
@@ -65,6 +74,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
     setState(() {
       _busy = true;
       _error = null;
+      _googleError = null;
     });
     try {
       await action();
@@ -75,12 +85,41 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
         context.push('/auth/devices', extra: e.devices);
       }
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.code.message(_l));
+      _fail(_copyFor(e));
+    } on GoogleAuthFailure catch (e) {
+      final message = switch (e.reason) {
+        GoogleFailure.cancelled => null,
+        GoogleFailure.noAccount => _l.errGoogleNoAccount,
+        GoogleFailure.failed => e.reference == null
+            ? _l.errGoogleFailed
+            : '${_l.errGoogleFailed} (${e.reference})',
+      };
+      if (message != null) _fail(message);
     } catch (_) {
-      if (mounted) setState(() => _error = _l.errUnknown);
+      _fail(_l.errUnknown);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _googleBusy = false;
+        });
+      }
     }
+  }
+
+  void _fail(String message) {
+    if (!mounted) return;
+    setState(() => _googleBusy ? _googleError = message : _error = message);
+  }
+
+  /// An account made through Google has no password, so signing in with one, or registering
+  /// the same address again, can only be refused. Say where that account is.
+  String _copyFor(ApiException e) {
+    final message = e.code.message(_l);
+    final offersGoogle = ref.read(googleClientIdProvider).value?.isNotEmpty ?? false;
+    final hint = offersGoogle &&
+        (e.code == ApiErrorCode.invalidCredentials || e.code == ApiErrorCode.emailTaken);
+    return hint ? '$message\n${_l.authGoogleHint}' : message;
   }
 
   void _submitSignIn() {
@@ -120,9 +159,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
         ));
   }
 
-  void _submitGoogle(String clientId) => _run(
-        () => ref.read(authControllerProvider).signInWithGoogle(serverClientId: clientId),
-      );
+  void _submitGoogle(String clientId) {
+    setState(() => _googleBusy = true);
+    _run(() => ref.read(authControllerProvider).signInWithGoogle(serverClientId: clientId));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -151,14 +191,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/'),
         ),
+        actions: const [LanguageButton(), SizedBox(width: 4)],
       ),
       body: SafeArea(
-        child: Column(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
             if (endedMessage != null)
               Container(
-                width: double.infinity,
-                margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                margin: const EdgeInsets.only(bottom: 20),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
                   color: BrandColors.accentSoft,
@@ -171,47 +213,21 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
                       fontSize: 13.5, height: 1.7, color: BrandColors.ink),
                 ),
               ),
+            // Hidden entirely when the server reports no client id -- a button that cannot
+            // work is worse than no button.
+            googleClientId.maybeWhen(
+              data: (id) => id.isEmpty ? const SizedBox.shrink() : _google(id),
+              orElse: () => const SizedBox.shrink(),
+            ),
             TabBar(
               controller: _tabs,
               onTap: (_) => setState(() => _error = null),
               tabs: [Tab(text: l.authSignIn), Tab(text: l.authSignUp)],
             ),
-            Expanded(
-              child: TabBarView(
-                controller: _tabs,
-                children: [
-                  _form(isSignUp: false),
-                  _form(isSignUp: true),
-                ],
-              ),
-            ),
-            // Hidden entirely when the server reports no client id -- a button that cannot
-            // work is worse than no button.
-            googleClientId.maybeWhen(
-              data: (id) => id.isEmpty
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                      child: Column(
-                        children: [
-                          Row(children: [
-                            const Expanded(child: Divider()),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              child: Text(l.authOr,
-                                  style: const TextStyle(color: BrandColors.muted2)),
-                            ),
-                            const Expanded(child: Divider()),
-                          ]),
-                          const SizedBox(height: 12),
-                          GoogleSignInButton(
-                            label: l.authContinueWithGoogle,
-                            onPressed: _busy ? null : () => _submitGoogle(id),
-                          ),
-                        ],
-                      ),
-                    ),
-              orElse: () => const SizedBox.shrink(),
+            const SizedBox(height: 20),
+            AnimatedBuilder(
+              animation: _tabs,
+              builder: (context, _) => _form(isSignUp: _tabs.index == 1),
             ),
           ],
         ),
@@ -219,10 +235,41 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
     );
   }
 
+  Widget _google(String clientId) {
+    final l = _l;
+    return Column(
+      children: [
+        GoogleSignInButton(
+          label: l.authContinueWithGoogle,
+          busy: _googleBusy,
+          onPressed: _busy ? null : () => _submitGoogle(clientId),
+        ),
+        if (_googleError != null) ...[
+          const SizedBox(height: 10),
+          Text(_googleError!, textAlign: TextAlign.center, style: _errorStyle),
+        ],
+        const SizedBox(height: 22),
+        Row(children: [
+          const Expanded(child: Divider()),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(l.authOrEmail,
+                style: const TextStyle(fontSize: 13, color: BrandColors.muted2)),
+          ),
+          const Expanded(child: Divider()),
+        ]),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  static const _errorStyle =
+      TextStyle(color: Color(0xFFB3261E), fontSize: 13.5, height: 1.6);
+
   Widget _form({required bool isSignUp}) {
     final l = _l;
-    return ListView(
-      padding: const EdgeInsets.all(20),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (isSignUp) ...[
           TextField(
@@ -275,13 +322,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
           const SizedBox(height: 14),
           Text(
             _error!,
-            style: const TextStyle(color: Color(0xFFB3261E), fontSize: 13.5, height: 1.6),
+            style: _errorStyle,
           ),
         ],
         const SizedBox(height: 20),
         FilledButton(
           onPressed: _busy ? null : (isSignUp ? _submitSignUp : _submitSignIn),
-          child: _busy
+          child: _busy && !_googleBusy
               ? const SizedBox(
                   height: 18,
                   width: 18,

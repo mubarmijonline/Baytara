@@ -6,6 +6,11 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 35: Android release 1.0.2
+
+See `docs/milestones/35-android-release-1-0-2.md`. Fixes from the first phone test of 1.0.1:
+back button, language switch without an account, sign-in layout, launcher icon, splash.
+
 ## In flight, milestone 34: Android release 1.0.1
 
 See `docs/milestones/34-android-release-1-0-1.md`. Merges the store-release branch (PR #4:

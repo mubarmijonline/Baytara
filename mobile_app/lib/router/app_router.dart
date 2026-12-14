@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/i18n/app_localizations.dart';
 import '../core/providers.dart';
+import '../features/auth/application/auth_controller.dart';
 import '../features/auth/data/auth_dto.dart';
 import '../features/auth/domain/session.dart';
 import '../features/auth/ui/devices_screen.dart';
@@ -241,19 +242,13 @@ class _TabShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
-    final onHome = location == Routes.home;
     final signedIn = ref.watch(sessionProvider) is SessionSignedIn;
+    // Asked for ahead of the sign-in screen, so its Google button is there from the first
+    // frame instead of arriving late and pushing the form down.
+    if (!signedIn) ref.watch(googleClientIdProvider);
 
-    return PopScope(
-      // Back on a secondary tab returns to Home instead of leaving the app. Only Home
-      // itself lets the system close it, which is how a bottom-nav app is expected to
-      // behave on Android; previously any tab exited straight to the launcher.
-      canPop: onHome,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !onHome) context.go(Routes.home);
-      },
-      child: _scaffold(context, l, signedIn),
-    );
+    // Back on a secondary tab returns to Home; see router/back_button.dart.
+    return _scaffold(context, l, signedIn);
   }
 
   Widget _scaffold(BuildContext context, L10n l, bool signedIn) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -11,6 +12,8 @@ import 'core/links/app_link.dart';
 import 'core/theme/app_theme.dart';
 import 'features/payments/application/deep_links.dart';
 import 'router/app_router.dart';
+import 'router/back_button.dart';
+import 'router/guards.dart';
 
 class BaytaraApp extends ConsumerStatefulWidget {
   const BaytaraApp({super.key});
@@ -21,6 +24,12 @@ class BaytaraApp extends ConsumerStatefulWidget {
 
 class _BaytaraAppState extends ConsumerState<BaytaraApp> {
   final _deepLinks = DeepLinkService();
+
+  late final _backButton = AppBackButtonDispatcher(
+    currentPath: () =>
+        ref.read(routerProvider).routerDelegate.currentConfiguration.uri.path,
+    goHome: () => ref.read(routerProvider).go(Routes.home),
+  );
 
   @override
   void initState() {
@@ -60,11 +69,25 @@ class _BaytaraAppState extends ConsumerState<BaytaraApp> {
   @override
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
+    final router = ref.watch(routerProvider);
 
     return MaterialApp.router(
       onGenerateTitle: (context) => L10n.of(context).appName,
       debugShowCheckedModeBanner: false,
-      routerConfig: ref.watch(routerProvider),
+      // Spelled out rather than passed as routerConfig, which does not accept a back button
+      // dispatcher of our own alongside it.
+      routeInformationProvider: router.routeInformationProvider,
+      routeInformationParser: router.routeInformationParser,
+      routerDelegate: router.routerDelegate,
+      backButtonDispatcher: _backButton,
+
+      // Back always comes to Flutter. By default Flutter tells Android whether it has a page
+      // to pop, and inside the tab shell that answer was wrong: a tab reported nothing to
+      // pop, so Android closed the app without asking (router/back_button.dart decides now).
+      onNavigationNotification: (_) {
+        SystemNavigator.setFrameworkHandlesBack(true);
+        return true;
+      },
 
       // Arabic first. Directionality follows the locale automatically, so switching to
       // English flips the whole tree to LTR without any per-widget handling.
