@@ -1,6 +1,6 @@
 # 35 - Android release 1.0.2
 
-**Status:** in progress, started 2026-12-14.
+**Status:** bundle built and verified 2026-12-14; not uploaded to Play yet.
 
 ## Goal
 
@@ -40,7 +40,7 @@ No new build is needed once they exist.
 ## Acceptance check
 
 - [x] `flutter analyze` clean, `flutter test` passes (294), `tests/test_auth.py` passes (10).
-- [ ] Bundle `1.0.2+21` signed with the upload key.
+- [x] Bundle `1.0.2+21` signed with the upload key; in the draft GitHub release `v1.0.2-21`.
 - [ ] Accepted by Play Console and sent for review.
 - [ ] On a real phone: back, language switch, icon, splash.
 - [ ] On a real phone: Google sign-in, after the OAuth clients are registered.
