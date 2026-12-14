@@ -14,7 +14,10 @@
 // VdoCipher-hosted or self-hosted (`Lesson.source`), and POST /video/playback answers with
 // the half of the contract that path needs. Both feed the same PlaybackTelemetryBridge, so
 // the heartbeat, the coverage rules and the capture guard behave identically either way.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vdocipher_flutter/vdocipher_flutter.dart';
@@ -52,6 +55,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   PlaybackSessionController? _controller;
   PlaybackTelemetryBridge? _telemetry;
   VdoPlayerController? _player;
+
+  /// Full screen asked for with a button. Turning the phone sideways is full screen too,
+  /// without asking (client, 2026-12-15).
+  bool _fullscreenRequested = false;
+  bool? _systemUiFullscreen;
+  Timer? _orientationRelease;
 
   bool _loading = true;
   ApiErrorCode? _refusal;
@@ -153,20 +162,69 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _telemetry?.onLeave();
     _controller?.dispose();
     _guard.disable();
+    _orientationRelease?.cancel();
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
+  }
+
+  /// The button: sideways and full screen, or back to upright. After leaving, the phone is
+  /// held upright for a moment and then free again, so turning it still works.
+  void _toggleFullscreen(bool fullscreen) {
+    _orientationRelease?.cancel();
+    if (fullscreen) {
+      setState(() => _fullscreenRequested = false);
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+      _orientationRelease = Timer(const Duration(seconds: 3), () {
+        if (mounted && !_fullscreenRequested) {
+          SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+        }
+      });
+    } else {
+      setState(() => _fullscreenRequested = true);
+      SystemChrome.setPreferredOrientations([
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    }
+  }
+
+  void _applySystemUi(bool fullscreen) {
+    if (_systemUiFullscreen == fullscreen) return;
+    _systemUiFullscreen = fullscreen;
+    SystemChrome.setEnabledSystemUIMode(
+      fullscreen ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
+    final playing = !_loading && _refusal == null;
+    final landscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    final fullscreen = playing && (_fullscreenRequested || landscape);
+    _applySystemUi(fullscreen);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF0D1430),
-      appBar: AppBar(backgroundColor: const Color(0xFF0D1430)),
-      body: SafeArea(
-        child: switch (this) {
-          _ when _loading => const Center(child: CircularProgressIndicator()),
-          _ when _refusal != null => _RefusalView(
+    return PopScope(
+      // Back leaves full screen first, the lesson second.
+      canPop: !_fullscreenRequested,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _fullscreenRequested) _toggleFullscreen(true);
+      },
+      child: Scaffold(
+        backgroundColor: fullscreen ? Colors.black : const Color(0xFF0D1430),
+        appBar: fullscreen
+            ? null
+            : AppBar(backgroundColor: const Color(0xFF0D1430)),
+        body: SafeArea(
+          top: !fullscreen,
+          bottom: !fullscreen,
+          left: !fullscreen,
+          right: !fullscreen,
+          child: switch (this) {
+            _ when _loading => const Center(child: CircularProgressIndicator()),
+            _ when _refusal != null => _RefusalView(
               code: _refusal!,
               onRetry: () {
                 setState(() {
@@ -176,13 +234,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 _start();
               },
             ),
-          _ => _playerBody(l),
-        },
+            _ => _playerBody(l, fullscreen),
+          },
+        ),
       ),
     );
   }
 
-  Widget _playerBody(L10n l) {
+  Widget _playerBody(L10n l, bool fullscreen) {
     final controller = _controller;
     final telemetry = _telemetry;
     if (controller == null || telemetry == null) return const SizedBox.shrink();
@@ -192,18 +251,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         Center(
           child: switch (controller.kind) {
             PlaybackKind.vdocipher => AspectRatio(
-                aspectRatio: 16 / 9,
-                child: _vdoPlayer(controller, telemetry),
-              ),
+              aspectRatio: 16 / 9,
+              child: _vdoPlayer(controller, telemetry, fullscreen),
+            ),
             PlaybackKind.local => LocalPlayerView(
-                url: controller.sessionUrl!,
-                watermark: controller.sessionWatermark,
-                resumePositionSeconds: _resumeSeconds,
-                paused: _blockedByCapture,
-                onSnapshot: telemetry.onSnapshot,
-                onError: (code, message) =>
-                    controller.reportPlayerError(code, message: message),
-              ),
+              url: controller.sessionUrl!,
+              watermark: controller.sessionWatermark,
+              resumePositionSeconds: _resumeSeconds,
+              paused: _blockedByCapture,
+              fullscreen: fullscreen,
+              onToggleFullscreen: () => _toggleFullscreen(fullscreen),
+              onSnapshot: telemetry.onSnapshot,
+              onError: (code, message) =>
+                  controller.reportPlayerError(code, message: message),
+            ),
           },
         ),
         if (_blockedByCapture)
@@ -217,7 +278,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     l.captureBlocked,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                        color: Colors.white, fontSize: 16, height: 1.8),
+                      color: Colors.white,
+                      fontSize: 16,
+                      height: 1.8,
+                    ),
                   ),
                 ),
               ),
@@ -230,8 +294,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Widget _vdoPlayer(
     PlaybackSessionController controller,
     PlaybackTelemetryBridge telemetry,
+    bool fullscreen,
   ) {
     return VdoPlayer(
+      // VdoCipher draws its own full-screen button and leaves the resizing to the app.
+      onFullscreenChange: (wanted) {
+        if (wanted != fullscreen) _toggleFullscreen(fullscreen);
+      },
       embedInfo: EmbedInfo.streaming(
         otp: controller.sessionOtp!,
         playbackInfo: controller.sessionPlaybackInfo!,
@@ -245,12 +314,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         // sent a single event.
         player.addListener(() {
           final v = player.value;
-          telemetry.onSnapshot(PlayerSnapshot(
-            position: v.position,
-            duration: v.duration,
-            isPlaying: v.isPlaying,
-            isEnded: v.isEnded,
-          ));
+          telemetry.onSnapshot(
+            PlayerSnapshot(
+              position: v.position,
+              duration: v.duration,
+              isPlaying: v.isPlaying,
+              isEnded: v.isEnded,
+            ),
+          );
           if (!_vdoResumeApplied &&
               _resumeSeconds > 0 &&
               v.duration > Duration.zero) {
@@ -296,7 +367,8 @@ class _RefusalView extends StatelessWidget {
       // so, without a link. See purchase_availability.dart.
       _ => (null, null),
     };
-    final mustBuyElsewhere = recovery == PlaybackRecovery.purchase ||
+    final mustBuyElsewhere =
+        recovery == PlaybackRecovery.purchase ||
         recovery == PlaybackRecovery.renew;
 
     return Center(
@@ -310,14 +382,22 @@ class _RefusalView extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.9),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 15,
+                height: 1.9,
+              ),
             ),
             if (mustBuyElsewhere) ...[
               const SizedBox(height: 12),
               Text(
                 PurchaseAvailability.unavailableNotice(l),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.8),
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 13,
+                  height: 1.8,
+                ),
               ),
             ],
             const SizedBox(height: 24),
@@ -329,7 +409,9 @@ class _RefusalView extends StatelessWidget {
             else if (recovery == PlaybackRecovery.retryLater)
               OutlinedButton(
                 onPressed: onRetry,
-                style: OutlinedButton.styleFrom(foregroundColor: BrandColors.gold),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: BrandColors.gold,
+                ),
                 child: Text(l.commonRetry),
               ),
           ],
