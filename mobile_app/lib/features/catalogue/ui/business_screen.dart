@@ -14,6 +14,7 @@ import '../../../core/theme/tokens.dart';
 import '../application/catalogue_providers.dart';
 import '../data/site_settings.dart';
 import '../../../core/theme/branded_title.dart';
+import '../../../core/design/brand_loader.dart';
 
 class BusinessScreen extends ConsumerWidget {
   const BusinessScreen({super.key});
@@ -26,7 +27,7 @@ class BusinessScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: BrandedTitle(l.businessTitle)),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: BrandLoader()),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(32),

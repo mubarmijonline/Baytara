@@ -14,6 +14,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/validation/phone.dart';
 import '../application/auth_controller.dart';
 import 'phone_field.dart';
+import '../../../core/design/brand_loader.dart';
 
 class PhoneGateScreen extends ConsumerStatefulWidget {
   const PhoneGateScreen({super.key, this.next});
@@ -105,7 +106,7 @@ class _PhoneGateScreenState extends ConsumerState<PhoneGateScreen> {
                       height: 18,
                       width: 18,
                       child:
-                          CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          BrandLoader(color: Colors.white),
                     )
                   : Text(l.phoneSave),
             ),

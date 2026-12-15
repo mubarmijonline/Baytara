@@ -13,6 +13,7 @@ import '../../../core/network/dio_client.dart';
 import '../../../core/theme/tokens.dart';
 import '../application/learning_providers.dart';
 import '../data/learning_dto.dart';
+import '../../../core/design/brand_loader.dart';
 
 final certificateProvider = FutureProvider.family<Certificate, String>(
   (ref, serial) => ref.watch(learningRepositoryProvider).verifyCertificate(serial),
@@ -30,7 +31,7 @@ class CertificateScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l.certificatesTitle)),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: BrandLoader()),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(32),

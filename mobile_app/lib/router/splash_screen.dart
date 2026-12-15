@@ -3,13 +3,12 @@
 //
 // It is the native splash, drawn again: the same blue, the same white mark at the same size in
 // the same place, so nothing jumps when Flutter takes over. The name then fades in under it.
-// There is no spinner unless the start is genuinely slow; on a normal phone this screen is up
-// for a moment, and a spinner only made that moment look like loading.
-import 'dart:async';
-
+// The mark itself is the loading sign: it starts as the still logo and then animates, so a
+// quick start shows the logo and a slow one shows it working, with no separate spinner.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/design/brand_loader.dart';
 import '../core/i18n/locale_controller.dart';
 import '../core/theme/tokens.dart';
 import '../features/auth/application/auth_controller.dart';
@@ -33,15 +32,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   late final CurvedAnimation _fade =
       CurvedAnimation(parent: _entrance, curve: Curves.easeOutCubic);
 
-  Timer? _slowTimer;
-  bool _slow = false;
-
   @override
   void initState() {
     super.initState();
-    _slowTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted) setState(() => _slow = true);
-    });
     // After the first frame: bootstrap moves the session, which moves the router, and a
     // redirect during build is not allowed.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -54,7 +47,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   void dispose() {
-    _slowTimer?.cancel();
     _fade.dispose();
     _entrance.dispose();
     super.dispose();
@@ -69,8 +61,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       backgroundColor: BrandColors.accent,
       body: Stack(
         children: [
-          Center(
-            child: Image.asset('assets/brand/mark_white.png', width: _markWidth),
+          // The vector mark at the native image's size and centre, starting whole, so the
+          // hand-over from the native splash cannot be seen; then it comes alive.
+          const Center(
+            child: BrandLoader(size: _markWidth, color: Colors.white, from: kMarkWholeAt),
           ),
           // Placed from the centre down, so it never moves the mark off the native one.
           Align(
@@ -80,18 +74,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               child: Image.asset('assets/brand/lettering_white.png', width: 112),
             ),
           ),
-          if (_slow)
-            const Align(
-              alignment: Alignment(0, 0.72),
-              child: SizedBox(
-                width: 96,
-                child: LinearProgressIndicator(
-                  minHeight: 2,
-                  color: BrandColors.gold,
-                  backgroundColor: Color(0x33FFFFFF),
-                ),
-              ),
-            ),
         ],
       ),
     );

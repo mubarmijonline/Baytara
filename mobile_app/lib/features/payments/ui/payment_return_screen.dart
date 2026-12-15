@@ -13,6 +13,7 @@ import '../../../core/i18n/error_copy.dart';
 import '../../../core/theme/tokens.dart';
 import '../application/checkout_controller.dart';
 import 'buy_screen.dart' show paymentRepositoryProvider;
+import '../../../core/design/brand_loader.dart';
 
 class PaymentReturnScreen extends ConsumerStatefulWidget {
   const PaymentReturnScreen({super.key, required this.paymentId});
@@ -81,7 +82,7 @@ class _PaymentReturnScreenState extends ConsumerState<PaymentReturnScreen> {
               _ => Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const CircularProgressIndicator(),
+                    const BrandLoader(),
                     const SizedBox(height: 20),
                     Text(l.checkoutConfirming,
                         textAlign: TextAlign.center,

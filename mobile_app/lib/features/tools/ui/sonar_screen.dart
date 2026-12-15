@@ -15,6 +15,7 @@ import '../../../core/network/api_error.dart';
 import '../../../core/theme/tokens.dart';
 import '../application/sonar_providers.dart';
 import '../data/sonar_repository.dart';
+import '../../../core/design/brand_loader.dart';
 
 const _danger = Color(0xFFB3261E);
 
@@ -388,7 +389,7 @@ class _SonarScreenState extends ConsumerState<SonarScreen> {
             loading: () => const Center(
               child: Padding(
                 padding: EdgeInsets.all(20),
-                child: CircularProgressIndicator(),
+                child: BrandLoader(),
               ),
             ),
             error: (e, _) =>

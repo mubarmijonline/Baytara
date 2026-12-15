@@ -30,6 +30,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/tokens.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_dto.dart';
+import '../../../core/design/brand_loader.dart';
 
 class DevicesScreen extends ConsumerStatefulWidget {
   const DevicesScreen({super.key, this.initial, this.blocking = false});
@@ -202,7 +203,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
             if (list == null && _busy)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: BrandLoader()),
               ),
             if (list != null && list.devices.isEmpty)
               Text(l.devicesEmpty,

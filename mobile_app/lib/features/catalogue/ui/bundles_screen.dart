@@ -12,6 +12,8 @@ import '../../../core/theme/tokens.dart';
 import '../application/catalogue_providers.dart';
 import 'widgets/course_card.dart';
 import '../../../core/theme/branded_title.dart';
+import '../../../core/design/brand_refresh.dart';
+import '../../../core/design/brand_loader.dart';
 
 class BundlesScreen extends ConsumerWidget {
   const BundlesScreen({super.key});
@@ -23,10 +25,10 @@ class BundlesScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: BrandedTitle(l.bundlesTitle)),
-      body: RefreshIndicator(
+      body: BrandRefresh(
         onRefresh: () async => ref.invalidate(bundlesProvider),
         child: async.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: BrandLoader()),
           error: (e, _) => _Error(message: asApiException(e).code.message(l)),
           data: (rows) => rows.isEmpty
               ? _Empty(text: l.bundlesEmpty)
@@ -54,10 +56,10 @@ class InstructorsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l.instructorsTitle)),
-      body: RefreshIndicator(
+      body: BrandRefresh(
         onRefresh: () async => ref.invalidate(instructorsProvider),
         child: async.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: BrandLoader()),
           error: (e, _) => _Error(message: asApiException(e).code.message(l)),
           data: (rows) => rows.isEmpty
               ? _Empty(text: l.instructorsEmpty)

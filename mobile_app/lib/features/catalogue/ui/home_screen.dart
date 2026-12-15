@@ -25,6 +25,7 @@ import '../data/catalogue_repository.dart';
 import '../data/site_settings.dart';
 import 'widgets/course_card.dart';
 import 'widgets/home_sections.dart';
+import '../../../core/design/brand_refresh.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -53,7 +54,7 @@ class HomeScreen extends ConsumerWidget {
         !courses.loading && !videos.loading && courses.items.isEmpty && videos.items.isEmpty;
 
     return Scaffold(
-      body: RefreshIndicator(
+      body: BrandRefresh(
         onRefresh: () async {
           ref
             ..invalidate(settingsProvider)

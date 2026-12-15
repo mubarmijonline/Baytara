@@ -96,13 +96,17 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     private fun setSecure(on: Boolean) = runOnUiThread {
+        // The screen also stays awake for as long as the lesson is open: the protections
+        // are on exactly then, and a phone dimming mid-lecture is the complaint otherwise.
         if (on) {
             window.setFlags(
                 WindowManager.LayoutParams.FLAG_SECURE,
                 WindowManager.LayoutParams.FLAG_SECURE,
             )
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
     }
 

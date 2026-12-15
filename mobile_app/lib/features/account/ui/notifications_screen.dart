@@ -6,6 +6,8 @@ import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
 import '../../../core/theme/tokens.dart';
 import '../application/notifications_controller.dart';
+import '../../../core/design/brand_refresh.dart';
+import '../../../core/design/brand_loader.dart';
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
@@ -30,10 +32,10 @@ class NotificationsScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: RefreshIndicator(
+      body: BrandRefresh(
         onRefresh: controller.refresh,
         child: state.loading && state.items.isEmpty
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: BrandLoader())
             : state.items.isEmpty
                 ? ListView(children: [
                     Padding(

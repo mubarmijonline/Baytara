@@ -15,6 +15,7 @@ import '../application/auth_controller.dart';
 import '../data/auth_repository.dart';
 import 'google_sign_in_button.dart';
 import 'phone_field.dart';
+import '../../../core/design/brand_loader.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key, this.next, this.signUp = false});
@@ -332,7 +333,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
               ? const SizedBox(
                   height: 18,
                   width: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  child: BrandLoader(color: Colors.white),
                 )
               : Text(isSignUp ? l.authCreateAccount : l.authSignIn),
         ),

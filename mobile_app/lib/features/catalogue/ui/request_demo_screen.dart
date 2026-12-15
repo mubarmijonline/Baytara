@@ -19,6 +19,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/validation/phone.dart';
 import '../../auth/domain/session.dart';
 import '../application/catalogue_providers.dart';
+import '../../../core/design/brand_loader.dart';
 
 /// Which of the two B2B calls to action was pressed. Both land in the same inbox; only the
 /// subject and the intro line differ, so an admin can triage them.
@@ -201,8 +202,7 @@ class _RequestDemoScreenState extends ConsumerState<RequestDemoScreen> {
                 ? const SizedBox(
                     height: 18,
                     width: 18,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: Colors.white))
+                    child: BrandLoader(color: Colors.white))
                 : Text(l.demoSubmit),
           ),
         ],

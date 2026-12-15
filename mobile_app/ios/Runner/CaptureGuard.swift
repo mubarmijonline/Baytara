@@ -46,9 +46,12 @@ final class CaptureGuard: NSObject {
             switch call.method {
             case "enableCaptureProtection":
                 self.start()
+                // Awake for as long as the lesson is open, as on Android.
+                UIApplication.shared.isIdleTimerDisabled = true
                 result(nil)
             case "disableCaptureProtection":
                 self.stop()
+                UIApplication.shared.isIdleTimerDisabled = false
                 result(nil)
             case "isScreenCaptured":
                 result(UIScreen.main.isCaptured)

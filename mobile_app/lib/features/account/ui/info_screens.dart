@@ -15,6 +15,7 @@ import '../../../core/theme/tokens.dart';
 import '../../catalogue/application/catalogue_providers.dart';
 import '../../catalogue/data/site_settings.dart';
 import '../data/privacy_doc.dart';
+import '../../../core/design/brand_loader.dart';
 
 class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
@@ -27,7 +28,7 @@ class AboutScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: BrandedTitle(l.settingsAbout)),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: BrandLoader()),
         error: (e, _) => _Error(message: asApiException(e).code.message(l)),
         data: (s) {
           final about = s.about;
@@ -204,8 +205,7 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
                   ? const SizedBox(
                       height: 18,
                       width: 18,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
+                      child: BrandLoader(color: Colors.white))
                   : Text(l.contactSend),
             ),
           ],

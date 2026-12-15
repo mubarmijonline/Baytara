@@ -12,6 +12,8 @@ import '../../../core/theme/tokens.dart';
 import '../application/catalogue_providers.dart';
 import 'widgets/course_card.dart';
 import '../../../core/theme/branded_title.dart';
+import '../../../core/design/brand_refresh.dart';
+import '../../../core/design/brand_loader.dart';
 
 class VideosScreen extends ConsumerStatefulWidget {
   const VideosScreen({super.key});
@@ -50,7 +52,7 @@ class _VideosScreenState extends ConsumerState<VideosScreen> {
 
     return Scaffold(
       appBar: AppBar(title: BrandedTitle(l.videosTitle)),
-      body: RefreshIndicator(
+      body: BrandRefresh(
         onRefresh: controller.refresh,
         child: Column(
           children: [
@@ -99,7 +101,7 @@ class _VideosScreenState extends ConsumerState<VideosScreen> {
             Expanded(
               child: switch (state) {
                 _ when state.loading && state.items.isEmpty =>
-                  const Center(child: CircularProgressIndicator()),
+                  const Center(child: BrandLoader()),
                 _ when state.error != null && state.items.isEmpty => Center(
                     child: Padding(
                       padding: const EdgeInsets.all(32),
@@ -133,7 +135,7 @@ class _VideosScreenState extends ConsumerState<VideosScreen> {
                       if (i >= state.items.length) {
                         return const Padding(
                           padding: EdgeInsets.symmetric(vertical: 24),
-                          child: Center(child: CircularProgressIndicator()),
+                          child: Center(child: BrandLoader()),
                         );
                       }
                       final v = state.items[i];

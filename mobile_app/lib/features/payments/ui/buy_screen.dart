@@ -13,6 +13,7 @@ import '../data/payment_dto.dart';
 import '../data/payment_repository.dart';
 import '../data/purchase_availability.dart';
 import 'payment_method_screen.dart';
+import '../../../core/design/brand_loader.dart';
 
 final paymentRepositoryProvider = Provider<PaymentRepository>(
   (ref) => PaymentRepository(client: ref.watch(apiClientProvider)),
@@ -186,7 +187,7 @@ class _BuyScreenState extends ConsumerState<BuyScreen> {
                   onAction: () => context.go('/account/payments'),
                 )
               : switch (_state.stage) {
-            CheckoutStage.quoting => const Center(child: CircularProgressIndicator()),
+            CheckoutStage.quoting => const Center(child: BrandLoader()),
             CheckoutStage.confirming => _Waiting(text: l.checkoutConfirming),
             CheckoutStage.paid => _Result(
                 icon: Icons.check_circle_outline,
@@ -260,7 +261,7 @@ class _Quote extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final q = quote;
-    if (q == null) return const Center(child: CircularProgressIndicator());
+    if (q == null) return const Center(child: BrandLoader());
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,7 +375,7 @@ class _Waiting extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(),
+            const BrandLoader(),
             const SizedBox(height: 20),
             Text(text,
                 textAlign: TextAlign.center,
