@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/i18n/locale_controller.dart';
 import '../../../core/providers.dart';
 import '../data/learning_dto.dart';
 import '../data/learning_repository.dart';
 
-final learningRepositoryProvider = Provider<LearningRepository>(
-  (ref) => LearningRepository(client: ref.watch(apiClientProvider)),
-);
+/// Rebuilt on a language change so titles are refetched in the new language.
+final learningRepositoryProvider = Provider<LearningRepository>((ref) {
+  ref.watch(languageCodeProvider);
+  return LearningRepository(client: ref.watch(apiClientProvider));
+});
 
 final learningSummaryProvider = FutureProvider<LearningSummary>(
   (ref) => ref.watch(learningRepositoryProvider).summary(),

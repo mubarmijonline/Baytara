@@ -616,5 +616,8 @@
   "@sonarWeeksDays": {"placeholders": {"w": {"type": "int"}, "d": {"type": "int"}}},
   "onboardCreateAccount": "إنشاء حساب",
   "onboardSignIn": "لديّ حساب، تسجيل الدخول",
-  "onboardBrowse": "تصفّح بدون حساب"
+  "onboardBrowse": "تصفّح بدون حساب",
+  "authOrEmail": "أو بالبريد الإلكتروني وكلمة المرور",
+  "authGoogleHint": "إذا أنشأت حسابك عبر Google، فاستخدم زر المتابعة باستخدام Google.",
+  "errGoogleNoAccount": "لا يوجد حساب Google على هذا الهاتف. أضف حساباً من إعدادات الهاتف، أو سجّل الدخول بالبريد الإلكتروني."
 }

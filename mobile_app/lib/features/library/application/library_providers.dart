@@ -2,13 +2,16 @@
 // shelf is small and the server returns it whole.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/i18n/locale_controller.dart';
 import '../../../core/providers.dart';
 import '../data/library_dto.dart';
 import '../data/library_repository.dart';
 
-final libraryRepositoryProvider = Provider<LibraryRepository>(
-  (ref) => LibraryRepository(client: ref.watch(apiClientProvider)),
-);
+/// Rebuilt on a language change so titles are refetched in the new language.
+final libraryRepositoryProvider = Provider<LibraryRepository>((ref) {
+  ref.watch(languageCodeProvider);
+  return LibraryRepository(client: ref.watch(apiClientProvider));
+});
 
 final booksProvider = FutureProvider<List<Book>>(
   (ref) => ref.watch(libraryRepositoryProvider).books(),

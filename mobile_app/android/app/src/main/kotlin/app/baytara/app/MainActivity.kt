@@ -57,6 +57,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        configureWindowChannel(flutterEngine)
 
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).also {
             it.setMethodCallHandler { call, result ->
@@ -79,6 +80,19 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         }
+    }
+
+    private fun configureWindowChannel(flutterEngine: FlutterEngine) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WINDOW_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    // Leaving with Back goes to the background, as it does from the home
+                    // button. Finishing the activity destroyed the Flutter engine with it, so
+                    // reopening the app sat through a full cold start.
+                    "moveToBackground" -> result.success(moveTaskToBack(true))
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     private fun setSecure(on: Boolean) = runOnUiThread {
@@ -125,5 +139,6 @@ class MainActivity : FlutterFragmentActivity() {
 
     companion object {
         const val CHANNEL = "app.baytara/capture_guard"
+        const val WINDOW_CHANNEL = "app.baytara/window"
     }
 }

@@ -22,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/i18n/app_localizations.dart';
+import '../../../core/i18n/language_button.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/tokens.dart';
 import 'widgets/onboarding_art.dart';
@@ -162,8 +163,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     // most animated screen in the app.
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
-    return Scaffold(
-      body: AnimatedContainer(
+    return PopScope(
+      // Back steps to the previous page of the tour; only the first page leaves the app.
+      canPop: index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _controller.previousPage(
+            duration: const Duration(milliseconds: 360),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      },
+      child: Scaffold(
+        body: AnimatedContainer(
         duration: const Duration(milliseconds: 120),
         color: _ground(pages),
         child: Stack(
@@ -193,6 +205,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                     child: Row(children: [
                       Image.asset('assets/brand/wordmark_white.png', height: 22),
                       const Spacer(),
+                      LanguageButton(color: Colors.white.withValues(alpha: 0.9)),
                       if (!isLast)
                         TextButton(
                           onPressed: () => _skip(pages.length),
@@ -271,6 +284,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
             ),
           ],
         ),
+      ),
       ),
     );
   }

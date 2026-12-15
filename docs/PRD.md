@@ -258,6 +258,10 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
 ### 3.12 Mobile app (Android and iOS)
 - **First run:** a three-page tour (Arabic catalogue by practising vets; verification, not payment,
   opens specialist material; videos carry your name and phone). Skippable.
+- **Language:** Arabic by default, with a one-tap switch to English on the tour, on sign-in and on
+  Home, no account needed. The choice is remembered.
+- **Back:** closes the page on top; from a page with nothing behind it, goes Home; from Home, puts
+  the app in the background without losing its place.
 - **Tabs:** الرئيسية, الدورات, المحتوى, and حسابي (or "تسجيل الدخول" for a visitor).
 - **Parity with the website:** sign-in (email, Google), phone gate, device screen with changes left
   and admin request, home with "تعرّف على المنصة" in pinned order, catalogue with full filters and
@@ -268,7 +272,8 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
   the account owns, with no buy, enrol or renew button and no discount box. An enrolled user gets
   "watch now". Android says, as plain text and never a link, that enrolment is handled on
   baytara.app; iOS says only that enrolment is not available in the app.
-- **Google sign-in** is offered on Android only.
+- **Google sign-in** is offered on Android only, above the email form. An email has one account:
+  signing in with Google joins the account that already has that address.
 - **Sharing:** a book or article is shared as an ordinary website link that opens the app for
   someone who has it and the website for someone who does not.
 - **Policy pages** (privacy, terms, refund, delivery, about, contact) open on the website.

@@ -31,11 +31,46 @@ final googleClientIdProvider = FutureProvider<String>((ref) async {
   return ref.watch(authRepositoryProvider).googleClientId();
 });
 
+/// Why Google did not hand back an account. Thrown instead of the plugin's own exception so
+/// the screen can stay quiet on a cancel and say something useful otherwise.
+enum GoogleFailure { cancelled, noAccount, failed }
+
+class GoogleAuthFailure implements Exception {
+  const GoogleAuthFailure(this.reason, [this.reference]);
+
+  final GoogleFailure reason;
+
+  /// Google's own short code ("16", "28444"), shown small so a screenshot is enough to
+  /// diagnose from. Null when Google gave none.
+  final String? reference;
+
+  /// Google reports a signing key it does not recognise as "cancelled", after the user has
+  /// picked an account; the plugin documents that it cannot tell the two apart. The message
+  /// can: those carry a bracketed code ("[16] Account reauth failed."), a real cancel does
+  /// not. Treating both as a cancel would make the button look dead.
+  factory GoogleAuthFailure.from(GoogleSignInException e) {
+    final message = e.description ?? '';
+    final reference = RegExp(r'\[(\d+)\]').firstMatch(message)?.group(1);
+    return switch (e.code) {
+      GoogleSignInExceptionCode.canceled ||
+      GoogleSignInExceptionCode.interrupted when reference == null =>
+        const GoogleAuthFailure(GoogleFailure.cancelled),
+      GoogleSignInExceptionCode.unknownError
+          when reference == null && message.startsWith('No credential available') =>
+        const GoogleAuthFailure(GoogleFailure.noAccount),
+      _ => GoogleAuthFailure(GoogleFailure.failed, reference),
+    };
+  }
+}
+
 class AuthController {
   AuthController(this._ref);
   final Ref _ref;
 
   AuthRepository get _repo => _ref.read(authRepositoryProvider);
+  /// The plugin must be initialised exactly once, so a second tap reuses the first call.
+  Future<void>? _googleReady;
+
   SessionController get _session => _ref.read(sessionProvider.notifier);
 
   /// Runs once at launch. Restores the session and asks the server to confirm it.
@@ -121,7 +156,12 @@ class AuthController {
   /// phone gate. That is the whole reason `needs_phone` exists on this endpoint.
   Future<void> signInWithGoogle({required String serverClientId}) async {
     final google = GoogleSignIn.instance;
-    await google.initialize(serverClientId: serverClientId);
+    try {
+      await (_googleReady ??= google.initialize(serverClientId: serverClientId));
+    } catch (_) {
+      _googleReady = null;
+      rethrow;
+    }
 
     if (!google.supportsAuthenticate()) {
       throw const ApiException(
@@ -130,7 +170,12 @@ class AuthController {
       );
     }
 
-    final account = await google.authenticate();
+    final GoogleSignInAccount account;
+    try {
+      account = await google.authenticate();
+    } on GoogleSignInException catch (e) {
+      throw GoogleAuthFailure.from(e);
+    }
     final idToken = account.authentication.idToken;
     if (idToken == null || idToken.isEmpty) {
       throw const ApiException(code: ApiErrorCode.invalidGoogleToken, statusCode: null);

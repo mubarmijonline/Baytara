@@ -1,7 +1,7 @@
 name: baytara
 description: Baytara — Arabic veterinary learning platform.
 publish_to: 'none'
-version: 1.0.2+21
+version: 1.0.3+22
 
 environment:
   sdk: ^3.13.0
@@ -90,24 +90,25 @@ dev_dependencies:
 # over it and crops to whatever mask the launcher uses, so a white plate would show as a
 # white square on some devices and a circle on others.
 flutter_launcher_icons:
-  image_path: assets/brand/icon.png
+  # icon.png with its cut-out fox filled white: left transparent, the launcher shows through.
+  image_path: assets/brand/icon_launcher.png
   android: true
   ios: true
   remove_alpha_ios: true
-  adaptive_icon_background: "#141E42"
+  adaptive_icon_background: "#334E9D"
   adaptive_icon_foreground: assets/brand/icon_adaptive_foreground.png
+  adaptive_icon_monochrome: assets/brand/icon_adaptive_foreground.png
 
 # Native splash: what the OS shows before Flutter has started, so it cannot be a widget.
 # Without it the user sees a white flash, then the app.
 flutter_native_splash:
-  color: "#141E42"
+  color: "#3048A0"
   # A padded square, not the raw wordmark. The raw asset is 1774px wide and the tool renders
   # it at natural size, so on a 1440px phone both ends were cut off.
-  image: assets/brand/splash_wordmark.png
+  image: assets/brand/splash_mark.png
   android_12:
-    color: "#141E42"
-    image: assets/brand/icon.png
-    icon_background_color: "#141E42"
+    color: "#3048A0"
+    image: assets/brand/splash_mark.png
   android: true
   ios: true
   web: false
