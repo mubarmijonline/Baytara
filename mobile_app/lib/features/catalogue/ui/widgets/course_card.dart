@@ -9,6 +9,7 @@ import '../../../../core/access/access.dart';
 import '../../../../core/i18n/app_localizations.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../auth/domain/session.dart';
+import '../../../payments/data/purchase_availability.dart';
 import '../../data/catalogue_dto.dart';
 import 'access_badge.dart';
 
@@ -105,9 +106,7 @@ class CourseCard extends ConsumerWidget {
                     children: [
                       // A price is only meaningful when buying is actually the next step.
                       // A vet barred from `general` is not a customer for it.
-                      if (course.isPaid &&
-                          !entitled &&
-                          access.reason != LockReason.nonVeterinariansOnly)
+                      if (_showsPrice(course, entitled, access))
                         Text(
                           priceLabel(course.price, course.currency, l),
                           style: const TextStyle(
@@ -131,7 +130,10 @@ class CourseCard extends ConsumerWidget {
 
 /// Whether a price belongs on a card: only when buying is the next step.
 bool _showsPrice(Course course, bool entitled, AccessState access) =>
-    course.isPaid && !entitled && access.reason != LockReason.nonVeterinariansOnly;
+    PurchaseAvailability.pricesVisible &&
+    course.isPaid &&
+    !entitled &&
+    access.reason != LockReason.nonVeterinariansOnly;
 
 /// The courses list in its compact form: a small thumbnail beside the title, for scanning
 /// many courses quickly.

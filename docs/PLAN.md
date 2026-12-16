@@ -6,6 +6,12 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 38: iOS as a reader app
+
+See `docs/milestones/38-ios-reader-app.md`. After Apple rejected three builds under Guideline 3.1.1, the
+iOS app shows free content plus what the account owns and nothing for sale. The rule lives in
+`core/store/store_rules.dart`; the API filters with `?reader=1`. Deploy the API first.
+
 ## In flight, milestone 35: Android release 1.0.2
 
 See `docs/milestones/35-android-release-1-0-2.md`. Fixes from the first phone test of 1.0.1:

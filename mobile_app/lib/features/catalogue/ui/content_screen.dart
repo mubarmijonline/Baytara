@@ -15,6 +15,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/store/store_rules.dart';
 import '../../../core/links/share_button.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/access/access.dart';
@@ -117,7 +118,7 @@ Widget _list(
       if (enrolled.isNotEmpty) ...[
         if (showHeadings) _Heading(l.myCourses),
         for (final e in enrolled)
-          if (e.course != null)
+          if (e.course != null && !(StoreRules.readerMode && e.isExpired))
             CourseCard(
               course: e.course!,
               // Suppresses the price and the buy prompt: this seat is already bought.

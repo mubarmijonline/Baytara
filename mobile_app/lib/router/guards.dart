@@ -7,6 +7,7 @@
 //
 // These are pure on purpose. go_router's redirect is awkward to test; a function that takes
 // a state and a location and returns a destination is not.
+import '../core/store/store_rules.dart';
 import '../features/auth/domain/session.dart';
 
 abstract final class Routes {
@@ -74,6 +75,9 @@ String? guardRedirect({
     return location == Routes.splash ? null : Routes.splash;
   }
 
+  // 0. On iOS the sales pages do not exist, for anyone. See store_rules.dart.
+  if (StoreRules.isHidden(location)) return Routes.home;
+
   // 1. No token -> public routes only.
   if (session is SessionSignedOut) {
     if (location == Routes.splash) return Routes.home;
@@ -84,8 +88,9 @@ String? guardRedirect({
   final user = (session as SessionSignedIn).user;
   if (location == Routes.splash) return Routes.home;
 
-  // 2. Signed in without a phone -> the gate, wherever they were going.
-  if (!user.hasPhone && location != Routes.phoneGate) {
+  // 2. Signed in without a phone -> the gate, wherever they were going. Not on iOS, where
+  //    the number is optional and the gate is only a page someone chose to open.
+  if (StoreRules.phoneRequired && !user.hasPhone && location != Routes.phoneGate) {
     return '${Routes.phoneGate}?next=${Uri.encodeComponent(location)}';
   }
   // ...and once they have one, the gate has nothing to say.

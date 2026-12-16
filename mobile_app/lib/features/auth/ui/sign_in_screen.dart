@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/store/store_rules.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
 import '../../../core/i18n/language_button.dart';
@@ -148,7 +149,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
       return;
     }
     final phone = composeMobile(_dial, _national);
-    if (phone.isEmpty) {
+    // Left blank is fine where the number is optional; typed wrong is not.
+    if (phone.isEmpty && (StoreRules.phoneRequired || _national.trim().isNotEmpty)) {
       setState(() => _error = _l.phoneInvalid);
       return;
     }
@@ -313,6 +315,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
           PhoneField(
             dial: _dial,
             national: _national,
+            label: StoreRules.phoneRequired ? null : l.authPhoneOptional,
             onChanged: (dial, national) => setState(() {
               _dial = dial;
               _national = national;

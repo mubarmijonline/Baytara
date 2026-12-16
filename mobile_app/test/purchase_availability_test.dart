@@ -29,10 +29,13 @@ void main() {
     expect(PurchaseAvailability.purchasesEnabled, isFalse);
   });
 
-  test('prices stay visible', () {
+  test('prices stay visible on Android, and never on iOS', () {
+    // iOS changed on 2026-12-16: App Review rejected three builds under 3.1.1, and it
+    // is a reader app now. See reader_mode_test.dart.
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(PurchaseAvailability.pricesVisible, isTrue);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    expect(PurchaseAvailability.pricesVisible, isTrue,
-        reason: 'a price is not a call to action; a catalogue without one is just worse');
+    expect(PurchaseAvailability.pricesVisible, isFalse);
   });
 
   test('only Android names the website', () {

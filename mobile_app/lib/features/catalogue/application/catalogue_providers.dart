@@ -4,15 +4,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/locale_controller.dart';
 import '../../../core/providers.dart';
+import '../../../core/store/store_rules.dart';
+import '../../auth/domain/session.dart';
 import '../data/catalogue_dto.dart';
 import '../data/catalogue_repository.dart';
 import '../data/site_settings.dart';
+
+/// On iOS the catalogue is the viewer's own, so it is fetched again when the account
+/// changes: a course bought on the website has to appear at sign-in and go at sign-out.
+/// Null everywhere else, where the catalogue is the same for everyone.
+final _catalogueViewerProvider = Provider<int?>((ref) {
+  if (!StoreRules.readerMode) return null;
+  final session = ref.watch(sessionProvider);
+  return session is SessionSignedIn ? session.user.id : null;
+});
 
 /// Rebuilt when the language changes, and every provider below watches it. The API localises
 /// its own text, so switching language without refetching left an English page full of Arabic
 /// course titles until the user thought to pull to refresh.
 final catalogueRepositoryProvider = Provider<CatalogueRepository>((ref) {
   ref.watch(languageCodeProvider);
+  ref.watch(_catalogueViewerProvider);
   return CatalogueRepository(client: ref.watch(apiClientProvider));
 });
 
@@ -117,6 +129,7 @@ class CoursesController extends Notifier<ListingState<Course>> {
   @override
   ListingState<Course> build() {
     ref.watch(languageCodeProvider);
+    ref.watch(_catalogueViewerProvider);
     Future.microtask(refresh);
     return const ListingState<Course>(loading: true);
   }
@@ -176,6 +189,7 @@ class VideosController extends Notifier<ListingState<Video>> {
   @override
   ListingState<Video> build() {
     ref.watch(languageCodeProvider);
+    ref.watch(_catalogueViewerProvider);
     Future.microtask(refresh);
     return const ListingState<Video>(loading: true);
   }

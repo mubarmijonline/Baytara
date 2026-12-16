@@ -268,10 +268,11 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
   counts, course and video pages with the same vet-only lock, paths, bundles, instructors, library
   with the book reader, player, exams, certificates and verification of both kinds, verification
   routes, notifications, profile, payments history, settings.
-- **Enrolling and buying are website-only, on both platforms:** the app shows prices and plays what
-  the account owns, with no buy, enrol or renew button and no discount box. An enrolled user gets
-  "watch now". Android says, as plain text and never a link, that enrolment is handled on
-  baytara.app; iOS says only that enrolment is not available in the app.
+- **Enrolling and buying are website-only, on both platforms.** Android shows prices and says in
+  plain text that enrolment happens on baytara.app.
+- **On iOS the app shows only free content and what the account owns.** A paid item the account does
+  not own is not listed and has no page, for any account. There are no prices, offers, payment
+  history, or mention of buying or of the website. The phone number is optional there.
 - **Google sign-in** is offered on Android only, above the email form. An email has one account:
   signing in with Google joins the account that already has that address.
 - **Sharing:** a book or article is shared as an ordinary website link that opens the app for

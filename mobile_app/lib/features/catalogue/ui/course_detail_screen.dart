@@ -12,6 +12,7 @@ import '../../../core/access/access.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/store/store_rules.dart';
 import '../../../core/theme/tokens.dart';
 import '../../auth/domain/session.dart';
 import '../../learning/application/learning_providers.dart';
@@ -55,12 +56,17 @@ class _Content extends ConsumerWidget {
     final l = L10n.of(context);
     final session = ref.watch(sessionProvider);
 
+    // On iOS a free course is simply watched, and a paid one is only here when owned.
+    final openOnIos = StoreRules.readerMode && (!course.isPaid || course.owned);
+
     // Enrolment is website-only, so what the app needs to know is whether it has already
     // happened. Null while the list is still loading, so the CTA does not flash "not
     // available" at someone who is enrolled. Only fetched when signed in: /enrollments is
     // an authenticated call, and a 401 from it would go through the refresh path.
     bool? entitled = false;
-    if (session is SessionSignedIn) {
+    if (openOnIos) {
+      entitled = true;
+    } else if (session is SessionSignedIn) {
       final enrollments = ref.watch(enrollmentsProvider);
       entitled = !enrollments.hasValue && enrollments.isLoading
           ? null
@@ -130,13 +136,15 @@ class _Content extends ConsumerWidget {
                   _Meta(
                       icon: Icons.people_outline,
                       text: l.enrolledCount(course.enrolledCount)),
-                _Meta(
-                  icon: Icons.lock_clock_outlined,
-                  // NULL access_days means lifetime, not zero days.
-                  text: course.isLifetime
-                      ? l.lifetimeAccess
-                      : l.accessDays(course.accessDays!),
-                ),
+                // How long a purchase lasts is part of an offer, and iOS makes none.
+                if (!StoreRules.readerMode)
+                  _Meta(
+                    icon: Icons.lock_clock_outlined,
+                    // NULL access_days means lifetime, not zero days.
+                    text: course.isLifetime
+                        ? l.lifetimeAccess
+                        : l.accessDays(course.accessDays!),
+                  ),
               ]),
               const SizedBox(height: 20),
               _Cta(course: course, access: access, entitled: entitled),

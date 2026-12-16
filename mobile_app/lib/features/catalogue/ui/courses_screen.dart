@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../payments/data/purchase_availability.dart';
 import '../../../core/access/access.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
@@ -396,6 +397,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                     runSpacing: 8,
                     children: [
                       for (final tier in AccessTier.values)
+                        if (PurchaseAvailability.pricesVisible || !tier.isPaid)
                         _Choice(
                           label: tierLabel(tier, l),
                           count: accessCounts[tier.wire],
@@ -448,6 +450,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                     runSpacing: 8,
                     children: [
                       for (final v in _sorts)
+                        if (PurchaseAvailability.pricesVisible || !v.startsWith('price'))
                         _Choice(
                           label: _sortLabel(v, l),
                           selected: _draft.sort == v,

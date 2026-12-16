@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/store/store_rules.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/language_button.dart';
 import '../../../core/providers.dart';
@@ -94,14 +95,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         ),
         _PageSpec(
           title: l.onboard2Title,
-          body: l.onboard2Body,
+          body: StoreRules.readerMode ? l.onboard2BodyReader : l.onboard2Body,
           accent: const Color(0xFF5AC8A0),
           ground: const Color(0xFF123A4A),
           art: (t, e, c) => VerifiedArt(t: t, entrance: e, accent: c),
         ),
         _PageSpec(
           title: l.onboard3Title,
-          body: l.onboard3Body,
+          body: StoreRules.phoneRequired ? l.onboard3Body : l.onboard3BodyPhoneOptional,
           accent: const Color(0xFF8FB0FF),
           ground: const Color(0xFF141E42),
           art: (t, e, c) => ProtectedArt(

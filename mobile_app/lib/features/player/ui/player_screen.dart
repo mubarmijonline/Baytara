@@ -22,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vdocipher_flutter/vdocipher_flutter.dart';
 
+import '../../../core/store/store_rules.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
 import '../../../core/network/api_error.dart';
@@ -491,9 +492,11 @@ class _RefusalView extends StatelessWidget {
       // so, without a link. See purchase_availability.dart.
       _ => (null, null),
     };
-    final mustBuyElsewhere =
-        recovery == PlaybackRecovery.purchase ||
-        recovery == PlaybackRecovery.renew;
+    // On iOS the sentence above is the whole answer: nothing about buying, even that it is
+    // not possible here.
+    final mustBuyElsewhere = !StoreRules.readerMode &&
+        (recovery == PlaybackRecovery.purchase ||
+            recovery == PlaybackRecovery.renew);
 
     return Center(
       child: Padding(

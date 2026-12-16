@@ -17,6 +17,7 @@
 // This never grants access. The server decides, every time, at POST /video/playback. This
 // only decides what the UI *says* before the user taps.
 import '../../features/auth/domain/session.dart';
+import '../store/store_rules.dart';
 
 /// The four tiers, from backend/app/services/catalog_access.py.
 enum AccessTier {
@@ -114,14 +115,16 @@ class AccessState {
 
     // Paid content the user has not bought. Checked after the audience rule because that
     // is the order the server uses: a vet refused `general` is told why, not asked to pay.
-    if (tier.isPaid && !entitled) {
+    //
+    // Never on iOS: a paid item only reaches the screen there when the account owns it.
+    if (tier.isPaid && !entitled && !StoreRules.readerMode) {
       return AccessState(tier: tier, reason: LockReason.needsPurchase);
     }
 
     // The phone gate is last among the *user* checks but blocks playback absolutely: the
     // number is burnt into the watermark, so POST /video/playback refuses `phone_required`
     // however entitled the account is.
-    if (!user.hasPhone) {
+    if (StoreRules.phoneRequired && !user.hasPhone) {
       return AccessState(tier: tier, reason: LockReason.needsPhone);
     }
 

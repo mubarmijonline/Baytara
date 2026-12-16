@@ -4,6 +4,7 @@
 // `not_entitled` -- is how an app ends up telling the same user three different things
 // about the same refusal.
 import '../network/api_error.dart';
+import '../store/store_rules.dart';
 import 'app_localizations.dart';
 
 extension ApiErrorCopy on ApiErrorCode {
@@ -30,8 +31,9 @@ extension ApiErrorCopy on ApiErrorCode {
         ApiErrorCode.notEntitled ||
         ApiErrorCode.notEnrolled ||
         ApiErrorCode.paymentRequired =>
-          l.errNotEntitled,
-        ApiErrorCode.accessExpired => l.errAccessExpired,
+          StoreRules.readerMode ? l.errNotOnAccount : l.errNotEntitled,
+        ApiErrorCode.accessExpired =>
+          StoreRules.readerMode ? l.errAccessEnded : l.errAccessExpired,
         ApiErrorCode.needsBaytarian => l.errNeedsBaytarian,
         ApiErrorCode.nonVeterinariansOnly => l.errNonVetsOnly,
 
