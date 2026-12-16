@@ -6,6 +6,11 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 39: Apple and Google sign-in on iPhone
+
+See `docs/milestones/39-ios-apple-and-google-sign-in.md`. Both buttons are built and stay
+hidden until the Apple and Google consoles are set up.
+
 ## In flight, milestone 38: iOS as a reader app
 
 See `docs/milestones/38-ios-reader-app.md`. After Apple rejected three builds under Guideline 3.1.1, the

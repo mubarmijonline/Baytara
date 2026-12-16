@@ -14,6 +14,7 @@ import '../../../core/network/dio_client.dart';
 import '../../../core/storage/device_id.dart';
 import '../../../core/storage/secure_store.dart';
 import '../domain/session.dart';
+import 'apple_sign_in.dart';
 import 'auth_dto.dart';
 
 class AuthRepository {
@@ -50,6 +51,23 @@ class AuthRepository {
   /// [credential] is the Google **ID token**, not an access token.
   Future<AuthResult> google(String credential) =>
       _authCall('/auth/google', {'credential': credential});
+
+  Future<AuthResult> apple(AppleCredential c) => _authCall('/auth/apple', {
+        'identity_token': c.identityToken,
+        'nonce': c.nonce,
+        'authorization_code': c.authorizationCode,
+        'name': c.name,
+      });
+
+  /// Whether the server accepts Apple's tokens; the button is hidden until it does.
+  Future<bool> appleEnabled() async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>('/auth/apple-config');
+      return res.data?['enabled'] as bool? ?? false;
+    } catch (e) {
+      throw asApiException(e);
+    }
+  }
 
   /// Empty string means Google sign-in is switched off server-side and the button must be
   /// hidden rather than shown and failing.

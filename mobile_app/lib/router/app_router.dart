@@ -243,9 +243,13 @@ class _TabShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final signedIn = ref.watch(sessionProvider) is SessionSignedIn;
-    // Asked for ahead of the sign-in screen, so its Google button is there from the first
+    // Asked for ahead of the sign-in screen, so its Google and Apple buttons are there from the first
     // frame instead of arriving late and pushing the form down.
-    if (!signedIn) ref.watch(googleClientIdProvider);
+    if (!signedIn) {
+      ref
+        ..watch(googleClientIdProvider)
+        ..watch(appleSignInEnabledProvider);
+    }
 
     // Back on a secondary tab returns to Home; see router/back_button.dart.
     return _scaffold(context, l, signedIn);

@@ -25,6 +25,8 @@ enum ApiErrorCode {
   /// Google sign-in is not configured server-side (503). Hide the button rather than
   /// letting the user press something that cannot work.
   googleNotConfigured('google_not_configured'),
+  invalidAppleToken('invalid_apple_token'),
+  appleNotConfigured('apple_not_configured'),
   /// Closing the account: the password re-entered to confirm it was wrong. 403 rather than
   /// 401 on purpose, so the session survives a typo.
   wrongPassword('wrong_password'),

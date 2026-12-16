@@ -1,0 +1,31 @@
+# App Store screenshots, from the real app on iPhone and iPad simulators against the live
+# site, signed out. See mobile_app/tool/ios_screenshots.sh.
+name: ios-screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: ['shots/ios-*']
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          channel: stable
+      - run: flutter pub get
+        working-directory: mobile_app
+      - run: xcrun simctl list devicetypes | grep -E 'Pro Max|13-inch'
+      - run: mobile_app/tool/ios_screenshots.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-store-screenshots
+          path: mobile_app/shots
+          retention-days: 14

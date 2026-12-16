@@ -12,6 +12,7 @@ import '../../../core/network/api_error.dart';
 import '../../../core/providers.dart';
 import '../../../core/storage/secure_store.dart';
 import '../data/auth_dto.dart';
+import '../data/apple_sign_in.dart';
 import '../data/auth_repository.dart';
 import '../domain/session.dart';
 
@@ -21,13 +22,30 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository(
       deviceId: ref.watch(deviceIdProvider),
     ));
 
+/// The iOS OAuth client of Google Cloud project graceful-castle-344401, for bundle id
+/// app.baytara.app. Not a secret. Empty until it is created, which hides the button on iOS.
+/// Setting it needs its reversed form as a URL scheme in ios/Runner/Info.plist as well;
+/// test/apple_sign_in_test.dart fails if only one of the two is there.
+const kGoogleIosClientId = '';
+
+/// Whether to offer Sign in with Apple: on iOS, once the server is set up for it.
+final appleSignInEnabledProvider = FutureProvider<bool>((ref) async {
+  if (defaultTargetPlatform != TargetPlatform.iOS) return false;
+  return ref.watch(authRepositoryProvider).appleEnabled();
+});
+
+final appleSignInProvider = Provider<AppleSignIn>((ref) => const AppleSignIn());
+
 /// Empty when Google sign-in is switched off server-side; the button is hidden.
 ///
-/// Always empty on iOS. Offering a third-party login there obliges the app to offer Sign in
-/// with Apple as well (App Store Guideline 4.8), which needs a backend endpoint that does
-/// not exist yet. Email and password is Baytara's own account system and needs neither.
+/// On iOS it also needs an OAuth client of type iOS, and it only ever appears beside Apple's
+/// button: offering a third-party login there obliges the app to offer Sign in with Apple
+/// too (App Store Guideline 4.8).
 final googleClientIdProvider = FutureProvider<String>((ref) async {
-  if (defaultTargetPlatform == TargetPlatform.iOS) return '';
+  if (defaultTargetPlatform == TargetPlatform.iOS &&
+      (kGoogleIosClientId.isEmpty || !await ref.watch(appleSignInEnabledProvider.future))) {
+    return '';
+  }
   return ref.watch(authRepositoryProvider).googleClientId();
 });
 
@@ -157,7 +175,10 @@ class AuthController {
   Future<void> signInWithGoogle({required String serverClientId}) async {
     final google = GoogleSignIn.instance;
     try {
-      await (_googleReady ??= google.initialize(serverClientId: serverClientId));
+      await (_googleReady ??= google.initialize(
+        clientId: defaultTargetPlatform == TargetPlatform.iOS ? kGoogleIosClientId : null,
+        serverClientId: serverClientId,
+      ));
     } catch (_) {
       _googleReady = null;
       rethrow;
@@ -181,8 +202,19 @@ class AuthController {
       throw const ApiException(code: ApiErrorCode.invalidGoogleToken, statusCode: null);
     }
 
+    await _enter(() => _repo.google(idToken));
+  }
+
+  /// Sign in with Apple. The server reads the address from the token; the name travels
+  /// beside it because Apple gives it to the app once and to nobody else.
+  Future<void> signInWithApple() async {
+    final credential = await _ref.read(appleSignInProvider).request();
+    await _enter(() => _repo.apple(credential));
+  }
+
+  Future<void> _enter(Future<AuthResult> Function() exchange) async {
     try {
-      final result = await _repo.google(idToken);
+      final result = await exchange();
       _session.signedIn(result.user);
       await _cache(_ref.read(secureStoreProvider), result.user);
     } on ApiException catch (e) {

@@ -17,6 +17,9 @@ extension ApiErrorCopy on ApiErrorCode {
         ApiErrorCode.invalidUser => l.errAuthRequired,
         ApiErrorCode.invalidGoogleToken => l.errGoogleFailed,
         ApiErrorCode.googleNotConfigured => l.errGoogleUnavailable,
+        ApiErrorCode.invalidAppleToken ||
+        ApiErrorCode.appleNotConfigured =>
+          l.errAppleFailed,
         ApiErrorCode.wrongPassword => l.errWrongPassword,
         ApiErrorCode.staffAccount => l.deleteAccountStaff,
 

@@ -629,7 +629,10 @@
   "errAccessEnded": "Your access to this course has ended.",
   "noCoursesOnAccount": "No courses on your account yet. Free courses are watched directly and do not appear here.",
   "authPhoneOptional": "Phone number (optional)",
-  "onboard2BodyReader": "Free content is open to any account. The specialist veterinary material needs you verified as a vet.",
+  "onboard2BodyReader": "Some lectures are for veterinarians only. Verify your account once to watch them.",
   "onboard3BodyPhoneOptional": "Your name and email are watermarked into every video. Screen recordings come out black.",
-  "howProtectionBodyPhoneOptional": "Videos are protected, and your name and email are watermarked into them. A screen recording comes out black, and recording attempts are logged."
+  "howProtectionBodyPhoneOptional": "Videos are protected, and your name and email are watermarked into them. A screen recording comes out black, and recording attempts are logged.",
+  "authContinueWithApple": "Continue with Apple",
+  "authAppleShareEmail": "Already have an account? Choose Share My Email to reach it and your courses.",
+  "errAppleFailed": "Apple sign-in did not work. Try again."
 }

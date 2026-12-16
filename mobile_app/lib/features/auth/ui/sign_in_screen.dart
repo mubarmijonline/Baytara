@@ -14,6 +14,8 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/validation/phone.dart';
 import '../application/auth_controller.dart';
 import '../data/auth_repository.dart';
+import '../data/apple_sign_in.dart';
+import 'apple_sign_in_button.dart';
 import 'google_sign_in_button.dart';
 import 'phone_field.dart';
 import '../../../core/design/brand_loader.dart';
@@ -45,12 +47,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
 
   bool _busy = false;
 
-  /// Which of the two ways in is running, so the spinner shows on the button that was tapped.
+  /// Which way in is running, so the spinner shows on the button that was tapped.
   bool _googleBusy = false;
+  bool _appleBusy = false;
 
-  /// Under the Google button rather than under the form, where it would be read as being
-  /// about the password.
-  String? _googleError;
+  /// Under the Apple and Google buttons rather than under the form, where it would be read
+  /// as being about the password.
+  String? _providerError;
   String? _error;
 
   /// Revealed by the eye toggle. Off by default: a password field is obscured because
@@ -76,7 +79,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
     setState(() {
       _busy = true;
       _error = null;
-      _googleError = null;
+      _providerError = null;
     });
     try {
       await action();
@@ -97,6 +100,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
             : '${_l.errGoogleFailed} (${e.reference})',
       };
       if (message != null) _fail(message);
+    } on AppleAuthFailure catch (e) {
+      if (!e.cancelled) {
+        _fail(e.reference == null
+            ? _l.errAppleFailed
+            : '${_l.errAppleFailed} (${e.reference})');
+      }
     } catch (_) {
       _fail(_l.errUnknown);
     } finally {
@@ -104,6 +113,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
         setState(() {
           _busy = false;
           _googleBusy = false;
+          _appleBusy = false;
         });
       }
     }
@@ -111,7 +121,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
 
   void _fail(String message) {
     if (!mounted) return;
-    setState(() => _googleBusy ? _googleError = message : _error = message);
+    setState(() => _googleBusy || _appleBusy
+        ? _providerError = message
+        : _error = message);
   }
 
   /// An account made through Google has no password, so signing in with one, or registering
@@ -162,6 +174,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
         ));
   }
 
+  void _submitApple() {
+    setState(() => _appleBusy = true);
+    _run(() => ref.read(authControllerProvider).signInWithApple());
+  }
+
   void _submitGoogle(String clientId) {
     setState(() => _googleBusy = true);
     _run(() => ref.read(authControllerProvider).signInWithGoogle(serverClientId: clientId));
@@ -170,7 +187,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
   @override
   Widget build(BuildContext context) {
     final l = _l;
-    final googleClientId = ref.watch(googleClientIdProvider);
+    final googleClientId = ref.watch(googleClientIdProvider).value ?? '';
+    final offersApple = ref.watch(appleSignInEnabledProvider).value ?? false;
 
     // Why the user is looking at this screen, when they did not choose to be. The common
     // case is `device_not_registered`: the device was removed from another session, and
@@ -216,12 +234,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
                       fontSize: 13.5, height: 1.7, color: BrandColors.ink),
                 ),
               ),
-            // Hidden entirely when the server reports no client id -- a button that cannot
-            // work is worse than no button.
-            googleClientId.maybeWhen(
-              data: (id) => id.isEmpty ? const SizedBox.shrink() : _google(id),
-              orElse: () => const SizedBox.shrink(),
-            ),
+            // Each hidden entirely until the server is set up for it -- a button that
+            // cannot work is worse than no button.
+            if (offersApple || googleClientId.isNotEmpty)
+              _providers(apple: offersApple, googleClientId: googleClientId),
             TabBar(
               controller: _tabs,
               onTap: (_) => setState(() => _error = null),
@@ -238,18 +254,35 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
     );
   }
 
-  Widget _google(String clientId) {
+  Widget _providers({required bool apple, required String googleClientId}) {
     final l = _l;
     return Column(
       children: [
-        GoogleSignInButton(
-          label: l.authContinueWithGoogle,
-          busy: _googleBusy,
-          onPressed: _busy ? null : () => _submitGoogle(clientId),
-        ),
-        if (_googleError != null) ...[
+        if (apple) ...[
+          AppleSignInButton(
+            label: l.authContinueWithApple,
+            busy: _appleBusy,
+            onPressed: _busy ? null : _submitApple,
+          ),
+          const SizedBox(height: 8),
+          // Hiding the address makes a new, empty account, and a buyer would think their
+          // courses were gone.
+          Text(l.authAppleShareEmail,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 12.5, height: 1.6, color: BrandColors.muted2)),
+        ],
+        if (googleClientId.isNotEmpty) ...[
+          if (apple) const SizedBox(height: 12),
+          GoogleSignInButton(
+            label: l.authContinueWithGoogle,
+            busy: _googleBusy,
+            onPressed: _busy ? null : () => _submitGoogle(googleClientId),
+          ),
+        ],
+        if (_providerError != null) ...[
           const SizedBox(height: 10),
-          Text(_googleError!, textAlign: TextAlign.center, style: _errorStyle),
+          Text(_providerError!, textAlign: TextAlign.center, style: _errorStyle),
         ],
         const SizedBox(height: 22),
         Row(children: [
@@ -332,7 +365,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
         const SizedBox(height: 20),
         FilledButton(
           onPressed: _busy ? null : (isSignUp ? _submitSignUp : _submitSignIn),
-          child: _busy && !_googleBusy
+          child: _busy && !_googleBusy && !_appleBusy
               ? const SizedBox(
                   height: 18,
                   width: 18,

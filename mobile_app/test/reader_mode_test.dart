@@ -292,6 +292,10 @@ void main() {
       for (final key in ['errNotOnAccount', 'errAccessEnded', 'noCoursesOnAccount',
           'tierOwned', 'onboard2BodyReader']) {
         final text = (arb[key] as String).toLowerCase();
+        if (key == 'onboard2BodyReader') {
+          // Saying some of it is free says the rest is not.
+          expect(text, allOf(isNot(contains('free')), isNot(contains('مجاني'))));
+        }
         for (final word in ['baytara.app', 'website', 'buy', 'paid', 'purchase', 'subscri',
             'renew', 'اشترك', 'شراء', 'مدفوع', 'تجديد', 'موقع']) {
           expect(text, isNot(contains(word)), reason: '$lang $key');
