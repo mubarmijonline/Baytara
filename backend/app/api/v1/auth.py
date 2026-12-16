@@ -18,6 +18,7 @@ from ...models import Category, DeviceSwapRequest, User, UserDevice, push_notifi
 from ...security import hash_password, verify_password
 from ...services import device_swaps
 from ...services.google_auth import GoogleAuthError, verify_id_token
+from ...services import apple_auth
 from ...services.phone import normalize_mobile
 from ...services.vet_card import only_digits, parse_national_id
 
@@ -270,27 +271,75 @@ def google_login():
             return jsonify(error="google_not_configured"), 503
         return jsonify(error="invalid_google_token", reason=reason), 401
 
-    email = claims["email"].lower()
-    user = User.query.filter_by(google_sub=claims["sub"]).first()
+    return _federated_login("google_sub", claims["sub"], claims["email"].lower(),
+                            claims.get("name"), body.get("device_id"))
+
+
+def _federated_login(sub_field, sub, email, name, device_id, **extra):
+    """Sign in, link or create, for an identity another provider has already verified.
+
+    By its stable subject first, then by verified address, so one person keeps one account
+    however they come in. `extra` is written to the account when it has a value.
+    """
+    user = User.query.filter_by(**{sub_field: sub}).first()
     created = False
     if not user:
         user = User.query.filter_by(email=email).first()
         if user:
-            user.google_sub = claims["sub"]  # link Google to the existing account
+            setattr(user, sub_field, sub)  # link to the existing account
         else:
-            user = User(name=(claims.get("name") or email.split("@")[0])[:120], email=email,
-                        google_sub=claims["sub"], role="student")
+            user = User(name=(name or email.split("@")[0])[:120], email=email,
+                        role="student", **{sub_field: sub})
             db.session.add(user)
             created = True
-        db.session.commit()
+    for field, value in extra.items():
+        if value:
+            setattr(user, field, value)
+    db.session.commit()
     if not user.is_active:
         return jsonify(error="account_disabled"), 403
 
-    device_id = body.get("device_id")
     if not _register_device(user, device_id, request.headers.get("User-Agent")):
         return _device_limit_response(user)
     return jsonify(user=_user_json(user), needs_phone=not (user.phone or "").strip(),
                    **_tokens(user, device_id)), (201 if created else 200)
+
+
+@bp.get("/apple-config")
+def apple_config():
+    """Whether the iPhone app may show "Continue with Apple"."""
+    return jsonify(enabled=bool(current_app.config.get("APPLE_BUNDLE_IDS")))
+
+
+@bp.post("/apple")
+def apple_login():
+    """Sign in (or sign up) with an identity token from Sign in with Apple.
+
+    Apple gives the name once, to the app, on the very first sign-in, so it arrives beside
+    the token and is only used to name a new account. An address is needed only to find or
+    create the account; after that the subject is enough.
+    """
+    body = request.get_json(silent=True) or {}
+    token = body.get("identity_token")
+    if not isinstance(token, str) or not token.strip():
+        return jsonify(error="validation", messages={"identity_token": ["required"]}), 422
+    nonce, name, code = (v if isinstance(v := body.get(k), str) else ""
+                         for k in ("nonce", "name", "authorization_code"))
+    try:
+        claims = apple_auth.verify_identity_token(
+            token, current_app.config.get("APPLE_BUNDLE_IDS") or [], nonce)
+    except apple_auth.AppleAuthError as exc:
+        reason = str(exc)
+        if reason == "apple_not_configured":
+            return jsonify(error="apple_not_configured"), 503
+        return jsonify(error="invalid_apple_token", reason=reason), 401
+
+    email = apple_auth.verified_email(claims)
+    if not email and not User.query.filter_by(apple_sub=claims["sub"]).first():
+        return jsonify(error="invalid_apple_token", reason="email_missing"), 401
+    return _federated_login("apple_sub", claims["sub"], email, name.strip(),
+                            body.get("device_id"),
+                            apple_refresh_token=apple_auth.refresh_token_for(code))
 
 
 @bp.post("/refresh")

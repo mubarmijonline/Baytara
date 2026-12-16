@@ -21,6 +21,10 @@ class User(db.Model):
     # Google's stable subject id. Preferred over email for identity: a Google
     # account can change its email, and the sub never changes.
     google_sub = db.Column(db.String(64), unique=True, index=True)
+    # The same for Apple. The refresh token is kept only to undo the link when the account
+    # is deleted (services/apple_auth.py).
+    apple_sub = db.Column(db.String(64), unique=True, index=True)
+    apple_refresh_token = db.Column(db.String(512))
     role = db.Column(db.String(20), nullable=False, default="student")
     locale = db.Column(db.String(10), nullable=False, default="ar")
     is_active = db.Column(db.Boolean, nullable=False, default=True)

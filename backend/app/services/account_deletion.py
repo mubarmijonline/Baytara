@@ -17,6 +17,7 @@ from datetime import datetime, timezone
 
 from flask import current_app
 
+from . import apple_auth
 from ..extensions import db
 from ..models import (
     BaytarianRequest, Certificate, CompletionCertificate, Course, CourseReview,
@@ -88,6 +89,8 @@ def delete_account(user):
     user.phone = None
     user.password_hash = None
     user.google_sub = None
+    apple_token, had_apple = user.apple_refresh_token, bool(user.apple_sub)
+    user.apple_sub = user.apple_refresh_token = None
     user.national_id = None
     user.national_id_image = None
     user.vet_registration_no = None
@@ -107,6 +110,8 @@ def delete_account(user):
     user.deleted_at = datetime.now(timezone.utc)
     db.session.commit()
 
+    if had_apple:
+        apple_auth.revoke(apple_token)
     _remove_own_upload(avatar, uid)
     _remove_own_upload(cover, uid)
     _remove_verification_files(uid)

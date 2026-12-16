@@ -38,6 +38,14 @@ class BaseConfig:
     GOOGLE_OAUTH_CLIENT_IDS = [
         c.strip() for c in os.environ.get("GOOGLE_OAUTH_CLIENT_IDS", "").split(",") if c.strip()
     ]
+    # Sign in with Apple: app bundle ids accepted as the token audience. Empty = disabled
+    # and the app hides the button. The three below only serve revoking at deletion.
+    APPLE_BUNDLE_IDS = [
+        b.strip() for b in os.environ.get("APPLE_BUNDLE_IDS", "").split(",") if b.strip()
+    ]
+    APPLE_TEAM_ID = os.environ.get("APPLE_TEAM_ID")
+    APPLE_KEY_ID = os.environ.get("APPLE_KEY_ID")
+    APPLE_PRIVATE_KEY_FILE = os.environ.get("APPLE_PRIVATE_KEY_FILE")
 
 
 class DevelopmentConfig(BaseConfig):
