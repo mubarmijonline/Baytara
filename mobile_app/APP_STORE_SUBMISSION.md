@@ -131,19 +131,13 @@ Not needed for 1.0.
 
 ## 4. Screenshots
 
-**Retake `05-courses`, `06-course-detail` and `04-home` before the next submission.** The ones
-in the folder predate the reader app: they show a paid course to a signed-out visitor, with
-"180 days access", which is what Apple objects to.
+In `app_store_screenshots/`, uploaded 2026-12-17: `01-home`, `02-courses`, `03-course`,
+`04-library`, in `iphone-6.9/` and `ipad-13/`. Smaller sizes reuse these.
 
-Already made, at the exact sizes Apple requires, in `app_store_screenshots/`.
-
-| Slot in App Store Connect | Folder | Upload in this order |
-|---|---|---|
-| iPhone 6.9" Display | `iphone-6.9/` | 04-home, 05-courses, 08-library, 06-course-detail, 07-content, 01, 02, 03 |
-| iPad 13" Display | `ipad-13/` | 04-home, 05-courses, 07-library, 06-content, 01, 02, 03 |
-
-If you make the app **iPhone-only** (recommended, since the iPad layout is a stretched phone
-layout), skip the iPad slot.
+They come from the real app on simulators, signed out, against the live site
+(`tool/ios_screenshots.sh`; push to a `shots/ios-*` branch to run it on GitHub). Look at
+every one before uploading. The set before these led with a paid course, which Apple read as
+paid content; the video lists are left out for titles such as "REAL COURSE PREVIEW".
 
 No App Preview video is required.
 
@@ -249,7 +243,7 @@ Baytara is a veterinary video platform, submitted as a reader app under guidelin
 - Content protection: video screens use OS screen-capture protection. Screenshots or screen recordings of the player appear black on purpose; the viewer's name and email are shown as a watermark.
 - Device limit: accounts can be active on 2 devices; the demo account's limit has been raised for review.
 - Account deletion: Account tab > Settings > Delete account.
-- Publisher: this app is published by MubarmiJ on behalf of Baytara, the content owner. Baytara's authorization letter is attached.
+- Publisher: this app is published by MubarmiJ on behalf of Baytara, the content owner.
 ```
 
 ---

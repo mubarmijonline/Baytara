@@ -49,6 +49,6 @@ install signed with a free Apple ID shows the button, and it fails.
 
 - [x] Backend: `tests/test_apple_auth.py`, with the existing auth and deletion tests.
 - [x] App: `test/apple_sign_in_test.dart`.
-- [ ] The Swift compiles and the button draws (GitHub build and simulator shot).
+- [x] The Swift compiles and the button draws (GitHub build and simulator shot).
 - [ ] TestFlight: Apple and Google each open an existing buyer's account and its courses.
 - [ ] Deleting an Apple account removes Baytara from the phone's Sign in with Apple list.
