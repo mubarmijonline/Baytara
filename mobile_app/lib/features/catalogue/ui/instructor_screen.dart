@@ -97,6 +97,14 @@ class _Profile extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(
                 fontSize: 20, fontWeight: FontWeight.w800, height: 1.5)),
+        // The other spelling under it: Arabic under English, English under Arabic.
+        if (_otherName(context, person) case final other?) ...[
+          const SizedBox(height: 2),
+          Text(other,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 15, fontWeight: FontWeight.w600, color: BrandColors.muted)),
+        ],
         if (person.headline?.trim().isNotEmpty ?? false) ...[
           const SizedBox(height: 6),
           Text(person.headline!,
@@ -123,7 +131,7 @@ class _Profile extends StatelessWidget {
         ],
         if (person.bio?.trim().isNotEmpty ?? false) ...[
           const SizedBox(height: 24),
-          Text(l.courseAbout,
+          Text(l.instructorAbout,
               style: const TextStyle(
                   fontSize: 16, fontWeight: FontWeight.w800, color: BrandColors.ink)),
           const SizedBox(height: 10),
@@ -134,6 +142,13 @@ class _Profile extends StatelessWidget {
       ],
     );
   }
+}
+
+String? _otherName(BuildContext context, InstructorRef p) {
+  final english = Localizations.localeOf(context).languageCode == 'en';
+  final other = (english ? p.nameAr : p.nameEn)?.trim();
+  if (other == null || other.isEmpty || other == p.name.trim()) return null;
+  return other;
 }
 
 class _Stat extends StatelessWidget {

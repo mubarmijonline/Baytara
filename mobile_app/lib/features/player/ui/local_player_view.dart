@@ -99,6 +99,8 @@ class _LocalPlayerViewState extends State<LocalPlayerView> with WidgetsBindingOb
 
   /// The skip badge after a double tap: -1 back, 1 forward, 0 none.
   int _skipBadge = 0;
+  int _skipCount = 0;
+  int _skipTaps = 0;
   Timer? _skipBadgeTimer;
 
   @override
@@ -281,8 +283,13 @@ class _LocalPlayerViewState extends State<LocalPlayerView> with WidgetsBindingOb
   void _doubleTapSkip(int direction) {
     _skip(direction);
     _skipBadgeTimer?.cancel();
-    setState(() => _skipBadge = direction);
-    _skipBadgeTimer = Timer(const Duration(milliseconds: 700), () {
+    setState(() {
+      // Taps in a row on the same side add up, as the badge says: 10, 20, 30 seconds.
+      _skipCount = _skipBadge == direction ? _skipCount + 1 : 1;
+      _skipBadge = direction;
+      _skipTaps++;
+    });
+    _skipBadgeTimer = Timer(const Duration(milliseconds: 900), () {
       if (mounted) setState(() => _skipBadge = 0);
     });
   }
@@ -339,10 +346,24 @@ class _LocalPlayerViewState extends State<LocalPlayerView> with WidgetsBindingOb
           ],
         ),
       ),
+      // The shade covers the whole picture, edge to edge. Inside the safe-area padding it
+      // stopped short of the video on every side (client, 2026-12-16, edge-display phone).
+      IgnorePointer(
+        child: AnimatedOpacity(
+          opacity: shown ? 1 : 0,
+          duration: const Duration(milliseconds: 220),
+          child: const _Scrim(),
+        ),
+      ),
       if (_skipBadge != 0)
-        Align(
-          alignment: Alignment(_skipBadge * 0.6, 0),
-          child: IgnorePointer(child: _SkipBadge(forward: _skipBadge > 0)),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: _SkipRipple(
+              key: ValueKey(_skipTaps),
+              forward: _skipBadge > 0,
+              seconds: kSkipSeconds * _skipCount,
+            ),
+          ),
         ),
       IgnorePointer(
         ignoring: !shown,
@@ -359,7 +380,6 @@ class _LocalPlayerViewState extends State<LocalPlayerView> with WidgetsBindingOb
               textDirection: TextDirection.ltr,
               child: Stack(
                 children: [
-                  const IgnorePointer(child: _Scrim()),
                   const Positioned(
                     top: 10,
                     left: 12,
@@ -527,30 +547,116 @@ class _CentreButtons extends StatelessWidget {
   }
 }
 
-class _SkipBadge extends StatelessWidget {
-  const _SkipBadge({required this.forward});
+/// Double-tap feedback: a soft half-disc against the tapped edge, three arrows lighting in
+/// turn toward the direction of the skip, and how far it went. Restarted on every tap.
+class _SkipRipple extends StatefulWidget {
+  const _SkipRipple({super.key, required this.forward, required this.seconds});
 
   final bool forward;
+  final int seconds;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: const Color(0x990D1430),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: BrandColors.gold.withValues(alpha: 0.7)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(forward ? Icons.fast_forward_rounded : Icons.fast_rewind_rounded,
-                color: BrandColors.gold, size: 20),
-            const SizedBox(width: 6),
-            Text('$kSkipSeconds',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-          ],
-        ),
+  State<_SkipRipple> createState() => _SkipRippleState();
+}
+
+class _SkipRippleState extends State<_SkipRipple> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 750),
+  )..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    final l = L10n.of(context);
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    // Arabic counts: 10 ثوانٍ, then 20 ثانية and up.
+    final unit = isArabic && widget.seconds > 10 ? l.playerSecondsMany : l.playerSecondsFew;
+    return LayoutBuilder(builder: (context, box) {
+      final r = box.maxHeight * 0.95;
+      return AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final t = still ? 1.0 : _c.value;
+          final fadeOut = still ? 1.0 : (1 - Curves.easeIn.transform(((t - 0.7) / 0.3).clamp(0.0, 1.0)));
+          return Opacity(
+            opacity: fadeOut,
+            child: Stack(
+              children: [
+                Positioned(
+                  top: (box.maxHeight - r * 2) / 2,
+                  left: widget.forward ? null : -r * 0.9,
+                  right: widget.forward ? -r * 0.9 : null,
+                  child: Container(
+                    width: r * 2,
+                    height: r * 2,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.10 + 0.06 * (1 - t)),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  left: widget.forward ? null : 0,
+                  right: widget.forward ? 0 : null,
+                  width: r * 1.1,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Directionality(
+                        textDirection: widget.forward ? TextDirection.ltr : TextDirection.rtl,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (var i = 0; i < 3; i++)
+                              Opacity(
+                                opacity: still
+                                    ? 1
+                                    : (0.25 + 0.75 * _pulse(t, i)).clamp(0.0, 1.0),
+                                child: Transform.flip(
+                                  flipX: !widget.forward,
+                                  child: const Icon(Icons.play_arrow_rounded,
+                                      color: Colors.white, size: 22),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${widget.seconds} $unit',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          shadows: [Shadow(color: Color(0x80000000), blurRadius: 4)],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       );
+    });
+  }
+
+  /// Each arrow peaks in turn, toward the skip.
+  static double _pulse(double t, int i) {
+    final centre = 0.15 + i * 0.2;
+    final d = (t - centre).abs();
+    return (1 - d / 0.2).clamp(0.0, 1.0);
+  }
 }
 
 String clockText(Duration d) {

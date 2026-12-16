@@ -16,6 +16,7 @@ import '../../catalogue/application/catalogue_providers.dart';
 import '../../catalogue/data/site_settings.dart';
 import '../data/privacy_doc.dart';
 import '../../../core/design/brand_loader.dart';
+import '../../../core/design/error_state.dart';
 
 class AboutScreen extends ConsumerWidget {
   const AboutScreen({super.key});
@@ -29,7 +30,10 @@ class AboutScreen extends ConsumerWidget {
       appBar: AppBar(title: BrandedTitle(l.settingsAbout)),
       body: async.when(
         loading: () => const Center(child: BrandLoader()),
-        error: (e, _) => _Error(message: asApiException(e).code.message(l)),
+        error: (e, _) => ErrorState(
+          message: asApiException(e).code.message(l),
+          onRetry: () => ref.invalidate(settingsProvider),
+        ),
         data: (s) {
           final about = s.about;
           if (about.isEmpty) return _Empty(text: l.businessEmpty);
@@ -319,21 +323,6 @@ class PrivacyScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Error extends StatelessWidget {
-  const _Error({required this.message});
-  final String message;
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: BrandColors.muted, height: 1.8)),
-        ),
-      );
 }
 
 class _Empty extends StatelessWidget {

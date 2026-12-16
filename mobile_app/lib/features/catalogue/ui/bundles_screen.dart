@@ -14,6 +14,7 @@ import 'widgets/course_card.dart';
 import '../../../core/theme/branded_title.dart';
 import '../../../core/design/brand_refresh.dart';
 import '../../../core/design/brand_loader.dart';
+import '../../../core/design/error_state.dart';
 
 class BundlesScreen extends ConsumerWidget {
   const BundlesScreen({super.key});
@@ -29,7 +30,12 @@ class BundlesScreen extends ConsumerWidget {
         onRefresh: () async => ref.invalidate(bundlesProvider),
         child: async.when(
           loading: () => const Center(child: BrandLoader()),
-          error: (e, _) => _Error(message: asApiException(e).code.message(l)),
+          error: (e, _) => ListView(children: [
+            ErrorState(
+              message: asApiException(e).code.message(l),
+              onRetry: () => ref.invalidate(bundlesProvider),
+            ),
+          ]),
           data: (rows) => rows.isEmpty
               ? _Empty(text: l.bundlesEmpty)
               : ListView.builder(
@@ -60,7 +66,12 @@ class InstructorsScreen extends ConsumerWidget {
         onRefresh: () async => ref.invalidate(instructorsProvider),
         child: async.when(
           loading: () => const Center(child: BrandLoader()),
-          error: (e, _) => _Error(message: asApiException(e).code.message(l)),
+          error: (e, _) => ListView(children: [
+            ErrorState(
+              message: asApiException(e).code.message(l),
+              onRetry: () => ref.invalidate(instructorsProvider),
+            ),
+          ]),
           data: (rows) => rows.isEmpty
               ? _Empty(text: l.instructorsEmpty)
               : ListView.separated(
@@ -96,21 +107,6 @@ class InstructorsScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _Error extends StatelessWidget {
-  const _Error({required this.message});
-  final String message;
-
-  @override
-  Widget build(BuildContext context) => ListView(children: [
-        Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: BrandColors.muted, height: 1.7)),
-        ),
-      ]);
 }
 
 class _Empty extends StatelessWidget {

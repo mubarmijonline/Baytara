@@ -28,6 +28,7 @@ import 'widgets/course_card.dart';
 import '../../../core/theme/branded_title.dart';
 import '../../../core/design/brand_refresh.dart';
 import '../../../core/design/brand_loader.dart';
+import '../../../core/design/error_state.dart';
 
 class ContentScreen extends ConsumerWidget {
   const ContentScreen({super.key, this.kind = 'content'});
@@ -66,11 +67,9 @@ class ContentScreen extends ConsumerWidget {
               ? const Center(child: BrandLoader())
               : _list(context, const [], freeVideos, enrolled, l),
           error: (e, _) => ListView(children: [
-            Padding(
-              padding: const EdgeInsets.all(32),
-              child: Text(asApiException(e).code.message(l),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: BrandColors.muted, height: 1.7)),
+            ErrorState(
+              message: asApiException(e).code.message(l),
+              onRetry: () => ref.invalidate(articlesProvider(kind)),
             ),
           ]),
           data: (rows) => rows.isEmpty && freeVideos.isEmpty && enrolled.isEmpty
@@ -241,13 +240,9 @@ class ArticleScreen extends ConsumerWidget {
       ),
       body: async.when(
         loading: () => const Center(child: BrandLoader()),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Text(asApiException(e).code.message(l),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: BrandColors.muted, height: 1.7)),
-          ),
+        error: (e, _) => ErrorState(
+          message: asApiException(e).code.message(l),
+          onRetry: () => ref.invalidate(articleProvider(slug)),
         ),
         data: (a) => ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),

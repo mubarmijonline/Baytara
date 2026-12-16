@@ -134,6 +134,7 @@ def _user_json(u):
             "created_at": u.created_at.isoformat() if u.created_at else None,
             "deleted_at": u.deleted_at.isoformat() if u.deleted_at else None,
             "headline": u.headline, "bio": u.bio, "avatar_url": u.avatar_url, "expertise": u.expertise or [],
+            "name_en": u.name_en, "headline_en": u.headline_en, "bio_en": u.bio_en,
             "category_id": u.category_id, "max_devices": u.max_devices,
             "is_review_account": u.is_review_account,
             "category": u.category.to_dict() if u.category else None,
@@ -141,7 +142,7 @@ def _user_json(u):
             "can_add_video": u.can_add_video, "can_edit_video": u.can_edit_video, "can_delete_video": u.can_delete_video}
 
 
-PROFILE_FIELDS = ("phone", "headline", "bio", "avatar_url", "expertise", "category_id", "max_devices",
+PROFILE_FIELDS = ("phone", "headline", "bio", "name_en", "headline_en", "bio_en", "avatar_url", "expertise", "category_id", "max_devices",
                   "is_baytarian", "is_vet_student", "can_add_video", "can_edit_video", "can_delete_video")
 
 
@@ -153,6 +154,9 @@ def _apply_profile_fields(u, d):
         v = d[f]
         if f == "category_id":
             v = int(v) if v else None  # "" from an unselected dropdown -> unassigned
+        elif f in ("name_en", "headline_en", "bio_en"):
+            limit = {"name_en": 120, "headline_en": 200, "bio_en": 4000}[f]
+            v = (str(v or "").strip()[:limit]) or None  # blank clears it back to Arabic
         setattr(u, f, v)
 
 

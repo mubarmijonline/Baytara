@@ -43,6 +43,9 @@ extension ApiErrorCopy on ApiErrorCode {
 
         ApiErrorCode.network => l.errNetwork,
         ApiErrorCode.server => l.errServer,
+        ApiErrorCode.sessionClosed ||
+        ApiErrorCode.sessionNotFound =>
+          l.errSessionClosed,
 
         // Everything else -- the capability-gate codes, the malformed-event codes, the
         // verification and validation codes screens handle inline -- has no generic copy
@@ -104,7 +107,11 @@ extension PlaybackRecoveryFor on ApiErrorCode {
         ApiErrorCode.tooManyRequests ||
         ApiErrorCode.suspiciousActivity ||
         ApiErrorCode.network ||
-        ApiErrorCode.server =>
+        ApiErrorCode.server ||
+        // A closed session is not a refusal: minting a new one is the way on.
+        ApiErrorCode.sessionClosed ||
+        ApiErrorCode.sessionNotFound ||
+        ApiErrorCode.unknown =>
           PlaybackRecovery.retryLater,
         _ => PlaybackRecovery.terminal,
       };

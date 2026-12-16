@@ -20,6 +20,7 @@ import '../../../core/theme/tokens.dart';
 import '../application/exam_providers.dart';
 import '../data/exam_dto.dart';
 import '../../../core/design/brand_loader.dart';
+import '../../../core/design/error_state.dart';
 
 class ExamScreen extends ConsumerStatefulWidget {
   const ExamScreen({super.key, required this.slug});
@@ -101,7 +102,10 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
       appBar: AppBar(title: Text(l.examTitle)),
       body: async.when(
         loading: () => const Center(child: BrandLoader()),
-        error: (e, _) => _Message(asApiException(e).code.message(l)),
+        error: (e, _) => ErrorState(
+          message: asApiException(e).code.message(l),
+          onRetry: () => ref.invalidate(examProvider(widget.slug)),
+        ),
         data: (exam) {
           _armTimer(exam);
           if (_result != null) {

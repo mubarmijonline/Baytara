@@ -15,6 +15,7 @@ import '../application/catalogue_providers.dart';
 import '../data/site_settings.dart';
 import '../../../core/theme/branded_title.dart';
 import '../../../core/design/brand_loader.dart';
+import '../../../core/design/error_state.dart';
 
 class BusinessScreen extends ConsumerWidget {
   const BusinessScreen({super.key});
@@ -28,13 +29,9 @@ class BusinessScreen extends ConsumerWidget {
       appBar: AppBar(title: BrandedTitle(l.businessTitle)),
       body: async.when(
         loading: () => const Center(child: BrandLoader()),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Text(asApiException(e).code.message(l),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: BrandColors.muted, height: 1.8)),
-          ),
+        error: (e, _) => ErrorState(
+          message: asApiException(e).code.message(l),
+          onRetry: () => ref.invalidate(settingsProvider),
         ),
         data: (settings) {
           final b = settings.business;

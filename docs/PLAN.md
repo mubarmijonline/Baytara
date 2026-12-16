@@ -19,6 +19,16 @@ builds `1.0.1+20` with the Play upload key, and uploads it to Play Console.
 
 ---
 
+## In flight, milestone 37: app feedback of 2026-12-16
+
+See `docs/milestones/37-app-feedback-dec16.md`. Finished-lesson panel instead of the
+session_closed error, `ErrorState` with Try again on every load, loader perspective about
+the spine, refresh disc only on a real pull, full-size player shade and a new skip
+feedback, instructor English fields (`users.*_en`, migration b8d3f1a6c2e9), courses
+cards/list/grid, home statements as rows, calculator on My learning.
+
+---
+
 ## In flight, milestone 36: branded player, the logo as loader, play in one press
 
 See `docs/milestones/36-branded-player-and-loader.md`. App: `core/design/brand_loader.dart`

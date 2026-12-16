@@ -14,6 +14,7 @@ import 'widgets/course_card.dart';
 import '../../../core/theme/branded_title.dart';
 import '../../../core/design/brand_refresh.dart';
 import '../../../core/design/brand_loader.dart';
+import '../../../core/design/error_state.dart';
 
 class VideosScreen extends ConsumerStatefulWidget {
   const VideosScreen({super.key});
@@ -102,20 +103,9 @@ class _VideosScreenState extends ConsumerState<VideosScreen> {
               child: switch (state) {
                 _ when state.loading && state.items.isEmpty =>
                   const Center(child: BrandLoader()),
-                _ when state.error != null && state.items.isEmpty => Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(asApiException(state.error!).code.message(l),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                color: BrandColors.muted, height: 1.7)),
-                        const SizedBox(height: 16),
-                        OutlinedButton(
-                            onPressed: controller.refresh,
-                            child: Text(l.commonRetry)),
-                      ]),
-                    ),
+                _ when state.error != null && state.items.isEmpty => ErrorState(
+                    message: asApiException(state.error!).code.message(l),
+                    onRetry: controller.refresh,
                   ),
                 _ when state.items.isEmpty => ListView(children: [
                     Padding(

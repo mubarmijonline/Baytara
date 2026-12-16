@@ -64,6 +64,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Timer? _orientationRelease;
 
   bool _loading = true;
+
+  /// The video reached its end. The server closes the session on `ended`, so whatever the
+  /// viewer does next (play again, skip back) is refused as session_closed. That is a
+  /// finished lesson, not an error, and it was shown as one (client, 2026-12-16).
+  bool _sawEnd = false;
+  bool _finished = false;
+  Timer? _finishTimer;
   ApiErrorCode? _refusal;
 
   /// True while a capture is running. Playback stays down and the surface stays covered
@@ -141,8 +148,50 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _controller?.reportSuspicious(reason);
   }
 
+  /// Every snapshot from either player passes here first.
+  void _onSnapshot(PlaybackTelemetryBridge telemetry, PlayerSnapshot s) {
+    telemetry.onSnapshot(s);
+    if (s.isEnded && !_sawEnd) {
+      _sawEnd = true;
+      // A moment for the `ended` event to leave, then the finished panel.
+      _finishTimer?.cancel();
+      _finishTimer = Timer(const Duration(milliseconds: 700), _finish);
+    }
+  }
+
+  void _finish() {
+    if (!mounted || _finished) return;
+    _orientationRelease?.cancel();
+    if (_fullscreenRequested) _toggleFullscreen(true);
+    setState(() {
+      _controller?.dispose();
+      _controller = null;
+      _telemetry = null;
+      _player = null;
+      _vdoListenerAttached = false;
+      _finished = true;
+    });
+  }
+
+  /// A new session from the start: the server answers 0 for the resume point once the
+  /// last session ended.
+  void _watchAgain() {
+    setState(() {
+      _finished = false;
+      _sawEnd = false;
+      _refusal = null;
+      _resumeSeconds = 0;
+      _loading = true;
+    });
+    _start();
+  }
+
   void _onSessionClosed() {
     if (!mounted) return;
+    if (_sawEnd) {
+      _finish();
+      return;
+    }
     // The session is finished server-side. Re-minting is the only way forward, and it is
     // the user's call because every mint counts against their hourly ceiling.
     setState(() {
@@ -161,6 +210,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _controller?.dispose();
     _guard.disable();
     _orientationRelease?.cancel();
+    _finishTimer?.cancel();
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
@@ -239,6 +289,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             _ when _loading => const Center(
               child: BrandLoader(size: 64, color: Colors.white),
             ),
+            _ when _finished => _FinishedView(
+              onAgain: _watchAgain,
+              onBack: () => context.pop(),
+            ),
             _ when _refusal != null => _RefusalView(
               code: _refusal!,
               onRetry: () {
@@ -277,7 +331,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               paused: _blockedByCapture,
               fullscreen: fullscreen,
               onToggleFullscreen: () => _toggleFullscreen(fullscreen),
-              onSnapshot: telemetry.onSnapshot,
+              onSnapshot: (snap) => _onSnapshot(telemetry, snap),
               onError: (code, message) =>
                   controller.reportPlayerError(code, message: message),
             ),
@@ -338,7 +392,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         // sent a single event.
         player.addListener(() {
           final v = player.value;
-          telemetry.onSnapshot(
+          _onSnapshot(
+            telemetry,
             PlayerSnapshot(
               position: v.position,
               duration: v.duration,
@@ -351,6 +406,57 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       onError: (error) => controller.reportPlayerError(
         error.code.toString(),
         message: error.message,
+      ),
+    );
+  }
+}
+
+class _FinishedView extends StatelessWidget {
+  const _FinishedView({required this.onAgain, required this.onBack});
+
+  final VoidCallback onAgain;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const BrandMark(size: 64),
+            const SizedBox(height: 18),
+            Text(
+              l.playerFinished,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: onAgain,
+              icon: const Icon(Icons.replay_rounded),
+              label: Text(l.playerWatchAgain),
+              style: FilledButton.styleFrom(
+                backgroundColor: BrandColors.gold,
+                foregroundColor: BrandColors.ink,
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextButton(
+              onPressed: onBack,
+              style: TextButton.styleFrom(foregroundColor: Colors.white70),
+              child: Text(l.playerBack),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -395,7 +501,20 @@ class _RefusalView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.lock_outline, color: Colors.white54, size: 34),
+            // A lock only where access is the problem; anything else is a hitch.
+            Icon(
+              switch (recovery) {
+                PlaybackRecovery.purchase ||
+                PlaybackRecovery.renew ||
+                PlaybackRecovery.verify ||
+                PlaybackRecovery.signIn =>
+                  Icons.lock_outline,
+                PlaybackRecovery.retryLater => Icons.refresh_rounded,
+                _ => Icons.info_outline_rounded,
+              },
+              color: Colors.white54,
+              size: 34,
+            ),
             const SizedBox(height: 18),
             Text(
               message,

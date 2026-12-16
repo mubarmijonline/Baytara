@@ -232,6 +232,13 @@ class StatsBand extends StatelessWidget {
     final visible = stats.where((s) => !s.isEmpty).toList();
     if (visible.isEmpty) return const SizedBox.shrink();
 
+    // The CMS can carry statements with no figure ("courses in every veterinary
+    // specialty"). Squeezed into three 11 px columns they were cut off mid-sentence
+    // (client, 2026-12-16), so statements get full-width rows with an icon each.
+    if (visible.every((s) => s.num.trim().isEmpty)) {
+      return _Promises(lines: [for (final s in visible) s.label]);
+    }
+
     return Container(
       color: BrandColors.surfaceMuted,
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
@@ -250,13 +257,80 @@ class StatsBand extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(s.label,
                     textAlign: TextAlign.center,
-                    maxLines: 2,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 11, height: 1.4, color: BrandColors.muted2)),
+                        fontSize: 12, height: 1.4, color: BrandColors.muted2)),
               ]),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _Promises extends StatelessWidget {
+  const _Promises({required this.lines});
+
+  final List<String> lines;
+
+  static const _icons = [
+    Icons.school_rounded,
+    Icons.verified_rounded,
+    Icons.groups_rounded,
+    Icons.workspace_premium_rounded,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        decoration: BoxDecoration(
+          color: BrandColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: BrandColors.line),
+          boxShadow: const [
+            BoxShadow(color: Color(0x0F1E2A5E), blurRadius: 16, offset: Offset(0, 6)),
+          ],
+        ),
+        child: Column(
+          children: [
+            for (var i = 0; i < lines.length; i++) ...[
+              if (i > 0) const Divider(height: 1, color: BrandColors.line2),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: BrandColors.accentSoft,
+                      ),
+                      child: Icon(_icons[i % _icons.length],
+                          size: 19, color: BrandColors.accent),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        lines[i],
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          height: 1.5,
+                          color: BrandColors.ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

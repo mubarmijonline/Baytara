@@ -129,6 +129,171 @@ class CourseCard extends ConsumerWidget {
   }
 }
 
+/// Whether a price belongs on a card: only when buying is the next step.
+bool _showsPrice(Course course, bool entitled, AccessState access) =>
+    course.isPaid && !entitled && access.reason != LockReason.nonVeterinariansOnly;
+
+/// The courses list in its compact form: a small thumbnail beside the title, for scanning
+/// many courses quickly.
+class CourseListTile extends ConsumerWidget {
+  const CourseListTile({super.key, required this.course, this.onTap, this.entitled = false});
+
+  final Course course;
+  final VoidCallback? onTap;
+  final bool entitled;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final access = AccessState.resolve(
+      session: ref.watch(sessionProvider),
+      tier: course.tier,
+      serverLockReason: course.lockReason,
+      entitled: entitled,
+    );
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  width: 112,
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: _Thumb(image: course.image, seed: course.id, compact: true),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      course.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 14, fontWeight: FontWeight.w700, height: 1.45,
+                          color: BrandColors.ink),
+                    ),
+                    if (course.instructor != null)
+                      Text(course.instructor!.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, color: BrandColors.muted2)),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        _RatingBit(rating: course.rating, count: course.reviewsCount),
+                        const Spacer(),
+                        if (_showsPrice(course, entitled, access))
+                          Text(priceLabel(course.price, course.currency, l),
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  color: BrandColors.accent))
+                        else
+                          TierChip(tier: course.tier),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The courses list as a two-column grid: artwork first, for browsing by look.
+class CourseGridCard extends ConsumerWidget {
+  const CourseGridCard({super.key, required this.course, this.onTap, this.entitled = false});
+
+  final Course course;
+  final VoidCallback? onTap;
+  final bool entitled;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final access = AccessState.resolve(
+      session: ref.watch(sessionProvider),
+      tier: course.tier,
+      serverLockReason: course.lockReason,
+      entitled: entitled,
+    );
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 10,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _Thumb(image: course.image, seed: course.id, compact: true),
+                  PositionedDirectional(
+                    top: 8,
+                    start: 8,
+                    child: TierChip(tier: course.tier),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      course.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 13.5, fontWeight: FontWeight.w700, height: 1.45,
+                          color: BrandColors.ink),
+                    ),
+                    const Spacer(),
+                    Row(
+                      children: [
+                        Flexible(
+                            child: _RatingBit(
+                                rating: course.rating, count: course.reviewsCount, short: true)),
+                        const SizedBox(width: 6),
+                        if (_showsPrice(course, entitled, access))
+                          Text(priceLabel(course.price, course.currency, l),
+                              style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: BrandColors.accent)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class VideoCard extends ConsumerWidget {
   const VideoCard({super.key, required this.video, this.onTap});
 
@@ -230,9 +395,12 @@ class _Thumb extends StatelessWidget {
 }
 
 class _RatingBit extends StatelessWidget {
-  const _RatingBit({this.rating, required this.count});
+  const _RatingBit({this.rating, required this.count, this.short = false});
   final double? rating;
   final int count;
+
+  /// Score only, no review count: for the narrow grid card.
+  final bool short;
 
   @override
   Widget build(BuildContext context) {
@@ -248,9 +416,11 @@ class _RatingBit extends StatelessWidget {
       const SizedBox(width: 3),
       Text(rating!.toStringAsFixed(1),
           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
-      const SizedBox(width: 2),
-      Text(l.reviewsCount(count),
-          style: const TextStyle(fontSize: 11.5, color: BrandColors.muted2)),
+      if (!short) ...[
+        const SizedBox(width: 2),
+        Text(l.reviewsCount(count),
+            style: const TextStyle(fontSize: 11.5, color: BrandColors.muted2)),
+      ],
     ]);
   }
 }

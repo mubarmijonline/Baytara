@@ -11,6 +11,7 @@ import '../data/payment_dto.dart';
 import 'buy_screen.dart' show paymentRepositoryProvider;
 import '../../../core/design/brand_refresh.dart';
 import '../../../core/design/brand_loader.dart';
+import '../../../core/design/error_state.dart';
 
 final paymentHistoryProvider = FutureProvider<List<Payment>>(
   (ref) => ref.watch(paymentRepositoryProvider).history(),
@@ -33,11 +34,9 @@ class PaymentsScreen extends ConsumerWidget {
         child: async.when(
           loading: () => const Center(child: BrandLoader()),
           error: (e, _) => ListView(children: [
-            Padding(
-              padding: const EdgeInsets.all(32),
-              child: Text(asApiException(e).code.message(l),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: BrandColors.muted, height: 1.7)),
+            ErrorState(
+              message: asApiException(e).code.message(l),
+              onRetry: () => ref.invalidate(paymentHistoryProvider),
             ),
           ]),
           data: (rows) => rows.isEmpty

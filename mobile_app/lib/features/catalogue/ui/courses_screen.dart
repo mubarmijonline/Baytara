@@ -5,6 +5,7 @@
 // the numbers here are read rather than derived from the loaded page.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/access/access.dart';
@@ -19,6 +20,41 @@ import 'widgets/course_card.dart';
 import '../../../core/theme/branded_title.dart';
 import '../../../core/design/brand_refresh.dart';
 import '../../../core/design/brand_loader.dart';
+
+/// How the courses are laid out. Cards is the original, large-artwork list.
+enum CourseView { cards, list, grid }
+
+/// The chosen layout, kept on the device so the page opens the way the viewer left it.
+class CourseViewController extends Notifier<CourseView> {
+  static const _key = 'courses.view';
+  static const _store = FlutterSecureStorage();
+
+  @override
+  CourseView build() {
+    _restore();
+    return CourseView.cards;
+  }
+
+  Future<void> _restore() async {
+    try {
+      final saved = await _store.read(key: _key);
+      final view = CourseView.values.where((v) => v.name == saved).firstOrNull;
+      if (view != null) state = view;
+    } catch (_) {
+      // No storage (tests, a locked keystore): the default is fine.
+    }
+  }
+
+  Future<void> set(CourseView view) async {
+    state = view;
+    try {
+      await _store.write(key: _key, value: view.name);
+    } catch (_) {}
+  }
+}
+
+final courseViewProvider =
+    NotifierProvider<CourseViewController, CourseView>(CourseViewController.new);
 
 class CoursesScreen extends ConsumerStatefulWidget {
   const CoursesScreen({super.key});
@@ -55,54 +91,65 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
     final l = L10n.of(context);
     final state = ref.watch(coursesProvider);
     final controller = ref.read(coursesProvider.notifier);
+    final view = ref.watch(courseViewProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: BrandedTitle(l.coursesTitle),
-        actions: [
-          IconButton(
-            tooltip: l.filters,
-            icon: const Icon(Icons.tune),
-            onPressed: () => _openFilters(context),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: BrandedTitle(l.coursesTitle)),
       body: BrandRefresh(
         onRefresh: controller.refresh,
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: TextField(
-                controller: _search,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (v) =>
-                    controller.apply(controller.query.copyWith(search: v)),
-                decoration: InputDecoration(
-                  hintText: l.searchHint,
-                  prefixIcon: const Icon(Icons.search, size: 20),
-                  isDense: true,
-                ),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _search,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (v) =>
+                          controller.apply(controller.query.copyWith(search: v)),
+                      decoration: InputDecoration(
+                        hintText: l.searchHint,
+                        prefixIcon: const Icon(Icons.search, size: 20),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _FilterButton(
+                    active: _activeFilters(controller.query),
+                    tooltip: l.filters,
+                    onTap: () => _openFilters(context),
+                  ),
+                ],
               ),
             ),
-            if (!state.loading && state.items.isNotEmpty)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: 18, bottom: 6),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(l.resultsCount(state.total),
-                      style: const TextStyle(
-                          fontSize: 12.5, color: BrandColors.muted2)),
-                ),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(18, 2, 10, 2),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      !state.loading && state.items.isNotEmpty ? l.resultsCount(state.total) : '',
+                      style: const TextStyle(fontSize: 12.5, color: BrandColors.muted2),
+                    ),
+                  ),
+                  _ViewSwitch(
+                    value: view,
+                    onChanged: (v) => ref.read(courseViewProvider.notifier).set(v),
+                  ),
+                ],
               ),
-            Expanded(child: _body(state, controller, l)),
+            ),
+            Expanded(child: _body(state, controller, l, view)),
           ],
         ),
       ),
     );
   }
 
-  Widget _body(ListingState state, CoursesController controller, L10n l) {
+  Widget _body(ListingState state, CoursesController controller, L10n l, CourseView view) {
     if (state.loading && state.items.isEmpty) {
       return const Center(child: BrandLoader());
     }
@@ -153,25 +200,66 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
       );
     }
 
-    return ListView.builder(
+    void open(int i) => context.push('/courses/${state.items[i].slug}');
+    const footerLoader = Padding(
+      padding: EdgeInsets.symmetric(vertical: 24),
+      child: Center(child: BrandLoader()),
+    );
+
+    // One scroll view for all three layouts, so paging and pull to refresh behave the same.
+    return CustomScrollView(
       controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      itemCount: state.items.length + (state.hasMore ? 1 : 0),
-      itemBuilder: (context, i) {
-        if (i >= state.items.length) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: BrandLoader()),
-          );
-        }
-        final course = state.items[i];
-        return CourseCard(
-          course: course,
-          onTap: () => context.push('/courses/${course.slug}'),
-        );
-      },
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+          sliver: switch (view) {
+            CourseView.cards => SliverList.builder(
+                itemCount: state.items.length,
+                itemBuilder: (context, i) =>
+                    CourseCard(course: state.items[i], onTap: () => open(i)),
+              ),
+            CourseView.list => SliverList.builder(
+                itemCount: state.items.length,
+                itemBuilder: (context, i) =>
+                    CourseListTile(course: state.items[i], onTap: () => open(i)),
+              ),
+            CourseView.grid => SliverLayoutBuilder(
+                builder: (context, box) {
+                  final width = box.crossAxisExtent;
+                  final columns = width >= 900 ? 4 : (width >= 560 ? 3 : 2);
+                  final cardWidth = (width - 12 * (columns - 1)) / columns;
+                  return SliverGrid.builder(
+                    itemCount: state.items.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      // Artwork at 16:10 of the real card width, plus room for the text
+                      // that grows with the phone's text size, so titles never clip.
+                      mainAxisExtent: cardWidth * 10 / 16 +
+                          MediaQuery.textScalerOf(context).scale(92),
+                    ),
+                    itemBuilder: (context, i) =>
+                        CourseGridCard(course: state.items[i], onTap: () => open(i)),
+                  );
+                },
+              ),
+          },
+        ),
+        if (state.hasMore) const SliverToBoxAdapter(child: footerLoader),
+        const SliverToBoxAdapter(child: SizedBox(height: 16)),
+      ],
     );
   }
+
+  static int _activeFilters(CourseQuery q) => [
+        q.category,
+        q.level,
+        q.accessType,
+        q.duration,
+        q.minRating,
+      ].where((v) => v != null).length;
 
   Future<void> _openFilters(BuildContext context) async {
     final controller = ref.read(coursesProvider.notifier);
@@ -497,4 +585,91 @@ class _ErrorView extends StatelessWidget {
           ),
         ),
       );
+}
+
+
+/// The filters button beside the search field, with a count of filters in force.
+class _FilterButton extends StatelessWidget {
+  const _FilterButton({required this.active, required this.tooltip, required this.onTap});
+
+  final int active;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Badge(
+      isLabelVisible: active > 0,
+      label: Text('$active'),
+      backgroundColor: BrandColors.gold,
+      textColor: BrandColors.ink,
+      child: IconButton.filledTonal(
+        tooltip: tooltip,
+        onPressed: onTap,
+        style: IconButton.styleFrom(
+          backgroundColor: active > 0 ? BrandColors.accent : BrandColors.accentSoft,
+          foregroundColor: active > 0 ? Colors.white : BrandColors.accent,
+          minimumSize: const Size(48, 48),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        icon: const Icon(Icons.tune_rounded),
+      ),
+    );
+  }
+}
+
+/// Cards, list or grid. Three icons, the chosen one filled in the brand colour.
+class _ViewSwitch extends StatelessWidget {
+  const _ViewSwitch({required this.value, required this.onChanged});
+
+  final CourseView value;
+  final ValueChanged<CourseView> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final items = [
+      (CourseView.cards, Icons.view_agenda_outlined, l.viewCards),
+      (CourseView.list, Icons.view_list_rounded, l.viewList),
+      (CourseView.grid, Icons.grid_view_rounded, l.viewGrid),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: BrandColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: BrandColors.line),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (v, icon, label) in items)
+            Semantics(
+              selected: v == value,
+              button: true,
+              label: label,
+              child: Tooltip(
+                message: label,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(9),
+                  onTap: () => onChanged(v),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 44,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: v == value ? BrandColors.accent : Colors.transparent,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(icon,
+                        size: 20,
+                        color: v == value ? Colors.white : BrandColors.muted),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

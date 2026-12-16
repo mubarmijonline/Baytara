@@ -16,6 +16,7 @@ import '../application/library_providers.dart';
 import '../data/library_dto.dart';
 import 'book_reader.dart';
 import '../../../core/design/brand_loader.dart';
+import '../../../core/design/error_state.dart';
 
 class BookDetailScreen extends ConsumerWidget {
   const BookDetailScreen({super.key, required this.slug});
@@ -39,13 +40,9 @@ class BookDetailScreen extends ConsumerWidget {
       ),
       body: async.when(
         loading: () => const Center(child: BrandLoader()),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Text(asApiException(e).code.message(l),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: BrandColors.muted, height: 1.8)),
-          ),
+        error: (e, _) => ErrorState(
+          message: asApiException(e).code.message(l),
+          onRetry: () => ref.invalidate(bookProvider(slug)),
         ),
         data: (book) => _Body(book: book),
       ),
