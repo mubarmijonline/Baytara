@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/store/store_rules.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/theme/branded_title.dart';
 import '../../../core/theme/tokens.dart';
@@ -46,17 +47,19 @@ class HowItWorksScreen extends ConsumerWidget {
             actionLabel: signedIn ? null : l.authSignUp,
             onAction: () => context.push('/auth'),
           ),
+          // Not a step on iOS, where the number is optional.
+          if (StoreRules.phoneRequired)
+            _Step(
+              number: 2,
+              title: l.howStep2Title,
+              body: l.howStep2Body,
+              done: signedIn && session.user.hasPhone,
+              actionLabel:
+                  signedIn && !session.user.hasPhone ? l.phoneSave : null,
+              onAction: () => context.push('/auth/phone'),
+            ),
           _Step(
-            number: 2,
-            title: l.howStep2Title,
-            body: l.howStep2Body,
-            done: signedIn && session.user.hasPhone,
-            actionLabel:
-                signedIn && !session.user.hasPhone ? l.phoneSave : null,
-            onAction: () => context.push('/auth/phone'),
-          ),
-          _Step(
-            number: 3,
+            number: StoreRules.phoneRequired ? 3 : 2,
             title: l.howStep3Title,
             body: l.howStep3Body,
             done: isVet,
@@ -64,7 +67,7 @@ class HowItWorksScreen extends ConsumerWidget {
             onAction: () => context.push('/verify'),
           ),
           _Step(
-            number: 4,
+            number: StoreRules.phoneRequired ? 4 : 3,
             title: l.howStep4Title,
             body: l.howStep4Body,
             done: false,
@@ -95,17 +98,21 @@ class HowItWorksScreen extends ConsumerWidget {
                 const SizedBox(height: 8),
                 // Said plainly rather than implied: the watermark carries their own details,
                 // and people should know that before they press play.
-                Text(l.howProtectionBody,
+                Text(StoreRules.phoneRequired
+                        ? l.howProtectionBody
+                        : l.howProtectionBodyPhoneOptional,
                     style: const TextStyle(
                         fontSize: 13, height: 1.9, color: BrandColors.muted)),
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          OutlinedButton(
-            onPressed: () => context.push('/pricing'),
-            child: Text(l.pricingTitle),
-          ),
+          if (!StoreRules.readerMode) ...[
+            const SizedBox(height: 20),
+            OutlinedButton(
+              onPressed: () => context.push('/pricing'),
+              child: Text(l.pricingTitle),
+            ),
+          ],
         ],
       ),
     );

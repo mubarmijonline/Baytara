@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/access/access.dart';
 import '../../../../core/i18n/app_localizations.dart';
+import '../../../../core/store/store_rules.dart';
 import '../../../../core/theme/tokens.dart';
 
 String tierLabel(AccessTier tier, L10n l) => switch (tier) {
@@ -42,7 +43,9 @@ class TierChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final tone = tierTone(tier);
-    final label = tierLabel(tier, l);
+    // On iOS a paid item on screen is one the viewer owns, so that is what the chip says.
+    final label =
+        StoreRules.readerMode && tier.isPaid ? l.tierOwned : tierLabel(tier, l);
     return Semantics(
       label: label,
       child: Container(

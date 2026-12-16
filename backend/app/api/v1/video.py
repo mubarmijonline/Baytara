@@ -9,6 +9,7 @@ from ...models import (Category, Lesson, User, UserDevice, VideoPlaybackEvent,
                        VideoPlaybackSession, push_notification)
 from ...services.catalog_access import (audience_error, capture_protected, parse_access_types,
                                         video_access)
+from ...services.reader_catalogue import reader_mode, video_visible, visible_videos
 from ...services.video_provider import provider, watermark_for, VideoProviderError
 from .local_hls import issue_token
 from ...services.video_monitoring import (
@@ -106,6 +107,9 @@ def videos():
         db.or_(Lesson.vdocipher_video_id.isnot(None),
                db.and_(Lesson.source == "local", Lesson.local_status == "ready")),
     )
+    # The iOS app: free videos plus the caller's own. See services/reader_catalogue.py.
+    if reader_mode():
+        query = query.filter(visible_videos(user))
     # The platform's own promo and how-to clips: published, free to watch, and filed under
     # no specialty. `uncategorized=1` is what the home page strip asks for.
     if request.args.get("uncategorized") == "1":
@@ -167,6 +171,8 @@ def video_detail(video_id):
     playable = video and (video.vdocipher_video_id
                           or (video.source == "local" and video.local_status == "ready"))
     if not video or video.status != "published" or not playable:
+        return jsonify(error="not_found"), 404
+    if reader_mode() and not video_visible(user, video):
         return jsonify(error="not_found"), 404
     return jsonify(video=_public_video_dict(video, user, req_lang()))
 

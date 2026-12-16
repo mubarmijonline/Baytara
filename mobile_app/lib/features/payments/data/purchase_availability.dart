@@ -1,5 +1,8 @@
 // Whether this build may offer a purchase at all.
 //
+// **iOS since 2026-12-16 goes further than what follows**: it is a reader app, with no
+// prices and no unowned paid content at all. See core/store/store_rules.dart.
+//
 // **Decided 2026-10-04: enrolment is website-only, on every platform.** The apps browse the
 // catalogue, show prices, and play what the account already owns. Enrolling, buying and
 // renewing all happen on baytara.app. This supersedes the 2026-09-22 reader model, which
@@ -20,6 +23,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/i18n/app_localizations.dart';
+import '../../../core/store/store_rules.dart';
 
 abstract final class PurchaseAvailability {
   /// True when this build may take the user to checkout. False everywhere: enrolment is
@@ -30,10 +34,9 @@ abstract final class PurchaseAvailability {
   /// refusal view. There is a test that says so.
   static bool get purchasesEnabled => false;
 
-  /// True when a price may be displayed even though buying is not offered. Showing what
-  /// something costs is not a call to action, and a catalogue with no prices is worse for
-  /// the reader and no safer at review.
-  static bool get pricesVisible => true;
+  /// True when a price may be displayed even though buying is not offered. Never on iOS:
+  /// App Review read a price as an offer.
+  static bool get pricesVisible => !StoreRules.readerMode;
 
   /// True when the copy may name baytara.app as the place to enrol. Never on iOS.
   static bool get mayNameWebsite => defaultTargetPlatform != TargetPlatform.iOS;

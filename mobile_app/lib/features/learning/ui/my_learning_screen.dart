@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/store/store_rules.dart';
 import '../../../core/theme/tokens.dart';
 import '../../payments/data/purchase_availability.dart';
 import '../../account/ui/notifications_screen.dart';
@@ -104,7 +105,7 @@ class MyLearningScreen extends ConsumerWidget {
                   ? Text(
                       // Says why it is empty rather than just that it is: free courses
                       // never appear here, which would otherwise look like a bug.
-                      l.noEnrolmentsHint,
+                      StoreRules.readerMode ? l.noCoursesOnAccount : l.noEnrolmentsHint,
                       style: const TextStyle(
                           fontSize: 13.5, height: 1.8, color: BrandColors.muted2),
                     )
@@ -221,7 +222,10 @@ class _EnrollmentTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context.push('/courses/${course.slug}'),
+        // A lapsed course has no page on iOS: it is paid, and no longer the viewer's.
+        onTap: StoreRules.readerMode && enrollment.isExpired
+            ? null
+            : () => context.push('/courses/${course.slug}'),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -265,7 +269,7 @@ class _EnrollmentTile extends StatelessWidget {
                     child: Text(
                         PurchaseAvailability.mayNameWebsite
                             ? '${l.errAccessExpired} ${l.enrollOnWebsite}'
-                            : l.errAccessExpired,
+                            : l.errAccessEnded,
                         textAlign: TextAlign.end,
                         style: const TextStyle(
                             fontSize: 12, color: BrandColors.muted2)),

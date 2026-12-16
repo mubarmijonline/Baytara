@@ -7,6 +7,7 @@ from ...models import (
     refresh_course_rating,
 )
 from ...services.catalog_access import ACCESS_TYPES, audience_error, parse_access_types
+from ...services.reader_catalogue import course_visible, reader_mode, visible_courses, visible_videos
 from ...models.catalog import LEVELS
 from ...utils import public_cache, req_lang
 
@@ -71,7 +72,9 @@ def list_categories():
     # number on every chip, and a listing of six chips should not be six round trips.
     counts = dict(
         db.session.query(Lesson.category_id, db.func.count(Lesson.id))
-        .filter(Lesson.status == "published", Lesson.vdocipher_video_id.isnot(None))
+        .filter(Lesson.status == "published", Lesson.vdocipher_video_id.isnot(None),
+                # Anonymous on purpose: this response is cached for everyone.
+                *([visible_videos(None)] if reader_mode() else []))
         .group_by(Lesson.category_id)
         .all()
     )
@@ -84,7 +87,8 @@ def list_courses():
     """Public course listing: only published. Filter by ?category=<slug>, ?q=<search>,
     ?access_type=<t>[,<t>...], ?level=<l>, ?duration=short|medium|long, ?min_rating=<n>,
     ordered by ?sort=, paginated. Audience-restricted courses are shown only when
-    the shared policy permits public visibility.
+    the shared policy permits public visibility. ?reader=1 (the iOS app) leaves out
+    paid courses the caller does not own; see services/reader_catalogue.py.
 
     Also returns `facets`: how many courses each level and access type would yield.
     Each facet excludes its own dimension, so ticking «مبتدئ» does not zero out the
@@ -94,7 +98,10 @@ def list_courses():
     page = max(request.args.get("page", 1, type=int), 1)
     per_page = min(max(request.args.get("per_page", 12, type=int), 1), 50)
 
+    reader = reader_mode()
     base = Course.query.filter_by(status="published")
+    if reader:
+        base = base.filter(visible_courses(user))
     cat_slug = request.args.get("category")
     if cat_slug:
         base = base.join(Category).filter(Category.slug == cat_slug)
@@ -127,7 +134,7 @@ def list_courses():
     lang = req_lang()
     pg = db.paginate(q.order_by(*order), page=page, per_page=per_page, error_out=False)
     return jsonify(
-        courses=[c.to_dict(lang=lang, user=user) for c in pg.items],
+        courses=[_course_dict(c, user, lang, reader) for c in pg.items],
         total=pg.total,
         page=pg.page,
         per_page=pg.per_page,
@@ -137,6 +144,15 @@ def list_courses():
             "access_type": _facet(with_level, Course.access_type, ACCESS_TYPES),
         },
     )
+
+
+def _course_dict(course, user, lang, reader, **kwargs):
+    data = course.to_dict(lang=lang, user=user, **kwargs)
+    if reader:
+        # Everything this mode returns is either free or the caller's. Said outright, so the
+        # app can drop a paid course from a response that did not apply the filter.
+        data["owned"] = course.is_paid()
+    return data
 
 
 def _facet(query, column, keys):
@@ -164,9 +180,10 @@ def _course_by_slug_or_id(slug):
 def course_detail(slug):
     user = _current_user()
     course = _course_by_slug_or_id(slug)
-    if not course:
+    reader = reader_mode()
+    if not course or (reader and not course_visible(user, course)):
         return jsonify(error="not_found"), 404
-    return jsonify(course=course.to_dict(with_content=True, lang=req_lang(), user=user))
+    return jsonify(course=_course_dict(course, user, req_lang(), reader, with_content=True))
 
 
 # ------------------------------ bundles (public) ------------------------------
@@ -279,6 +296,12 @@ def path_detail(slug):
     return jsonify(path=path.to_dict(lang=req_lang(), with_courses=True, user=user))
 
 
+def _instructor_courses(instructor):
+    q = Course.query.filter_by(instructor_id=instructor.id, status="published")
+    # Anonymous in reader mode: the list is cached for everyone.
+    return (q.filter(visible_courses(None)) if reader_mode() else q).all()
+
+
 def _instructor_stats(user, courses):
     """Real figures for a public instructor profile — no placeholders."""
     return {"courses": len(courses),
@@ -293,7 +316,7 @@ def list_instructors():
     rows = User.query.filter_by(role="instructor", is_active=True).all()
     out = []
     for u in rows:
-        courses = Course.query.filter_by(instructor_id=u.id, status="published").all()
+        courses = _instructor_courses(u)
         p = u.public_profile(lang)
         p.update(_instructor_stats(u, courses))
         out.append(p)
@@ -306,7 +329,7 @@ def instructor_profile(user_id):
     user = User.query.filter_by(id=user_id, role="instructor").first()
     if not user:
         return jsonify(error="not_found"), 404
-    courses = Course.query.filter_by(instructor_id=user.id, status="published").all()
+    courses = _instructor_courses(user)
     profile = user.public_profile(lang)
     profile.update(_instructor_stats(user, courses))
     return jsonify(

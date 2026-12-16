@@ -7,7 +7,9 @@
 // anonymous request would quietly return a different catalogue.
 import 'package:dio/dio.dart';
 
+import '../../../core/network/api_error.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/store/store_rules.dart';
 import 'catalogue_dto.dart';
 import 'site_settings.dart';
 
@@ -134,9 +136,26 @@ class CatalogueRepository {
   final ApiClient _client;
   Dio get _dio => _client.raw;
 
+  /// Asks the server for free content plus the viewer's own. See store_rules.dart.
+  Map<String, dynamic> get _reader =>
+      StoreRules.readerMode ? const {'reader': 1} : const {};
+
+  static bool _mayShowCourse(Course c) =>
+      !StoreRules.readerMode || !c.isPaid || c.owned;
+
+  static bool _mayShowVideo(Video v) =>
+      !StoreRules.readerMode || !v.isPaid || v.canPlay == true;
+
+  /// For a page reached some other way, such as a link: on iOS a paid item that is not the
+  /// viewer's answers exactly as one that does not exist.
+  static T _orNotFound<T>(T item, bool mayShow) => mayShow
+      ? item
+      : throw const ApiException(code: ApiErrorCode.notFound, statusCode: 404);
+
   Future<List<Category>> categories() async {
     try {
-      final res = await _dio.get<Map<String, dynamic>>('/categories');
+      final res = await _dio.get<Map<String, dynamic>>('/categories',
+          queryParameters: _reader);
       return [
         for (final c in (res.data?['categories'] as List? ?? const []))
           Category.fromJson(c as Map<String, dynamic>),
@@ -150,9 +169,9 @@ class CatalogueRepository {
     try {
       final res = await _dio.get<Map<String, dynamic>>(
         '/courses',
-        queryParameters: query.toParams(),
+        queryParameters: {...query.toParams(), ..._reader},
       );
-      return Paged.fromJson(res.data!, 'courses', Course.fromJson);
+      return Paged.fromJson(res.data!, 'courses', Course.fromJson).where(_mayShowCourse);
     } catch (e) {
       throw asApiException(e);
     }
@@ -160,8 +179,10 @@ class CatalogueRepository {
 
   Future<Course> course(String slug) async {
     try {
-      final res = await _dio.get<Map<String, dynamic>>('/courses/$slug');
-      return Course.fromJson(res.data!['course'] as Map<String, dynamic>);
+      final res = await _dio.get<Map<String, dynamic>>('/courses/$slug',
+          queryParameters: _reader);
+      final course = Course.fromJson(res.data!['course'] as Map<String, dynamic>);
+      return _orNotFound<Course>(course, _mayShowCourse(course));
     } catch (e) {
       throw asApiException(e);
     }
@@ -171,9 +192,9 @@ class CatalogueRepository {
     try {
       final res = await _dio.get<Map<String, dynamic>>(
         '/videos',
-        queryParameters: query.toParams(),
+        queryParameters: {...query.toParams(), ..._reader},
       );
-      return Paged.fromJson(res.data!, 'videos', Video.fromJson);
+      return Paged.fromJson(res.data!, 'videos', Video.fromJson).where(_mayShowVideo);
     } catch (e) {
       throw asApiException(e);
     }
@@ -186,9 +207,11 @@ class CatalogueRepository {
     try {
       final res = await _dio.get<Map<String, dynamic>>(
         '/videos',
-        queryParameters: {'uncategorized': 1, 'per_page': limit},
+        queryParameters: {'uncategorized': 1, 'per_page': limit, ..._reader},
       );
-      return Paged.fromJson(res.data!, 'videos', Video.fromJson).items;
+      return Paged.fromJson(res.data!, 'videos', Video.fromJson)
+          .where(_mayShowVideo)
+          .items;
     } catch (e) {
       throw asApiException(e);
     }
@@ -196,8 +219,10 @@ class CatalogueRepository {
 
   Future<Video> video(int id) async {
     try {
-      final res = await _dio.get<Map<String, dynamic>>('/videos/$id');
-      return Video.fromJson(res.data!['video'] as Map<String, dynamic>);
+      final res = await _dio.get<Map<String, dynamic>>('/videos/$id',
+          queryParameters: _reader);
+      final video = Video.fromJson(res.data!['video'] as Map<String, dynamic>);
+      return _orNotFound<Video>(video, _mayShowVideo(video));
     } catch (e) {
       throw asApiException(e);
     }
@@ -218,7 +243,8 @@ class CatalogueRepository {
 
   Future<List<InstructorRef>> instructors() async {
     try {
-      final res = await _dio.get<Map<String, dynamic>>('/instructors');
+      final res = await _dio.get<Map<String, dynamic>>('/instructors',
+          queryParameters: _reader);
       return [
         for (final i in (res.data?['instructors'] as List? ?? const []))
           InstructorRef.fromJson(i as Map<String, dynamic>),

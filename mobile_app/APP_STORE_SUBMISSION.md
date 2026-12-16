@@ -18,14 +18,13 @@ The app is being submitted from **your company's** Apple Developer account, not 
 - Later, the app can be moved to Baytara's own account with Apple's **App Transfer**, without
   losing reviews or users. This is the long-term clean setup.
 
-### Purchasing risk (read before submitting)
+### Purchasing (read before submitting)
 
-The app sells nothing and has no buy, enroll or renew buttons (done 2026-10-04). Users
-watch courses they are already enrolled in. Apple usually accepts this for video/reader-style
-apps (Guideline **3.1.3(a)**). However, Apple sometimes asks paid-course apps to offer
-In-App Purchase too. If review asks for that, the options are adding StoreKit purchases or
-appealing under 3.1.3(a). Do not add any text pointing users to the website for buying,
-anywhere in the app or in this metadata.
+Rewritten 2026-12-16 after repeated rejections under 3.1.1. The iOS app is submitted as a
+reader app (3.1.3(a)): it opens what the account owns plus free content, and shows nothing
+for sale. See `docs/milestones/38-ios-reader-app.md`. Everything in App Store Connect has to
+match that: no screenshot of a paid course outside a signed-in buyer's account, no price, no
+access period, no text about enrolling or buying, and no claim that the app is free-only.
 
 ---
 
@@ -90,9 +89,9 @@ Specialised veterinary courses from practising vets, with practical content you 
 • توثيق الأطباء البيطريين لفتح المحتوى المتخصص.
 
 محتوى محمي:
-يظهر اسم المشاهد ورقم هاتفه كعلامة مائية داخل الفيديو لحماية حقوق المحاضرين.
+يظهر اسم المشاهد وبريده كعلامة مائية داخل الفيديو لحماية حقوق المحاضرين.
 
-التطبيق مخصص للأطباء البيطريين وطلاب الطب البيطري والمهتمين بالمجال. يمكنك تسجيل الدخول بحسابك في بيطرة لمتابعة الدورات المسجّل بها.
+التطبيق مخصص للأطباء البيطريين وطلاب الطب البيطري والمهتمين بالمجال. سجّل الدخول بحسابك في بيطرة لمتابعة دوراتك.
 ```
 
 **English**
@@ -108,9 +107,9 @@ In the app:
 • Veterinarian verification to unlock specialised content.
 
 Protected content:
-The viewer's name and phone number appear as a watermark inside each video to protect the instructors' work.
+The viewer's name and email appear as a watermark inside each video to protect the instructors' work.
 
-Made for veterinarians, veterinary students and anyone working in the field. Sign in with your Baytara account to continue the courses you are enrolled in.
+Made for veterinarians, veterinary students and anyone working in the field. Sign in with your Baytara account to continue your courses.
 ```
 
 ### Keywords (≤100 characters, comma-separated, no spaces after commas)
@@ -131,6 +130,10 @@ Not needed for 1.0.
 ---
 
 ## 4. Screenshots
+
+**Retake `05-courses`, `06-course-detail` and `04-home` before the next submission.** The ones
+in the folder predate the reader app: they show a paid course to a signed-out visitor, with
+"180 days access", which is what Apple objects to.
 
 Already made, at the exact sizes Apple requires, in `app_store_screenshots/`.
 
@@ -191,7 +194,7 @@ medical content question as well.
 |---|---|---|
 | Contact Info → Name | account name | App Functionality |
 | Contact Info → Email Address | sign-in email | App Functionality |
-| Contact Info → Phone Number | required before playback; shown in the watermark | App Functionality |
+| Contact Info → Phone Number | optional; shown in the watermark when given | App Functionality |
 | User Content → Photos or Videos | photo of the veterinary card or ID for verification | App Functionality |
 | User Content → Customer Support | messages sent from the Contact form | App Functionality |
 | Identifiers → User ID | Baytara account ID | App Functionality |
@@ -228,7 +231,8 @@ The app only uses standard HTTPS and Apple/OS encryption.
 | Attachment | Baytara's authorization letter (PDF) |
 
 **The demo account must have:**
-- a phone number saved (playback refuses without one)
+- a paid course on it, so the reviewer can see what a buyer sees (`create-review-account`
+  gives it every published course)
 - verified veterinarian status, so specialised content opens
 - an active enrollment in at least one course with a playable lesson
 - a **raised device limit** (reviewers use several devices; the normal limit is 2)
@@ -236,15 +240,16 @@ The app only uses standard HTTPS and Apple/OS encryption.
 ### Review notes (paste as-is)
 
 ```
-Baytara is a veterinary education app. Users sign in with their Baytara account to watch the courses they are enrolled in, read the Baytara Library, take course exams and view their certificates.
+Baytara is a veterinary video platform, submitted as a reader app under guideline 3.1.3(a). Its primary function is watching video lectures. Users sign in to watch the videos they previously purchased on our website, together with our free videos.
 
-- No purchases: the app does not sell anything and has no purchase, subscription or payment screens. Free content is available to every signed-in account.
-- Demo account: the provided account is enrolled in "<COURSE NAME>" and is verified as a veterinarian. Open Courses > the course > Watch now.
-- Content protection: video screens use OS screen-capture protection. Screenshots or screen recordings of the player appear black on purpose; the viewer's name and phone number are shown as a watermark.
-- Phone number: playback requires a phone number on the account because it is part of the watermark. The demo account already has one.
+- Nothing is sold or advertised: the app has no prices, no purchase, subscription or payment screens, and no buttons, links or text about buying elsewhere.
+- Paid videos an account does not own are not shown at all, for any account. A new account sees free content only.
+- Demo account: paid courses have been added to it, so you can see what a customer sees. They are labelled "Yours" ("من دوراتك"). Open Courses, pick any course, then tap Watch now. It is also verified as a veterinarian.
+- Phone number: optional. It is not required to sign up or to watch.
+- Content protection: video screens use OS screen-capture protection. Screenshots or screen recordings of the player appear black on purpose; the viewer's name and email are shown as a watermark.
 - Device limit: accounts can be active on 2 devices; the demo account's limit has been raised for review.
 - Account deletion: Account tab > Settings > Delete account.
-- Publisher: this app is published by <YOUR COMPANY> on behalf of Baytara, the content owner. Baytara's authorization letter is attached.
+- Publisher: this app is published by MubarmiJ on behalf of Baytara, the content owner. Baytara's authorization letter is attached.
 ```
 
 ---

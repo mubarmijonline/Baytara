@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/links/app_link.dart';
+import '../../../core/store/store_rules.dart';
 import '../../../core/i18n/locale_controller.dart';
 import '../../../core/theme/tokens.dart';
 import '../../auth/application/auth_controller.dart';
@@ -66,11 +67,12 @@ class SettingsScreen extends ConsumerWidget {
               title: Text(l.settingsDevices),
               onTap: () => context.push('/account/devices'),
             ),
-            ListTile(
-              leading: const Icon(Icons.payments_outlined),
-              title: Text(l.settingsPayments),
-              onTap: () => context.push('/account/payments'),
-            ),
+            if (!StoreRules.readerMode)
+              ListTile(
+                leading: const Icon(Icons.payments_outlined),
+                title: Text(l.settingsPayments),
+                onTap: () => context.push('/account/payments'),
+              ),
             ListTile(
               leading: const Icon(Icons.notifications_none),
               title: Text(l.notificationsTitle),
@@ -96,16 +98,19 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(l.settingsTerms),
             onTap: () => _openOnSite('/terms'),
           ),
-          ListTile(
-            leading: const Icon(Icons.assignment_return_outlined),
-            title: Text(l.settingsRefund),
-            onTap: () => _openOnSite('/refund'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.local_shipping_outlined),
-            title: Text(l.settingsDelivery),
-            onTap: () => _openOnSite('/delivery'),
-          ),
+          // Refund and delivery terms belong to a sale, so not on iOS.
+          if (!StoreRules.readerMode) ...[
+            ListTile(
+              leading: const Icon(Icons.assignment_return_outlined),
+              title: Text(l.settingsRefund),
+              onTap: () => _openOnSite('/refund'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.local_shipping_outlined),
+              title: Text(l.settingsDelivery),
+              onTap: () => _openOnSite('/delivery'),
+            ),
+          ],
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: Text(l.settingsAbout),

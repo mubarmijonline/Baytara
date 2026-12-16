@@ -146,6 +146,7 @@ class Course {
     this.category,
     this.instructor,
     this.videos = const [],
+    this.owned = false,
   });
 
   factory Course.fromJson(Map<String, dynamic> j) => Course(
@@ -185,6 +186,7 @@ class Course {
           for (final v in (j['videos'] as List? ?? const []))
             Video.fromJson(v as Map<String, dynamic>),
         ],
+        owned: j['owned'] as bool? ?? false,
       );
 
   final int id;
@@ -212,6 +214,10 @@ class Course {
 
   /// Populated only on the detail endpoint (`with_content=True`).
   final List<Video> videos;
+
+  /// The viewer has a live seat in this paid course. Sent only when the app asked with
+  /// `reader=1`; see core/store/store_rules.dart.
+  final bool owned;
 
   /// What the card prints. The summed video length is the truth; the typed figure is a
   /// fallback for a course with nothing attached yet.
@@ -313,6 +319,19 @@ class Paged<T> {
   final Map<String, Map<String, int>> facets;
 
   bool get hasMore => page < pages;
+
+  /// The same page without the items [test] rejects. The total loses them too, so a count
+  /// on screen never hints at something that was left out.
+  Paged<T> where(bool Function(T) test) {
+    final kept = items.where(test).toList();
+    return Paged<T>(
+      items: kept,
+      total: total - (items.length - kept.length),
+      page: page,
+      pages: pages,
+      facets: facets,
+    );
+  }
 
   static Paged<T> fromJson<T>(
     Map<String, dynamic> j,

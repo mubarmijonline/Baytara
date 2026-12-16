@@ -623,5 +623,13 @@
   "onboardBrowse": "Browse without an account",
   "authOrEmail": "or with email and password",
   "authGoogleHint": "If you signed up with Google, use Continue with Google.",
-  "errGoogleNoAccount": "There is no Google account on this phone. Add one in the phone settings, or sign in with your email."
+  "errGoogleNoAccount": "There is no Google account on this phone. Add one in the phone settings, or sign in with your email.",
+  "tierOwned": "Yours",
+  "errNotOnAccount": "This lecture is not on your account.",
+  "errAccessEnded": "Your access to this course has ended.",
+  "noCoursesOnAccount": "No courses on your account yet. Free courses are watched directly and do not appear here.",
+  "authPhoneOptional": "Phone number (optional)",
+  "onboard2BodyReader": "Free content is open to any account. The specialist veterinary material needs you verified as a vet.",
+  "onboard3BodyPhoneOptional": "Your name and email are watermarked into every video. Screen recordings come out black.",
+  "howProtectionBodyPhoneOptional": "Videos are protected, and your name and email are watermarked into them. A screen recording comes out black, and recording attempts are logged."
 }

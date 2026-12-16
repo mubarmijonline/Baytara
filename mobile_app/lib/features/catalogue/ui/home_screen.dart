@@ -16,6 +16,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/store/store_rules.dart';
 import '../../../core/theme/tokens.dart';
 import '../../auth/domain/session.dart';
 import '../../learning/application/learning_providers.dart';
@@ -263,8 +264,8 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
 
-            // 7. B2B banner.
-            if (!settings.business.isEmpty)
+            // 7. B2B banner. An offer for sale, so not on iOS.
+            if (!StoreRules.readerMode && !settings.business.isEmpty)
               SliverToBoxAdapter(
                 child: BusinessBanner(
                   business: settings.business,
@@ -293,7 +294,9 @@ class HomeScreen extends ConsumerWidget {
             SliverToBoxAdapter(
               child: FinalCta(
                 title: settings.home.ctaTitle,
-                subtitle: settings.home.ctaSubtitle,
+                // The site's copy here sells a subscription ("unlimited access, cancel
+                // any time"). On iOS there is nothing to subscribe to.
+                subtitle: StoreRules.readerMode ? '' : settings.home.ctaSubtitle,
                 fallbackTitle: l.homeHeroTitle,
                 buttonLabel: session is SessionSignedIn ? l.coursesTitle : l.authSignUp,
                 onTap: () => context.go(

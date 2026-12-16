@@ -11,6 +11,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/network/dio_client.dart';
+import '../../../core/store/store_rules.dart';
 
 class AppNotification {
   const AppNotification({
@@ -60,13 +61,19 @@ class NotificationsRepository {
     try {
       final res = await _dio.get<Map<String, dynamic>>('/notifications');
       final body = res.data ?? const {};
+      final items = [
+        for (final n in (body['notifications'] as List? ?? const []))
+          AppNotification.fromJson((n as Map).cast<String, dynamic>()),
+      ];
+      if (StoreRules.readerMode) {
+        // Payment confirmations belong to the website's checkout. The badge counts what is
+        // listed, or it would point at something the viewer cannot find.
+        final shown = items.where((n) => !n.type.startsWith('payment')).toList();
+        return NotificationsPage(
+            items: shown, unread: shown.where((n) => !n.isRead).length);
+      }
       return NotificationsPage(
-        items: [
-          for (final n in (body['notifications'] as List? ?? const []))
-            AppNotification.fromJson((n as Map).cast<String, dynamic>()),
-        ],
-        unread: (body['unread'] as num?)?.toInt() ?? 0,
-      );
+          items: items, unread: (body['unread'] as num?)?.toInt() ?? 0);
     } catch (e) {
       throw asApiException(e);
     }
