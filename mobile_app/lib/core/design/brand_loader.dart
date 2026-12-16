@@ -159,11 +159,15 @@ class BrandMarkPainter extends CustomPainter {
       canvas.clipRect(side0 < 0
           ? Rect.fromLTRB(bounds.left - side, bounds.top - side, spineX, bounds.bottom + side)
           : Rect.fromLTRB(spineX, bounds.top - side, bounds.right + side, bounds.bottom + side));
-      final m = Matrix4.identity()
-        ..translateByDouble(spineX, dy + side * 0.5, 0, 1)
+      // Perspective and turn about the spine itself: translate there, project, turn, and
+      // translate back. Setting the perspective entry after the translation projected
+      // toward the canvas corner instead, which pushed the opening book to the right.
+      final turn = Matrix4.identity()
         ..setEntry(3, 2, 1 / (side * 2.2))
-        ..rotateY(side0 * angle)
-        ..translateByDouble(-spineX, -(dy + side * 0.5), 0, 1);
+        ..rotateY(side0 * angle);
+      final m = Matrix4.translationValues(spineX, dy + side * 0.5, 0)
+        ..multiply(turn)
+        ..multiply(Matrix4.translationValues(-spineX, -(dy + side * 0.5), 0));
       canvas.transform(m.storage);
       canvas.translate(dx, dy);
       canvas.scale(side);

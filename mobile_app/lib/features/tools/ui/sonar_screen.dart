@@ -16,6 +16,7 @@ import '../../../core/theme/tokens.dart';
 import '../application/sonar_providers.dart';
 import '../data/sonar_repository.dart';
 import '../../../core/design/brand_loader.dart';
+import '../../../core/design/error_state.dart';
 
 const _danger = Color(0xFFB3261E);
 
@@ -392,8 +393,11 @@ class _SonarScreenState extends ConsumerState<SonarScreen> {
                 child: BrandLoader(),
               ),
             ),
-            error: (e, _) =>
-                Text(e is ApiException ? e.code.message(l) : l.errUnknown),
+            error: (e, _) => ErrorState(
+              message: e is ApiException ? e.code.message(l) : l.errUnknown,
+              onRetry: () => ref.invalidate(sonarHistoryProvider),
+              compact: true,
+            ),
             data: (exams) => exams.isEmpty
                 ? _card(
                     Center(

@@ -14,6 +14,7 @@ import '../../../core/theme/tokens.dart';
 import '../application/learning_providers.dart';
 import '../data/learning_dto.dart';
 import '../../../core/design/brand_loader.dart';
+import '../../../core/design/error_state.dart';
 
 final certificateProvider = FutureProvider.family<Certificate, String>(
   (ref, serial) => ref.watch(learningRepositoryProvider).verifyCertificate(serial),
@@ -32,13 +33,9 @@ class CertificateScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l.certificatesTitle)),
       body: async.when(
         loading: () => const Center(child: BrandLoader()),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Text(asApiException(e).code.message(l),
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: BrandColors.muted, height: 1.7)),
-          ),
+        error: (e, _) => ErrorState(
+          message: asApiException(e).code.message(l),
+          onRetry: () => ref.invalidate(certificateProvider(serial)),
         ),
         data: (c) => _Certificate(certificate: c),
       ),

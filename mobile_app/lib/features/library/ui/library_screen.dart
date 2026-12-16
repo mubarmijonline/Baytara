@@ -18,6 +18,7 @@ import '../../catalogue/data/catalogue_dto.dart';
 import '../application/library_providers.dart';
 import '../data/library_dto.dart';
 import '../../../core/design/brand_refresh.dart';
+import '../../../core/design/error_state.dart';
 import '../../../core/design/brand_loader.dart';
 
 class LibraryScreen extends ConsumerStatefulWidget {
@@ -64,7 +65,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             if (books)
               ...booksAsync.when(
                 loading: () => const [_Loading()],
-                error: (e, _) => [_Message(asApiException(e).code.message(l))],
+                error: (e, _) => [
+                  ErrorState(
+                    message: asApiException(e).code.message(l),
+                    onRetry: () => ref.invalidate(booksProvider),
+                    compact: true,
+                  ),
+                ],
                 data: (rows) => rows.isEmpty
                     ? [_Message(l.libraryEmpty)]
                     : [for (final b in rows) _BookCard(book: b)],
@@ -72,7 +79,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             else
               ...articlesAsync.when(
                 loading: () => const [_Loading()],
-                error: (e, _) => [_Message(asApiException(e).code.message(l))],
+                error: (e, _) => [
+                  ErrorState(
+                    message: asApiException(e).code.message(l),
+                    onRetry: () => ref.invalidate(articlesProvider('blog')),
+                    compact: true,
+                  ),
+                ],
                 data: (rows) => rows.isEmpty
                     ? [_Message(l.libraryEmpty)]
                     : [for (final a in rows) _ArticleCard(article: a)],

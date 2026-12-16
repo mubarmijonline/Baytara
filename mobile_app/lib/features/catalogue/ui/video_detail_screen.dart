@@ -23,6 +23,7 @@ import 'widgets/access_badge.dart';
 import 'widgets/course_card.dart';
 import 'widgets/verify_prompt.dart';
 import '../../../core/design/brand_loader.dart';
+import '../../../core/design/error_state.dart';
 
 class VideoDetailScreen extends ConsumerWidget {
   const VideoDetailScreen({super.key, required this.videoId});
@@ -37,20 +38,9 @@ class VideoDetailScreen extends ConsumerWidget {
       appBar: AppBar(),
       body: async.when(
         loading: () => const Center(child: BrandLoader()),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(asApiException(e).code.message(l),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: BrandColors.muted, height: 1.8)),
-              const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: () => ref.invalidate(videoDetailProvider(videoId)),
-                child: Text(l.commonRetry),
-              ),
-            ]),
-          ),
+        error: (e, _) => ErrorState(
+          message: asApiException(e).code.message(l),
+          onRetry: () => ref.invalidate(videoDetailProvider(videoId)),
         ),
         data: (video) => _Body(video: video),
       ),

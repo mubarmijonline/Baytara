@@ -52,6 +52,10 @@ class User(db.Model):
     # instructor public-profile fields (used when role == instructor)
     headline = db.Column(db.String(200))
     bio = db.Column(db.Text)
+    # English profile, shown for lang=en when set; the Arabic columns stay the base.
+    name_en = db.Column(db.String(120))
+    headline_en = db.Column(db.String(200))
+    bio_en = db.Column(db.Text)
     avatar_url = db.Column(db.String(500))
     cover_url = db.Column(db.String(500))
     location = db.Column(db.String(120))
@@ -83,12 +87,20 @@ class User(db.Model):
     can_edit_video = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text("false"))
     can_delete_video = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text("false"))
 
+    def localized_name(self, lang="ar"):
+        """The name in the reader's language: English when asked for and set, else Arabic."""
+        return self.name_en if (lang == "en" and self.name_en) else self.name
+
     def public_profile(self, lang="ar"):
+        en = lang == "en"
         return {
             "id": self.id,
-            "name": self.name,
-            "headline": self.headline,
-            "bio": self.bio,
+            "name": self.localized_name(lang),
+            # Both spellings, so a profile page can show one under the other.
+            "name_ar": self.name,
+            "name_en": self.name_en,
+            "headline": self.headline_en if (en and self.headline_en) else self.headline,
+            "bio": self.bio_en if (en and self.bio_en) else self.bio,
             "avatar_url": self.avatar_url,
             "expertise": self.expertise or [],
             "specialties": self.specialties or [],

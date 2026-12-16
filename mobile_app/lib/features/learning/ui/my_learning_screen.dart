@@ -19,6 +19,8 @@ import '../data/learning_dto.dart';
 import '../../../core/theme/branded_title.dart';
 import '../../../core/design/brand_refresh.dart';
 import '../../../core/design/brand_loader.dart';
+import '../../../core/design/error_state.dart';
+import '../../tools/ui/sonar_entry_card.dart';
 
 class MyLearningScreen extends ConsumerWidget {
   const MyLearningScreen({super.key});
@@ -53,13 +55,20 @@ class MyLearningScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
             _Greeting(session: session),
+            const SizedBox(height: 14),
+            // The calculator, next to the learner's own courses (client, 2026-12-16).
+            const SonarEntryCard(),
             const SizedBox(height: 18),
             summary.when(
               loading: () => const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
                 child: Center(child: BrandLoader()),
               ),
-              error: (e, _) => _ErrorLine(message: asApiException(e).code.message(l)),
+              error: (e, _) => ErrorState(
+                message: asApiException(e).code.message(l),
+                onRetry: () => ref.invalidate(learningSummaryProvider),
+                compact: true,
+              ),
               data: (s) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -86,7 +95,11 @@ class MyLearningScreen extends ConsumerWidget {
                 padding: EdgeInsets.symmetric(vertical: 20),
                 child: Center(child: BrandLoader()),
               ),
-              error: (e, _) => _ErrorLine(message: asApiException(e).code.message(l)),
+              error: (e, _) => ErrorState(
+                message: asApiException(e).code.message(l),
+                onRetry: () => ref.invalidate(enrollmentsProvider),
+                compact: true,
+              ),
               data: (rows) => rows.isEmpty
                   ? Text(
                       // Says why it is empty rather than just that it is: free courses
@@ -106,7 +119,11 @@ class MyLearningScreen extends ConsumerWidget {
             const SizedBox(height: 10),
             certificates.when(
               loading: () => const SizedBox.shrink(),
-              error: (e, _) => _ErrorLine(message: asApiException(e).code.message(l)),
+              error: (e, _) => ErrorState(
+                message: asApiException(e).code.message(l),
+                onRetry: () => ref.invalidate(certificatesProvider),
+                compact: true,
+              ),
               data: (rows) => rows.isEmpty
                   ? Text(l.noCertificates,
                       style: const TextStyle(
@@ -388,16 +405,4 @@ class _Heading extends StatelessWidget {
   Widget build(BuildContext context) => Text(text,
       style: const TextStyle(
           fontSize: 16, fontWeight: FontWeight.w800, color: BrandColors.ink));
-}
-
-class _ErrorLine extends StatelessWidget {
-  const _ErrorLine({required this.message});
-  final String message;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Text(message,
-            style: const TextStyle(fontSize: 13, color: BrandColors.muted)),
-      );
 }

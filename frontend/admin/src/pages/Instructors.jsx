@@ -29,6 +29,7 @@ function InstructorForm({ user, categories, onClose, onSaved }) {
   const [f, setF] = useState({
     name: user?.name || '', email: user?.email || '', password: '', phone: user?.phone || '',
     headline: user?.headline || '', bio: user?.bio || '',
+    name_en: user?.name_en || '', headline_en: user?.headline_en || '', bio_en: user?.bio_en || '',
     expertise: (user?.expertise || []).join('، '),
     category_id: user?.category_id || '', avatar_url: user?.avatar_url || '',
     is_active: user?.is_active ?? true,
@@ -58,6 +59,7 @@ function InstructorForm({ user, categories, onClose, onSaved }) {
     setErr(''); setBusy(true);
     const body = {
       name: f.name, phone: f.phone || null, headline: f.headline, bio: f.bio,
+      name_en: f.name_en, headline_en: f.headline_en, bio_en: f.bio_en,
       expertise: f.expertise.split(/[،,]/).map((x) => x.trim()).filter(Boolean),
       category_id: f.category_id || null, avatar_url: f.avatar_url || null,
       can_add_video: f.can_add_video, can_edit_video: f.can_edit_video, can_delete_video: f.can_delete_video,
@@ -112,6 +114,18 @@ function InstructorForm({ user, categories, onClose, onSaved }) {
         <textarea value={f.bio} onChange={set('bio')} rows={5}
           style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 10, font: 'inherit', resize: 'vertical' }} />
       </Field>
+      {/* English profile: shown to readers browsing in English; empty falls back to Arabic. */}
+      <Field label={copy.nameEn}>
+        <input dir="ltr" value={f.name_en} onChange={set('name_en')} placeholder="Dr. ..." />
+      </Field>
+      <Field label={copy.headlineEn}>
+        <input dir="ltr" value={f.headline_en} onChange={set('headline_en')} />
+      </Field>
+      <Field label={copy.bioEn}>
+        <textarea dir="ltr" value={f.bio_en} onChange={set('bio_en')} rows={4}
+          style={{ border: '1px solid var(--border)', borderRadius: 10, padding: 10, font: 'inherit', resize: 'vertical' }} />
+      </Field>
+      <p style={{ margin: '-6px 0 10px', fontSize: 12, color: 'var(--muted, #6b6b80)' }}>{copy.englishHint}</p>
       <Field label={copy.expertise}>
         <input value={f.expertise} onChange={set('expertise')} placeholder={copy.expertisePlaceholder} />
       </Field>

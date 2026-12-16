@@ -75,7 +75,11 @@ class _BrandRefreshState extends State<BrandRefresh> {
 
   @override
   Widget build(BuildContext context) {
-    final shown = _live.contains(_status);
+    // RefreshIndicator reports `drag` as soon as a scroll starts at the top, even one going
+    // down the page; that flashed the disc until the finger lifted. Shown only once the
+    // pull is real, or the refresh is armed or running.
+    final shown = _live.contains(_status) &&
+        (_status != RefreshIndicatorStatus.drag || _pull.value > 0.08);
     final loading = _status == RefreshIndicatorStatus.snap ||
         _status == RefreshIndicatorStatus.refresh;
     return Stack(
@@ -95,18 +99,22 @@ class _BrandRefreshState extends State<BrandRefresh> {
           child: IgnorePointer(
             child: ValueListenableBuilder<double>(
               valueListenable: _pull,
-              builder: (context, pull, _) => AnimatedOpacity(
-                opacity: shown ? 1 : 0,
+              builder: (context, pull, _) {
+                final visible = shown ||
+                    (_status == RefreshIndicatorStatus.drag && pull > 0.08);
+                return AnimatedOpacity(
+                opacity: visible ? 1 : 0,
                 duration: const Duration(milliseconds: 160),
                 child: AnimatedScale(
-                  scale: shown ? 1 : 0.6,
+                  scale: visible ? 1 : 0.6,
                   duration: const Duration(milliseconds: 200),
                   child: Padding(
                     padding: EdgeInsets.only(top: 12 + 22 * (loading ? 1 : pull)),
                     child: Center(child: _Disc(pull: pull, loading: loading)),
                   ),
                 ),
-              ),
+              );
+              },
             ),
           ),
         ),

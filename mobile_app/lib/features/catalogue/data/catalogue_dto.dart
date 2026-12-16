@@ -37,6 +37,8 @@ class InstructorRef {
   const InstructorRef({
     required this.id,
     required this.name,
+    this.nameAr,
+    this.nameEn,
     this.headline,
     this.avatarUrl,
     this.bio,
@@ -54,6 +56,8 @@ class InstructorRef {
   factory InstructorRef.fromJson(Map<String, dynamic> j) => InstructorRef(
         id: (j['id'] as num).toInt(),
         name: j['name'] as String? ?? '',
+        nameAr: j['name_ar'] as String?,
+        nameEn: j['name_en'] as String?,
         headline: j['headline'] as String?,
         avatarUrl: resolveMediaUrl(j['avatar_url'] as String?),
         bio: j['bio'] as String?,
@@ -74,7 +78,12 @@ class InstructorRef {
       );
 
   final int id;
+
+  /// In the app's language (the server picks); [nameAr] and [nameEn] are both spellings,
+  /// for the profile page that shows one under the other. Either may be absent.
   final String name;
+  final String? nameAr;
+  final String? nameEn;
   final String? headline;
   final String? avatarUrl;
   final String? bio;

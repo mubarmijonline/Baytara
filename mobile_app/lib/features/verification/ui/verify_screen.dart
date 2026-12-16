@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/design/brand_loader.dart';
+import '../../../core/design/error_state.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
 import '../../../core/network/api_error.dart';
@@ -107,13 +108,9 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
             ),
           _ => status.when(
               loading: () => const Center(child: BrandLoader()),
-              error: (e, _) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Text(asApiExceptionCode(e).message(l),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: BrandColors.muted, height: 1.8)),
-                ),
+              error: (e, _) => ErrorState(
+                message: asApiExceptionCode(e).message(l),
+                onRetry: () => ref.invalidate(verificationStatusProvider),
               ),
               data: (s) {
                 // Both of these are states the server would refuse, so the flow is not

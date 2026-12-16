@@ -22,6 +22,7 @@ import 'widgets/access_badge.dart';
 import 'widgets/course_card.dart';
 import 'widgets/verify_prompt.dart';
 import '../../../core/design/brand_loader.dart';
+import '../../../core/design/error_state.dart';
 
 class CourseDetailScreen extends ConsumerWidget {
   const CourseDetailScreen({super.key, required this.slug});
@@ -35,23 +36,9 @@ class CourseDetailScreen extends ConsumerWidget {
     return Scaffold(
       body: async.when(
         loading: () => const Center(child: BrandLoader()),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(asApiException(e).code.message(l),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: BrandColors.muted, height: 1.7)),
-                const SizedBox(height: 16),
-                OutlinedButton(
-                  onPressed: () => ref.invalidate(courseDetailProvider(slug)),
-                  child: Text(l.commonRetry),
-                ),
-              ],
-            ),
-          ),
+        error: (e, _) => ErrorState(
+          message: asApiException(e).code.message(l),
+          onRetry: () => ref.invalidate(courseDetailProvider(slug)),
         ),
         data: (course) => _Content(course: course),
       ),
