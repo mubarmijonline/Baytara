@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import CurriculumAccordion from '../components/CurriculumAccordion.jsx';
 import LibraryBrowser from '../components/LibraryBrowser.jsx';
@@ -93,6 +93,12 @@ export default function Learn() {
       .catch(() => {});
     return () => { alive = false; };
   }, [courseId]);
+
+  // A lesson picked on this page starts by itself; the one the page opened on waits for a
+  // tap, since a browser may refuse sound that nobody asked for.
+  const openedOn = useRef(lessonId);
+  const pickedHere = useRef(false);
+  if (String(lessonId) !== String(openedOn.current)) pickedHere.current = true;
 
   const videos = useMemo(() => course?.videos || [], [course]);
   const activeLesson = useMemo(
@@ -208,6 +214,7 @@ export default function Learn() {
                 return (
                   <Player
                     playback={video}
+                    autoPlay={pickedHere.current}
                     title={activeLesson?.title || course.title}
                     onEnded={completeCurrent}
                     onSecurityError={() => setVideoErr(t('video.err.generic'))}
