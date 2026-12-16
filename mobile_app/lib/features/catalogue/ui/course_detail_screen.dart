@@ -21,6 +21,7 @@ import '../data/catalogue_dto.dart';
 import 'widgets/access_badge.dart';
 import 'widgets/course_card.dart';
 import 'widgets/verify_prompt.dart';
+import '../../../core/design/brand_loader.dart';
 
 class CourseDetailScreen extends ConsumerWidget {
   const CourseDetailScreen({super.key, required this.slug});
@@ -33,7 +34,7 @@ class CourseDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: BrandLoader()),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(32),

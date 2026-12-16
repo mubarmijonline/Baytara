@@ -128,7 +128,7 @@ function ControlBar({ videoRef, shellRef, fullscreen, onToggleFullscreen }) {
 //
 // Same honesty as the backend: this is not DRM. The picture is capturable in any browser.
 // The two watermarks are what make a capture traceable.
-export default function LocalHlsPlayer({ playback, title, onEnded, onSecurityError }) {
+export default function LocalHlsPlayer({ playback, title, onEnded, onSecurityError, autoPlay = false }) {
   const videoRef = useRef(null);
   const shellRef = useRef(null);
   const [offset, setOffset] = useState({ top: '12%', left: '8%' });
@@ -160,11 +160,22 @@ export default function LocalHlsPlayer({ playback, title, onEnded, onSecurityErr
       return undefined;
     }
     const resume = Math.max(0, Math.round(Number(playback.resume_position_seconds) || 0));
-    if (resume > 0) {
-      const seek = () => { try { video.currentTime = resume; } catch { /* ignore */ } };
-      video.addEventListener('loadedmetadata', seek, { once: true });
-    }
-    return () => { if (hls) hls.destroy(); };
+    // The resume seek first, then play: the viewer already pressed play once to get here,
+    // and asking for a second press is what the client reported (2026-12-15). A browser
+    // that refuses to start without a fresh tap just leaves the play button showing.
+    const start = () => {
+      if (resume > 0) { try { video.currentTime = resume; } catch { /* ignore */ } }
+      if (autoPlay) {
+        const p = video.play();
+        if (p && p.catch) p.catch(() => { /* needs a tap after all */ });
+      }
+    };
+    video.addEventListener('loadedmetadata', start, { once: true });
+    return () => {
+      video.removeEventListener('loadedmetadata', start);
+      if (hls) hls.destroy();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playback, onSecurityError]);
 
   // ---- session reporting + audio watermark ----

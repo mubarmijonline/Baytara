@@ -17,6 +17,8 @@ import '../data/catalogue_repository.dart';
 import 'widgets/access_badge.dart';
 import 'widgets/course_card.dart';
 import '../../../core/theme/branded_title.dart';
+import '../../../core/design/brand_refresh.dart';
+import '../../../core/design/brand_loader.dart';
 
 class CoursesScreen extends ConsumerStatefulWidget {
   const CoursesScreen({super.key});
@@ -65,7 +67,7 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
+      body: BrandRefresh(
         onRefresh: controller.refresh,
         child: Column(
           children: [
@@ -102,7 +104,7 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
 
   Widget _body(ListingState state, CoursesController controller, L10n l) {
     if (state.loading && state.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: BrandLoader());
     }
     if (state.error != null && state.items.isEmpty) {
       return _ErrorView(
@@ -159,7 +161,7 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
         if (i >= state.items.length) {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: BrandLoader()),
           );
         }
         final course = state.items[i];

@@ -9,6 +9,8 @@ import '../../../core/network/dio_client.dart';
 import '../../../core/theme/tokens.dart';
 import '../data/payment_dto.dart';
 import 'buy_screen.dart' show paymentRepositoryProvider;
+import '../../../core/design/brand_refresh.dart';
+import '../../../core/design/brand_loader.dart';
 
 final paymentHistoryProvider = FutureProvider<List<Payment>>(
   (ref) => ref.watch(paymentRepositoryProvider).history(),
@@ -26,10 +28,10 @@ class PaymentsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l.paymentsTitle)),
-      body: RefreshIndicator(
+      body: BrandRefresh(
         onRefresh: () async => ref.invalidate(paymentHistoryProvider),
         child: async.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: BrandLoader()),
           error: (e, _) => ListView(children: [
             Padding(
               padding: const EdgeInsets.all(32),

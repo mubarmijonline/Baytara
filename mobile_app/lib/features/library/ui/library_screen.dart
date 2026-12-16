@@ -17,6 +17,8 @@ import '../../catalogue/application/catalogue_providers.dart';
 import '../../catalogue/data/catalogue_dto.dart';
 import '../application/library_providers.dart';
 import '../data/library_dto.dart';
+import '../../../core/design/brand_refresh.dart';
+import '../../../core/design/brand_loader.dart';
 
 class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key, this.shelf = 'articles'});
@@ -43,7 +45,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
     return Scaffold(
       appBar: AppBar(title: BrandedTitle(l.libraryTitle)),
-      body: RefreshIndicator(
+      body: BrandRefresh(
         onRefresh: () async => books
             ? ref.invalidate(booksProvider)
             : ref.invalidate(articlesProvider('blog')),
@@ -216,7 +218,7 @@ class _Loading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const Padding(
         padding: EdgeInsets.symmetric(vertical: 48),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: BrandLoader()),
       );
 }
 

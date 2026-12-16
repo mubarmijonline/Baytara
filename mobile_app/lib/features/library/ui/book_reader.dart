@@ -41,6 +41,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/tokens.dart';
 import '../../player/application/playback_guard.dart';
 import '../application/library_providers.dart';
+import '../../../core/design/brand_loader.dart';
 
 class BookReader extends ConsumerStatefulWidget {
   const BookReader({super.key, required this.slug, this.pages});
@@ -125,7 +126,7 @@ class _BookReaderState extends ConsumerState<BookReader> {
       );
     }
     if (controller == null) {
-      return const _Panel(child: Center(child: CircularProgressIndicator()));
+      return const _Panel(child: Center(child: BrandLoader()));
     }
 
     final total = _total ?? widget.pages;
@@ -163,9 +164,9 @@ class _BookReaderState extends ConsumerState<BookReader> {
                     builders: PdfViewBuilders<DefaultBuilderOptions>(
                       options: const DefaultBuilderOptions(),
                       documentLoaderBuilder: (_) =>
-                          const Center(child: CircularProgressIndicator()),
+                          const Center(child: BrandLoader()),
                       pageLoaderBuilder: (_) =>
-                          const Center(child: CircularProgressIndicator()),
+                          const Center(child: BrandLoader()),
                       errorBuilder: (_, _) => Center(
                         child: Padding(
                           padding: const EdgeInsets.all(28),

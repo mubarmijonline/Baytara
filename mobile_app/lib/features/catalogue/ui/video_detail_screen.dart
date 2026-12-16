@@ -22,6 +22,7 @@ import '../data/catalogue_dto.dart';
 import 'widgets/access_badge.dart';
 import 'widgets/course_card.dart';
 import 'widgets/verify_prompt.dart';
+import '../../../core/design/brand_loader.dart';
 
 class VideoDetailScreen extends ConsumerWidget {
   const VideoDetailScreen({super.key, required this.videoId});
@@ -35,7 +36,7 @@ class VideoDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: BrandLoader()),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(32),

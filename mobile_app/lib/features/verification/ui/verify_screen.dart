@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/design/brand_loader.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
 import '../../../core/network/api_error.dart';
@@ -105,7 +106,7 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
               onRetry: () => setState(() => _state = const VerificationState()),
             ),
           _ => status.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: BrandLoader()),
               error: (e, _) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(32),

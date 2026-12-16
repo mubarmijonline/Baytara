@@ -43,7 +43,7 @@ function playerUrl(playback) {
   return `https://player.vdocipher.com/v2/?otp=${encodeURIComponent(playback.otp)}&playbackInfo=${encodeURIComponent(playback.playbackInfo)}`;
 }
 
-export default function SecureVdoPlayer({ playback, title, onEnded, onSecurityError }) {
+export default function SecureVdoPlayer({ playback, title, onEnded, onSecurityError, autoPlay = false }) {
   const iframeRef = useRef(null);
 
   useEffect(() => {
@@ -113,6 +113,14 @@ export default function SecureVdoPlayer({ playback, title, onEnded, onSecurityEr
         } catch {
           // Some browser/player states reject early seeks; user can still continue manually.
         }
+      }
+      // Started by a press of play: start, rather than wait for a second press (client,
+      // 2026-12-15). A refusal leaves VdoCipher's own play button, as before.
+      if (autoPlay) {
+        try {
+          const p = player.video.play();
+          if (p && p.catch) p.catch(() => {});
+        } catch { /* needs a tap after all */ }
       }
       const handlers = {
         play: async () => {

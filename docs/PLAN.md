@@ -19,6 +19,15 @@ builds `1.0.1+20` with the Play upload key, and uploads it to Play Console.
 
 ---
 
+## In flight, milestone 36: branded player, the logo as loader, play in one press
+
+See `docs/milestones/36-branded-player-and-loader.md`. App: `core/design/brand_loader.dart`
+(vector mark from `tool/brand/trace_mark.py`), `brand_refresh.dart`, new controls in
+`features/player/ui/local_player_view.dart`; VdoCipher starts via `EmbedInfoOptions`.
+Website: `autoPlay` on `LocalHlsPlayer` and `SecureVdoPlayer`.
+
+---
+
 ## In flight, milestone 33: one phone is one device
 
 See `docs/milestones/33-one-phone-one-device.md`. Phone clients (website on a phone, and

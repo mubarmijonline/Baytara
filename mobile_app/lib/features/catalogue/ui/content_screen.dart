@@ -26,6 +26,8 @@ import '../application/catalogue_providers.dart';
 import '../data/catalogue_dto.dart';
 import 'widgets/course_card.dart';
 import '../../../core/theme/branded_title.dart';
+import '../../../core/design/brand_refresh.dart';
+import '../../../core/design/brand_loader.dart';
 
 class ContentScreen extends ConsumerWidget {
   const ContentScreen({super.key, this.kind = 'content'});
@@ -57,11 +59,11 @@ class ContentScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: BrandedTitle(kind == 'blog' ? l.blogTitle : l.tabContent)),
-      body: RefreshIndicator(
+      body: BrandRefresh(
         onRefresh: () async => ref.invalidate(articlesProvider(kind)),
         child: async.when(
           loading: () => freeVideos.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(child: BrandLoader())
               : _list(context, const [], freeVideos, enrolled, l),
           error: (e, _) => ListView(children: [
             Padding(
@@ -238,7 +240,7 @@ class ArticleScreen extends ConsumerWidget {
         ],
       ),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: BrandLoader()),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(32),

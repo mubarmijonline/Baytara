@@ -69,8 +69,8 @@ export default function VideoDetail() {
           <section>
             <div className={`video-detail-player${!playback && !video.can_play ? ' video-detail-player-locked' : ''}`}>
               {playback ? (playback.kind === 'local'
-                ? <LocalHlsPlayer playback={playback} title={video.title} onSecurityError={() => setPlayError('security')} />
-                : <SecureVdoPlayer playback={playback} title={video.title} onSecurityError={() => setPlayError('security')} />) : <>
+                ? <LocalHlsPlayer autoPlay playback={playback} title={video.title} onSecurityError={() => setPlayError('security')} />
+                : <SecureVdoPlayer autoPlay playback={playback} title={video.title} onSecurityError={() => setPlayError('security')} />) : <>
                 {video.poster && !posterFailed && (
                   // a dead poster URL must not leave a broken-image glyph over the player
                   <img className="video-detail-poster" src={video.poster} alt="" draggable={false}

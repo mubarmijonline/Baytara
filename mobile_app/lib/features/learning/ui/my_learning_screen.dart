@@ -17,6 +17,8 @@ import '../../auth/domain/session.dart';
 import '../application/learning_providers.dart';
 import '../data/learning_dto.dart';
 import '../../../core/theme/branded_title.dart';
+import '../../../core/design/brand_refresh.dart';
+import '../../../core/design/brand_loader.dart';
 
 class MyLearningScreen extends ConsumerWidget {
   const MyLearningScreen({super.key});
@@ -40,7 +42,7 @@ class MyLearningScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: RefreshIndicator(
+      body: BrandRefresh(
         onRefresh: () async {
           ref
             ..invalidate(learningSummaryProvider)
@@ -55,7 +57,7 @@ class MyLearningScreen extends ConsumerWidget {
             summary.when(
               loading: () => const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: BrandLoader()),
               ),
               error: (e, _) => _ErrorLine(message: asApiException(e).code.message(l)),
               data: (s) => Column(
@@ -82,7 +84,7 @@ class MyLearningScreen extends ConsumerWidget {
             enrollments.when(
               loading: () => const Padding(
                 padding: EdgeInsets.symmetric(vertical: 20),
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: BrandLoader()),
               ),
               error: (e, _) => _ErrorLine(message: asApiException(e).code.message(l)),
               data: (rows) => rows.isEmpty

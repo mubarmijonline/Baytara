@@ -13,6 +13,8 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/theme/branded_title.dart';
 import '../application/catalogue_providers.dart';
 import '../data/catalogue_dto.dart';
+import '../../../core/design/brand_refresh.dart';
+import '../../../core/design/brand_loader.dart';
 
 class InstructorScreen extends ConsumerWidget {
   const InstructorScreen({super.key, required this.instructorId});
@@ -32,7 +34,7 @@ class InstructorScreen extends ConsumerWidget {
         ),
       ),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: BrandLoader()),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
@@ -165,10 +167,10 @@ class PathsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(l.pathsTitle)),
-      body: RefreshIndicator(
+      body: BrandRefresh(
         onRefresh: () async => ref.invalidate(pathsProvider),
         child: async.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const Center(child: BrandLoader()),
           error: (e, _) => ListView(children: [
             Padding(
               padding: const EdgeInsets.all(32),
@@ -251,7 +253,7 @@ class PathDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: BrandLoader()),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(32),

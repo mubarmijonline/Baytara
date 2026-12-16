@@ -15,6 +15,7 @@ import '../../auth/domain/session.dart';
 import '../application/library_providers.dart';
 import '../data/library_dto.dart';
 import 'book_reader.dart';
+import '../../../core/design/brand_loader.dart';
 
 class BookDetailScreen extends ConsumerWidget {
   const BookDetailScreen({super.key, required this.slug});
@@ -37,7 +38,7 @@ class BookDetailScreen extends ConsumerWidget {
         ],
       ),
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(child: BrandLoader()),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(32),

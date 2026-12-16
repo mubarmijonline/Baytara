@@ -34,6 +34,7 @@ import '../application/telemetry_bridge.dart';
 import '../data/playback_dto.dart';
 import '../data/playback_repository.dart';
 import 'local_player_view.dart';
+import '../../../core/design/brand_loader.dart';
 
 final playbackRepositoryProvider = Provider<PlaybackRepository>(
   (ref) => PlaybackRepository(client: ref.watch(apiClientProvider)),
@@ -77,9 +78,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   /// listener on the same controller would double every event the server counts.
   bool _vdoListenerAttached = false;
 
-  /// A seek issued before the video is loaded goes nowhere, so the resume waits for the
-  /// first real duration and then happens exactly once.
-  bool _vdoResumeApplied = false;
 
   @override
   void initState() {
@@ -216,14 +214,31 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         backgroundColor: fullscreen ? Colors.black : const Color(0xFF0D1430),
         appBar: fullscreen
             ? null
-            : AppBar(backgroundColor: const Color(0xFF0D1430)),
-        body: SafeArea(
+            : AppBar(
+                backgroundColor: const Color(0xFF0D1430),
+                foregroundColor: Colors.white,
+                centerTitle: true,
+                title: Image.asset('assets/brand/wordmark_white.png', height: 22),
+              ),
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: fullscreen
+                ? null
+                : const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF0D1430), Color(0xFF1B2A66)],
+                  ),
+          ),
+          child: SafeArea(
           top: !fullscreen,
           bottom: !fullscreen,
           left: !fullscreen,
           right: !fullscreen,
           child: switch (this) {
-            _ when _loading => const Center(child: CircularProgressIndicator()),
+            _ when _loading => const Center(
+              child: BrandLoader(size: 64, color: Colors.white),
+            ),
             _ when _refusal != null => _RefusalView(
               code: _refusal!,
               onRetry: () {
@@ -236,6 +251,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             ),
             _ => _playerBody(l, fullscreen),
           },
+          ),
         ),
       ),
     );
@@ -304,6 +320,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       embedInfo: EmbedInfo.streaming(
         otp: controller.sessionOtp!,
         playbackInfo: controller.sessionPlaybackInfo!,
+        // Start where the viewer stopped, and play. Seeking once the duration was known
+        // used to interrupt VdoCipher's own autoplay, so the first press of play did
+        // nothing visible and students pressed it twice (client, 2026-12-15).
+        embedInfoOptions: EmbedInfoOptions(
+          startPosition:
+              _resumeSeconds > 0 ? Duration(seconds: _resumeSeconds) : null,
+          autoplay: true,
+        ),
       ),
       onPlayerCreated: (player) {
         _player = player;
@@ -322,12 +346,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               isEnded: v.isEnded,
             ),
           );
-          if (!_vdoResumeApplied &&
-              _resumeSeconds > 0 &&
-              v.duration > Duration.zero) {
-            _vdoResumeApplied = true;
-            player.seek(Duration(seconds: _resumeSeconds));
-          }
         });
       },
       onError: (error) => controller.reportPlayerError(
