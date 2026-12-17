@@ -14,6 +14,8 @@ import '../../../core/access/access.dart';
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/theme/branded_title.dart';
+import '../../../core/design/whole_image.dart';
 import '../../../core/theme/tokens.dart';
 import '../../payments/data/purchase_availability.dart';
 import '../../auth/domain/session.dart';
@@ -22,6 +24,7 @@ import '../data/catalogue_dto.dart';
 import 'widgets/access_badge.dart';
 import 'widgets/course_card.dart';
 import 'widgets/verify_prompt.dart';
+import 'widgets/video_progress_bar.dart';
 import '../../../core/design/brand_loader.dart';
 import '../../../core/design/error_state.dart';
 
@@ -35,7 +38,8 @@ class VideoDetailScreen extends ConsumerWidget {
     final async = ref.watch(videoDetailProvider(videoId));
 
     return Scaffold(
-      appBar: AppBar(),
+      // The same bar as the other pages, rather than an empty strip above the picture.
+      appBar: AppBar(title: BrandedTitle(l.videosTitle)),
       body: async.when(
         loading: () => const Center(child: BrandLoader()),
         error: (e, _) => ErrorState(
@@ -63,6 +67,8 @@ class _Body extends ConsumerWidget {
     );
     final duration = durationLabel(video.durationMinutes ?? 0, l);
 
+    final canPlay = access.isOpen && video.hasVideo;
+
     return ListView(
       padding: EdgeInsets.zero,
       children: [
@@ -73,17 +79,22 @@ class _Body extends ConsumerWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (video.poster?.isNotEmpty ?? false)
-                  Image.network(video.poster!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink()),
-                Center(
-                  child: Icon(
-                    access.isOpen ? Icons.play_circle_fill : Icons.lock_outline,
-                    size: 56,
-                    color: Colors.white.withValues(alpha: 0.9),
-                  ),
+                if (video.poster?.isNotEmpty ?? false) WholeImage(video.poster!),
+                _PlayBadge(open: canPlay),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: VideoProgressBar(videoId: video.id, height: 5),
                 ),
+                // The whole picture plays, not only the badge: it is what people tap.
+                if (canPlay)
+                  Semantics(
+                    button: true,
+                    label: l.watchNow,
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(onTap: () => _play(context, video)),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -139,6 +150,32 @@ class _Body extends ConsumerWidget {
   }
 }
 
+/// Opens the player, which starts by itself. course_id 0 means "no course context": the
+/// server resolves the video as standalone.
+void _play(BuildContext context, Video video) => context.push('/learn/0/${video.id}');
+
+/// On a dark disc, because the pictures are as often white slides as photographs, and a bare
+/// white icon disappeared on them.
+class _PlayBadge extends StatelessWidget {
+  const _PlayBadge({required this.open});
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: BrandColors.ink.withValues(alpha: 0.78),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 2),
+          ),
+          child: Icon(open ? Icons.play_arrow_rounded : Icons.lock_outline,
+              size: open ? 40 : 28, color: Colors.white),
+        ),
+      );
+}
+
 class _Cta extends StatelessWidget {
   const _Cta({required this.video, required this.access});
 
@@ -170,8 +207,7 @@ class _Cta extends StatelessWidget {
     final (label, onTap) = switch (access.reason) {
       LockReason.none => (
           l.watchNow,
-          // course_id 0 means "no course context": the server resolves it as standalone.
-          () => context.push('/learn/0/${video.id}'),
+          () => _play(context, video),
         ),
       LockReason.needsAccount => (l.authSignIn, () => context.push('/auth')),
       LockReason.needsPhone => (l.phoneSave, () => context.push('/auth/phone')),

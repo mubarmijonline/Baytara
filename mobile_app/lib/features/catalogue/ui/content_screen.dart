@@ -232,6 +232,7 @@ class ArticleScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        title: BrandedTitle(l.libraryTitle),
         actions: [
           // The article's public URL is /blog/<slug>, not this screen's own path;
           // shareUrl() does that translation.

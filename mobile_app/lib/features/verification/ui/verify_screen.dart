@@ -260,8 +260,12 @@ class _CaptureSlot extends StatelessWidget {
         if (bytes != null)
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image.memory(bytes!,
-                height: 170, width: double.infinity, fit: BoxFit.cover),
+            // Whole, or the cropped photo this is here to catch would not show.
+            child: ColoredBox(
+              color: BrandColors.surfaceAlt,
+              child: Image.memory(bytes!,
+                  height: 170, width: double.infinity, fit: BoxFit.contain),
+            ),
           ),
         const SizedBox(height: 8),
         Row(children: [

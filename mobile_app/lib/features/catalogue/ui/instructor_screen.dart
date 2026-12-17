@@ -266,7 +266,7 @@ class PathDetailScreen extends ConsumerWidget {
     final async = ref.watch(pathProvider(slug));
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(title: BrandedTitle(l.pathsTitle)),
       body: async.when(
         loading: () => const Center(child: BrandLoader()),
         error: (e, _) => Center(

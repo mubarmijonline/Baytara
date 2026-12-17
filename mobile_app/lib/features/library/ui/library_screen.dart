@@ -12,6 +12,7 @@ import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/theme/branded_title.dart';
+import '../../../core/design/whole_image.dart';
 import '../../../core/theme/tokens.dart';
 import '../../catalogue/application/catalogue_providers.dart';
 import '../../catalogue/data/catalogue_dto.dart';
@@ -183,13 +184,11 @@ class _Card extends StatelessWidget {
               if (cover != null && cover!.isNotEmpty)
                 AspectRatio(
                   aspectRatio: 16 / 9,
-                  child: Image.network(
+                  child: WholeImage(
                     cover!,
-                    fit: BoxFit.cover,
                     // A cover that fails to load leaves the card intact rather than
                     // dropping a broken-image box into the shelf.
-                    errorBuilder: (_, _, _) =>
-                        const ColoredBox(color: BrandColors.surfaceAlt),
+                    onError: (_) => const ColoredBox(color: BrandColors.surfaceAlt),
                   ),
                 ),
               Padding(

@@ -33,3 +33,11 @@ final watchHistoryProvider = FutureProvider<List<WatchedVideo>>(
 final courseProgressProvider = FutureProvider.family<CourseProgress, String>(
   (ref, slug) => ref.watch(learningRepositoryProvider).progress(slug),
 );
+
+/// Fetched again when the account changes, and after a lesson is closed (player_screen).
+final videoProgressProvider = FutureProvider<Map<int, int>>((ref) async {
+  final viewer =
+      ref.watch(sessionProvider.select((s) => s is SessionSignedIn ? s.user.id : null));
+  if (viewer == null) return const {};
+  return ref.watch(learningRepositoryProvider).videoProgress();
+});

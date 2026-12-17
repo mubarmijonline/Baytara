@@ -631,5 +631,6 @@
   "authPhoneOptional": "Phone number (optional)",
   "onboard2BodyReader": "Free content is open to any account. The specialist veterinary material needs you verified as a vet.",
   "onboard3BodyPhoneOptional": "Your name and email are watermarked into every video. Screen recordings come out black.",
-  "howProtectionBodyPhoneOptional": "Videos are protected, and your name and email are watermarked into them. A screen recording comes out black, and recording attempts are logged."
+  "howProtectionBodyPhoneOptional": "Videos are protected, and your name and email are watermarked into them. A screen recording comes out black, and recording attempts are logged.",
+  "videoWatched": "{percent}% watched"
 }

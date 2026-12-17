@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/design/no_bounce.dart';
 import 'core/i18n/app_localizations.dart';
 import 'core/i18n/locale_controller.dart';
 import 'core/links/app_link.dart';
@@ -74,6 +75,7 @@ class _BaytaraAppState extends ConsumerState<BaytaraApp> {
     return MaterialApp.router(
       onGenerateTitle: (context) => L10n.of(context).appName,
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const NoBounce(),
       // Spelled out rather than passed as routerConfig, which does not accept a back button
       // dispatcher of our own alongside it.
       routeInformationProvider: router.routeInformationProvider,
