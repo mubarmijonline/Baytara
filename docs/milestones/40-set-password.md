@@ -1,6 +1,6 @@
 # 40 - Set a new password from the website profile
 
-**Status:** built and tested on `feat/web-set-password`, 2026-12-17.
+**Status:** live, 2026-12-17 (main 7b75010). A real change on the live site is not yet tried.
 
 ## Why
 
