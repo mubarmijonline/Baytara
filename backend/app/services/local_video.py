@@ -60,6 +60,17 @@ def probe_duration_minutes(path):
         return None
 
 
+def packaging_timeout(source_path):
+    """Seconds ffmpeg may take before it is taken for stuck, never for slow.
+
+    It was a flat hour, and this machine works at about the speed of the video, so every
+    lecture over some 55 minutes failed at its sixtieth minute (2026-12-16). Six times the
+    length leaves room for a busy day; a file that will not say its length gets twelve hours.
+    """
+    minutes = probe_duration_minutes(source_path)
+    return max(60, minutes * 6) * 60 if minutes else 12 * 60 * 60
+
+
 def package(source_path, target_dir):
     """Transcode to encrypted HLS. Returns the master playlist path.
 
@@ -111,7 +122,7 @@ def package(source_path, target_dir):
         master_lines.append(f"#EXT-X-STREAM-INF:BANDWIDTH={bandwidth}")
         master_lines.append(f"{name}/index.m3u8")
 
-    subprocess.run(cmd, check=True, capture_output=True, timeout=60 * 60)
+    subprocess.run(cmd, check=True, capture_output=True, timeout=packaging_timeout(source_path))
 
     info_path.unlink(missing_ok=True)  # keeps the key path off disk in a readable file
     master = target / "master.m3u8"
