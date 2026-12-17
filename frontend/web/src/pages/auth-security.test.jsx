@@ -63,7 +63,7 @@ afterEach(() => {
 
 it('defaults public registration to Egypt and shows the Egyptian format', async () => {
   renderRoute('/auth?next=/videos/2');
-  fireEvent.click(await screen.findByRole('button', { name: 'حساب جديد' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'New account' }));
 
   expect(screen.getByRole('combobox', { name: 'Country code' })).toHaveValue('20');
   // The placeholder is the national number for the picked country, with no trunk zero.
@@ -73,7 +73,7 @@ it('defaults public registration to Egypt and shows the Egyptian format', async 
 
 it('drops a typed leading zero and follows the picked country', async () => {
   renderRoute('/auth');
-  fireEvent.click(await screen.findByRole('button', { name: 'حساب جديد' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'New account' }));
   const number = screen.getByPlaceholderText('1024527770');
 
   fireEvent.change(number, { target: { value: '01024527770' } });
@@ -86,8 +86,8 @@ it('drops a typed leading zero and follows the picked country', async () => {
 
 it('blocks a signup with a bad email or a number that is not a mobile', async () => {
   renderRoute('/auth');
-  fireEvent.click(await screen.findByRole('button', { name: 'حساب جديد' }));
-  const submit = screen.getByRole('button', { name: 'إنشاء حساب جديد' });
+  fireEvent.click(await screen.findByRole('button', { name: 'New account' }));
+  const submit = screen.getByRole('button', { name: 'Create a new account' });
 
   fireEvent.change(screen.getByPlaceholderText('you@email.com'), { target: { value: 'not-an-email' } });
   fireEvent.change(screen.getByPlaceholderText('1024527770'), { target: { value: '01024527770' } });
@@ -154,4 +154,20 @@ it('completes a missing phone profile and returns to the requested video', async
   await waitFor(() => expect(window.location.pathname).toBe('/videos/2'));
   const profileCall = fetch.mock.calls.find(([url]) => String(url).includes('/auth/profile'));
   expect(JSON.parse(profileCall[1].body)).toEqual({ phone: '+201099999999' });
+});
+
+it('the eye shows and hides the password', async () => {
+  renderRoute('/auth');
+  const field = await screen.findByPlaceholderText('••••••••');
+  expect(field).toHaveAttribute('type', 'password');
+  fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+  expect(field).toHaveAttribute('type', 'text');
+  fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+  expect(field).toHaveAttribute('type', 'password');
+});
+
+it('the welcome panel is in English for an English reader, and says many courses', async () => {
+  renderRoute('/auth');
+  expect(await screen.findByText('Join more than two million Arab veterinary learners')).toBeVisible();
+  expect(screen.getByText(/Unlimited access to many courses/)).toBeVisible();
 });
