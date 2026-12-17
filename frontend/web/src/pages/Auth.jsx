@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { colors } from '../theme/tokens.js';
-import { authPerks } from '../data/mock.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useI18n } from '../lib/i18n.jsx';
 import { auth as authApi, getLang } from '../lib/api.js';
@@ -19,7 +18,9 @@ export default function Auth() {
   // ?mode=signup opens on the sign-up form, for links that invite someone to join.
   const [mode, setMode] = useState(params.get('mode') === 'signup' ? 'signup' : 'login');
   const isSignup = mode === 'signup';
-  const title = isSignup ? 'إنشاء حساب جديد' : 'تسجيل الدخول';
+  const title = isSignup ? t('auth.titleSignUp') : t('auth.titleSignIn');
+  const [showPassword, setShowPassword] = useState(false);
+  const authPerks = [t('auth.perk1'), t('auth.perk2'), t('auth.perk3')];
   const [f, setF] = useState({ name: '', email: '', phone: '', password: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,13 +39,13 @@ export default function Auth() {
     const code = e.data && e.data.error;
     setErr(
       code === 'device_limit_reached' ? t('devices.limitReached')
-      : code === 'account_disabled' ? 'الحساب موقوف.'
-      : code === 'google_not_configured' ? 'الدخول بجوجل غير مُهيَّأ حالياً.'
-      : code === 'invalid_google_token' ? 'تعذّر التحقّق من حساب جوجل.'
-      : e.status === 401 ? 'بيانات الدخول غير صحيحة.'
-      : e.status === 409 ? 'البريد مسجّل مسبقاً.'
-      : e.status === 422 ? 'تحقّق من البيانات (كلمة المرور 8 أحرف على الأقل).'
-      : 'تعذّر إتمام العملية.'
+      : code === 'account_disabled' ? t('auth.errDisabled')
+      : code === 'google_not_configured' ? t('auth.errGoogleOff')
+      : code === 'invalid_google_token' ? t('auth.errGoogleToken')
+      : e.status === 401 ? t('auth.errCredentials')
+      : e.status === 409 ? t('auth.errEmailTaken')
+      : e.status === 422 ? t('auth.errInvalid')
+      : t('auth.errGeneric')
     );
     setBusy(false);
   }
@@ -165,13 +166,13 @@ export default function Auth() {
         />
         <div style={{ position: 'relative' }}>
           <div style={{ fontWeight: 800, fontSize: 30, marginBottom: 26 }}>
-            بيطرة<span style={{ color: colors.accent }}>.</span>
+            {t('auth.brand')}<span style={{ color: colors.accent }}>.</span>
           </div>
           <h2 style={{ fontSize: 34, fontWeight: 900, lineHeight: 1.3, margin: '0 0 18px' }}>
-            انضم لأكثر من مليوني متعلّم بيطري عربي
+            {t('auth.heroTitle')}
           </h2>
           <p style={{ fontSize: 17, color: '#c9c9dc', lineHeight: 1.7, margin: '0 0 30px', maxWidth: 380 }}>
-            وصول غير محدود لآلاف الدورات، مسارات تعليمية مصمّمة لك، وشهادات معتمدة.
+            {t('auth.heroBody')}
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {authPerks.map((p) => (
@@ -202,19 +203,46 @@ export default function Auth() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 50 }}>
         <div style={{ width: '100%', maxWidth: 380 }}>
           <div style={{ display: 'flex', background: colors.surfaceAlt, borderRadius: 12, padding: 5, marginBottom: 28 }}>
-            {tab(!isSignup, 'تسجيل الدخول', () => setMode('login'))}
-            {tab(isSignup, 'حساب جديد', () => setMode('signup'))}
+            {tab(!isSignup, t('auth.tabSignIn'), () => setMode('login'))}
+            {tab(isSignup, t('auth.tabSignUp'), () => setMode('signup'))}
           </div>
           <h2 style={{ fontSize: 24, fontWeight: 900, margin: '0 0 22px' }}>{title}</h2>
-          {isSignup && field('الاسم الكامل', <input placeholder="أدخل اسمك" style={inputStyle} value={f.name} onChange={set('name')} />)}
-          {field('البريد الإلكتروني', <input type="email" inputMode="email" placeholder="you@email.com" style={inputStyle} value={f.email} onChange={set('email')} />)}
+          {isSignup && field(t('auth.fullName'), <input placeholder={t('auth.fullNamePlaceholder')} style={inputStyle} value={f.name} onChange={set('name')} />)}
+          {field(t('auth.email'), <input type="email" inputMode="email" placeholder="you@email.com" style={inputStyle} value={f.email} onChange={set('email')} />)}
           {isSignup && field(t('auth.phone'),
             <>
               <PhoneField id="signup-phone" defaultValue={f.phone}
                 onChange={(value) => setF((current) => ({ ...current, phone: value }))} />
               <div style={{ fontSize: 12, color: colors.muted, marginTop: 6, lineHeight: 1.7 }}>{t('auth.phoneHint')}</div>
             </>)}
-          {field('كلمة المرور', <input type="password" placeholder="••••••••" style={inputStyle} value={f.password} onChange={set('password')} onKeyDown={(e) => e.key === 'Enter' && submit()} />)}
+          {field(t('auth.password'),
+            // The eye shows what was typed, so a long password can be checked before sending.
+            <div style={{ position: 'relative' }}>
+              <input type={showPassword ? 'text' : 'password'} placeholder="••••••••"
+                autoComplete={isSignup ? 'new-password' : 'current-password'}
+                style={{ ...inputStyle, paddingInlineEnd: 52 }} value={f.password} onChange={set('password')}
+                onKeyDown={(e) => e.key === 'Enter' && submit()} />
+              <button type="button" className="auth-eye" onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                aria-pressed={showPassword} title={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                style={{ position: 'absolute', insetInlineEnd: 4, top: '50%', transform: 'translateY(-50%)',
+                  width: 44, height: 44, border: 'none', background: 'transparent', borderRadius: 10,
+                  cursor: 'pointer', color: colors.muted, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {showPassword ? (
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                    <line x1="1" y1="1" x2="23" y2="23" />
+                  </svg>
+                ) : (
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                )}
+              </button>
+            </div>)}
           {err && <div role="alert" style={{ color: colors.accent, fontWeight: 700, fontSize: 14, marginBottom: 12 }}>{err}</div>}
           <button
             onClick={submit}
@@ -238,7 +266,7 @@ export default function Auth() {
           {googleClientId && (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18, color: colors.muted2, fontSize: 13 }}>
-                <span style={{ flex: 1, height: 1, background: '#eee' }} /> أو <span style={{ flex: 1, height: 1, background: '#eee' }} />
+                <span style={{ flex: 1, height: 1, background: '#eee' }} /> {t('auth.or')} <span style={{ flex: 1, height: 1, background: '#eee' }} />
               </div>
               <div ref={googleHost} data-testid="google-signin" style={{ display: 'flex', justifyContent: 'center' }} />
             </>
