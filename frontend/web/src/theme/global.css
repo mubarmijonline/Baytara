@@ -1040,12 +1040,64 @@ a.app-badge:focus-visible { outline: 3px solid #E9BE43; outline-offset: 3px; }
 .app-qr span { color: #d6dcf2; line-height: 1.7; font-size: 14.5px; }
 .app-hero-phones { position: relative; height: 100%; min-height: 470px; align-self: end; }
 .app-phone {
-  position: absolute; bottom: -40px; width: 230px; aspect-ratio: 9 / 18.5; border-radius: 34px;
-  background: #0b1230; padding: 9px; box-shadow: 0 30px 60px rgba(0,0,0,.35);
+  --w: 236px;
+  position: absolute; bottom: -46px; width: var(--w); aspect-ratio: 9 / 19.3;
+  font-size: calc(var(--w) / 21);
+  border-radius: calc(var(--w) * 0.19); padding: calc(var(--w) * 0.035);
+  /* Brushed metal rim around a black bezel. */
+  background:
+    linear-gradient(145deg, #5b6170 0%, #23262d 22%, #15171b 50%, #2b2f37 78%, #6a7080 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.28),
+    inset 0 0 0 calc(var(--w) * 0.012) #0a0b0e,
+    0 2px 0 rgba(255,255,255,.08),
+    0 40px 70px rgba(5, 10, 35, .55),
+    0 12px 24px rgba(5, 10, 35, .35);
 }
-.app-phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 26px; display: block; }
-.app-phone-front { inset-inline-start: 18%; transform: rotate(-6deg); z-index: 2; }
-.app-phone-back { inset-inline-start: 46%; bottom: -10px; transform: rotate(7deg); opacity: .92; }
+.app-phone-screen {
+  position: relative; width: 100%; height: 100%; overflow: hidden; background: #000;
+  border-radius: calc(var(--w) * 0.155); display: flex; flex-direction: column;
+  box-shadow: 0 0 0 calc(var(--w) * 0.008) #000;
+}
+.app-phone-screen::after { /* glass */
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(118deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 28%, transparent 42%);
+}
+.app-phone-status {
+  position: relative; flex: none; height: 3.1em; display: flex; align-items: center;
+  justify-content: space-between; padding: 0 1.55em; color: #fff; direction: ltr;
+}
+.app-phone-time { font-weight: 700; font-size: 1.05em; letter-spacing: .02em; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.app-phone-island {
+  position: absolute; left: 50%; top: .55em; transform: translateX(-50%);
+  width: 34%; height: 1.75em; border-radius: 1em; background: #000;
+  box-shadow: inset .5em 0 .4em -0.2em rgba(60,70,110,.35);
+}
+.app-phone-icons { display: flex; align-items: center; gap: .35em; }
+.app-phone-icons svg { height: .85em; width: auto; fill: #fff; }
+.app-phone-battery {
+  position: relative; width: 1.75em; height: .85em; border: 1px solid rgba(255,255,255,.75);
+  border-radius: .28em; padding: 1px; box-sizing: border-box;
+}
+.app-phone-battery::after {
+  content: ''; position: absolute; right: -.22em; top: 50%; transform: translateY(-50%);
+  width: .12em; height: .35em; border-radius: 0 .1em .1em 0; background: rgba(255,255,255,.75);
+}
+.app-phone-battery span { display: block; width: 78%; height: 100%; background: #fff; border-radius: .14em; }
+.app-phone img { width: 100%; flex: 1; min-height: 0; object-fit: cover; object-position: top; display: block; }
+.app-phone-home {
+  position: absolute; bottom: .55em; left: 50%; transform: translateX(-50%);
+  width: 36%; height: .3em; border-radius: 1em; background: rgba(20,20,30,.55);
+}
+.app-phone-key {
+  position: absolute; width: calc(var(--w) * 0.016); border-radius: 2px;
+  background: linear-gradient(90deg, #2a2d34, #6b7180 50%, #2a2d34);
+}
+.app-phone-key-power { right: calc(var(--w) * -0.012); top: 27%; height: 13%; }
+.app-phone-key-vol-up { left: calc(var(--w) * -0.012); top: 22%; height: 8%; }
+.app-phone-key-vol-down { left: calc(var(--w) * -0.012); top: 32%; height: 8%; }
+.app-phone-front { inset-inline-start: 16%; transform: rotate(-6deg); z-index: 2; }
+.app-phone-back { inset-inline-start: 47%; bottom: -14px; transform: rotate(7deg); filter: brightness(.94); }
 [dir="rtl"] .app-phone-front { transform: rotate(6deg); }
 [dir="rtl"] .app-phone-back { transform: rotate(-7deg); }
 @media (max-width: 900px) {
@@ -1054,8 +1106,7 @@ a.app-badge:focus-visible { outline: 3px solid #E9BE43; outline-offset: 3px; }
   .app-hero-lead, .app-note, .app-qr { margin-inline: auto; }
   .app-badges { justify-content: center; }
   .app-hero-phones { min-height: 330px; }
-  .app-phone { width: 165px; border-radius: 26px; padding: 7px; }
-  .app-phone img { border-radius: 20px; }
+  .app-phone { --w: 168px; }
   .app-phone-front { inset-inline-start: calc(50% - 150px); }
   .app-phone-back { inset-inline-start: calc(50% - 10px); }
 }
