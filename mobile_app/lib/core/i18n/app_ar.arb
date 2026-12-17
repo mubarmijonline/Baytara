@@ -641,5 +641,13 @@
   "howProtectionBodyPhoneOptional": "الفيديوهات محميّة، ويظهر داخلها اسمك وبريدك كعلامة مائية. تسجيل الشاشة يخرج بصورة سوداء، ونحن نسجّل محاولات التسجيل.",
   "authContinueWithApple": "المتابعة باستخدام Apple",
   "authAppleShareEmail": "لديك حساب بالفعل؟ اختر «مشاركة بريدي الإلكتروني» لتصل إلى حسابك ودوراتك.",
-  "errAppleFailed": "تعذّر تسجيل الدخول عبر Apple. جرّب مرة أخرى."
+  "errAppleFailed": "تعذّر تسجيل الدخول عبر Apple. جرّب مرة أخرى.",
+  "videoWatched": "شاهدت {percent}%",
+  "@videoWatched": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -4,6 +4,8 @@
 // The CTA is driven by AccessState, so the button a user sees is the one the server would
 // honour. A vet looking at a `general` course is told the tier is for non-vets rather than
 // being offered a purchase that would be refused.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +15,7 @@ import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/store/store_rules.dart';
+import '../../../core/design/whole_image.dart';
 import '../../../core/theme/tokens.dart';
 import '../../auth/domain/session.dart';
 import '../../learning/application/learning_providers.dart';
@@ -82,19 +85,30 @@ class _Content extends ConsumerWidget {
     );
     final duration = durationLabel(course.displayMinutes, l);
 
+    // Covers are drawn at 16:9 with the title in the artwork, so the space is cut to that
+    // shape and starts below the clock. Held to less than half of a tablet or a phone on
+    // its side, where WholeImage fills what is left at the edges.
+    final screen = MediaQuery.sizeOf(context);
+    final cover = math.min(screen.width * 9 / 16, screen.height * 0.45);
+
     return CustomScrollView(
       slivers: [
         SliverAppBar(
           pinned: true,
-          expandedHeight: 220,
+          expandedHeight: cover,
+          leading: Navigator.canPop(context) ? const _BackOverPicture() : null,
           flexibleSpace: FlexibleSpaceBar(
-            background: DecoratedBox(
-              decoration: BoxDecoration(gradient: BrandGradients.thumbFor(course.id)),
-              child: course.image == null || course.image!.isEmpty
-                  ? null
-                  : Image.network(course.image!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink()),
+            background: SafeArea(
+              bottom: false,
+              left: false,
+              right: false,
+              child: DecoratedBox(
+                decoration:
+                    BoxDecoration(gradient: BrandGradients.thumbFor(course.id)),
+                child: course.image == null || course.image!.isEmpty
+                    ? null
+                    : WholeImage(course.image!),
+              ),
             ),
           ),
         ),
@@ -200,6 +214,23 @@ class _Content extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// The back arrow on a disc of its own, since it now sits on the artwork.
+class _BackOverPicture extends StatelessWidget {
+  const _BackOverPicture();
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: IconButton.filled(
+          style: IconButton.styleFrom(
+              backgroundColor: BrandColors.ink.withValues(alpha: 0.6),
+              foregroundColor: Colors.white),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const BackButtonIcon(),
+          onPressed: () => Navigator.maybePop(context),
+        ),
+      );
 }
 
 /// The single call to action, chosen by what the server would allow.

@@ -634,5 +634,6 @@
   "howProtectionBodyPhoneOptional": "Videos are protected, and your name and email are watermarked into them. A screen recording comes out black, and recording attempts are logged.",
   "authContinueWithApple": "Continue with Apple",
   "authAppleShareEmail": "Already have an account? Choose Share My Email to reach it and your courses.",
-  "errAppleFailed": "Apple sign-in did not work. Try again."
+  "errAppleFailed": "Apple sign-in did not work. Try again.",
+  "videoWatched": "{percent}% watched"
 }

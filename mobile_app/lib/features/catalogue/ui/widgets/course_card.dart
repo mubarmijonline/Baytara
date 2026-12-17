@@ -7,11 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/access/access.dart';
 import '../../../../core/i18n/app_localizations.dart';
+import '../../../../core/design/whole_image.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../auth/domain/session.dart';
 import '../../../payments/data/purchase_availability.dart';
 import '../../data/catalogue_dto.dart';
 import 'access_badge.dart';
+import 'video_progress_bar.dart';
 
 /// "1h 20m" style, from a minute count. Returns null for 0, which means "length unknown"
 /// rather than "zero minutes" -- a course with nothing attached measures 0.
@@ -243,7 +245,7 @@ class CourseGridCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AspectRatio(
-              aspectRatio: 16 / 10,
+              aspectRatio: 16 / 9,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -327,7 +329,16 @@ class VideoCard extends ConsumerWidget {
               width: 132,
               child: AspectRatio(
                 aspectRatio: 16 / 9,
-                child: _Thumb(image: video.poster, seed: video.id, compact: true),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _Thumb(image: video.poster, seed: video.id, compact: true),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: VideoProgressBar(videoId: video.id),
+                    ),
+                  ],
+                ),
               ),
             ),
             Expanded(
@@ -388,11 +399,8 @@ class _Thumb extends StatelessWidget {
         ),
       );
     }
-    return Image.network(
-      image!,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => DecoratedBox(decoration: BoxDecoration(gradient: gradient)),
-    );
+    return WholeImage(image!,
+        onError: (_) => DecoratedBox(decoration: BoxDecoration(gradient: gradient)));
   }
 }
 

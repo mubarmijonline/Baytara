@@ -54,6 +54,31 @@ function StoreBadge({ href, icon, small, big, soon }) {
   );
 }
 
+/** A phone drawn in CSS around a screenshot: metal frame, side buttons, Dynamic Island,
+ *  status bar in the colour of the app's own header, and a little glass reflection. */
+function Phone({ className, src, bar, lazy = false }) {
+  return (
+    <div className={`app-phone ${className}`}>
+      <span className="app-phone-key app-phone-key-power" />
+      <span className="app-phone-key app-phone-key-vol-up" />
+      <span className="app-phone-key app-phone-key-vol-down" />
+      <div className="app-phone-screen">
+        <div className="app-phone-status" style={{ background: bar }}>
+          <span className="app-phone-time">9:41</span>
+          <span className="app-phone-island" />
+          <span className="app-phone-icons">
+            <svg viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
+            <svg viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0L8 11.5Zm-4.2-4.3L2.2 5.6a8.2 8.2 0 0 1 11.6 0l-1.6 1.6a5.9 5.9 0 0 0-8.4 0ZM.6 4 -1 2.4a12.7 12.7 0 0 1 18 0L15.4 4A10.4 10.4 0 0 0 .6 4Z" /></svg>
+            <span className="app-phone-battery"><span /></span>
+          </span>
+        </div>
+        <img src={src} alt="" loading={lazy ? 'lazy' : 'eager'} />
+        <span className="app-phone-home" />
+      </div>
+    </div>
+  );
+}
+
 export default function AppDownload() {
   const { t } = useI18n();
   const [params] = useSearchParams();
@@ -104,12 +129,9 @@ export default function AppDownload() {
           </div>
 
           <div className="app-hero-phones" aria-hidden="true">
-            <div className="app-phone app-phone-back">
-              <img src="/brand/app/courses.webp" alt="" loading="lazy" />
-            </div>
-            <div className="app-phone app-phone-front">
-              <img src="/brand/app/home.webp" alt="" />
-            </div>
+            <Phone className="app-phone-back" src="/brand/app/courses.webp" bar="#141e42" lazy />
+            <Phone className="app-phone-front" src="/brand/app/home.webp"
+              bar="linear-gradient(90deg,#1e2f6d,#263b88 50%,#2e449a)" />
           </div>
         </section>
       </Container>

@@ -263,6 +263,8 @@ void main() {
   _testOnIos('home has no price, offer or subscription copy', (tester) async {
     await tester.pumpWidget(_app(const HomeScreen()));
     await tester.pumpAndSettle();
+    // The cards ask for the progress bars once they are on screen, one request later.
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('دورة اشتريتها'), findsOneWidget);
     expect(find.text('فيديو اشتريته'), findsWidgets);
     expect(find.text('ابدأ رحلة تعلّمك اليوم'), findsOneWidget);
