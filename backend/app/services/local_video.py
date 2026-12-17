@@ -106,7 +106,9 @@ def package(source_path, target_dir):
             str(out_dir / "index.m3u8"),
         ]
         bandwidth = int(v_rate.rstrip("k")) * 1000 + int(a_rate.rstrip("k")) * 1000
-        master_lines.append(f"#EXT-X-STREAM-INF:BANDWIDTH={bandwidth},RESOLUTION=x{height}")
+        # No RESOLUTION: it is optional, the width depends on the source, and Apple's player
+        # refuses the whole playlist over a malformed one (see api/v1/local_hls.py).
+        master_lines.append(f"#EXT-X-STREAM-INF:BANDWIDTH={bandwidth}")
         master_lines.append(f"{name}/index.m3u8")
 
     subprocess.run(cmd, check=True, capture_output=True, timeout=60 * 60)
