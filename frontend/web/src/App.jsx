@@ -23,6 +23,7 @@ import Blog from './pages/Blog.jsx';
 import BlogPost from './pages/BlogPost.jsx';
 import Content from './pages/Content.jsx';
 import Contact from './pages/Contact.jsx';
+import AppDownload from './pages/AppDownload.jsx';
 import Privacy from './pages/Privacy.jsx';
 import Refund from './pages/Refund.jsx';
 import Terms from './pages/Terms.jsx';
@@ -74,6 +75,7 @@ export default function App() {
         <Route path="/blog/:slug" element={<BlogPost />} />
         <Route path="/content" element={<Content />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/app" element={<AppDownload />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/refund" element={<Refund />} />
         {/* Both required by Kashier's merchant review, which looks for them in the footer. */}

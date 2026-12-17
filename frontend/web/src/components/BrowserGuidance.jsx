@@ -59,7 +59,7 @@ export default function BrowserGuidance({ caps, mode }) {
         <p style={{ margin: '0 0 18px', fontWeight: 700, lineHeight: 1.8 }}>{openHint(caps, t)}</p>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
           <CopyLink t={t} />
-          <Link to="/contact" style={{ background: '#c9a227', color: '#1a1a1a', padding: '9px 16px', borderRadius: 9, fontWeight: 800, textDecoration: 'none' }}>{t('common.getApp')}</Link>
+          <Link to="/app" style={{ background: '#c9a227', color: '#1a1a1a', padding: '9px 16px', borderRadius: 9, fontWeight: 800, textDecoration: 'none' }}>{t('common.getApp')}</Link>
         </div>
       </div>
     </div>
