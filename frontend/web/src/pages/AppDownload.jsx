@@ -62,21 +62,30 @@ function Phone({ className, src, bar, lazy = false }) {
       <span className="app-phone-key app-phone-key-power" />
       <span className="app-phone-key app-phone-key-vol-up" />
       <span className="app-phone-key app-phone-key-vol-down" />
-      <div className="app-phone-screen">
-        <div className="app-phone-status" style={{ background: bar }}>
+      {/* The header colour is the screen's own background, so the sub-pixel gap between the
+          status bar and the screenshot of a tilted phone shows that colour, not a black seam. */}
+      <div className="app-phone-screen" style={{ background: bar }}>
+        <div className="app-phone-status">
           <span className="app-phone-time">9:41</span>
           <span className="app-phone-island" />
+          {/* iOS status icons: signal bars, the Wi-Fi fan, and the battery. */}
           <span className="app-phone-icons">
-            <svg viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
-            {/* Wi-Fi: three arcs and a dot, all inside the box (the first draft's outer arc
-                ran past the top edge and was cut). */}
-            <svg viewBox="0 0 24 18" className="app-phone-wifi" aria-hidden="true">
-              <path d="M2.5 6.6a14 14 0 0 1 19 0" />
-              <path d="M6 10.1a9 9 0 0 1 12 0" />
-              <path d="M9.5 13.6a4 4 0 0 1 5 0" />
-              <circle cx="12" cy="16.2" r="1.5" />
+            <svg viewBox="0 0 18 12" className="app-phone-signal" aria-hidden="true">
+              <rect x="0" y="7.4" width="3.2" height="4.6" rx="1" />
+              <rect x="4.9" y="5.2" width="3.2" height="6.8" rx="1" />
+              <rect x="9.8" y="2.8" width="3.2" height="9.2" rx="1" />
+              <rect x="14.7" y="0" width="3.2" height="12" rx="1" />
             </svg>
-            <span className="app-phone-battery"><span /></span>
+            <svg viewBox="0 0 17 12" className="app-phone-wifi" aria-hidden="true">
+              <path d="M8.5 12 5.9 9.4a3.7 3.7 0 0 1 5.2 0L8.5 12Z" />
+              <path d="M3.9 7.4a6.5 6.5 0 0 1 9.2 0l-1.3 1.3a4.7 4.7 0 0 0-6.6 0L3.9 7.4Z" />
+              <path d="M1.4 4.9a10 10 0 0 1 14.2 0l-1.3 1.3a8.2 8.2 0 0 0-11.6 0L1.4 4.9Z" />
+            </svg>
+            <svg viewBox="0 0 27 12.5" className="app-phone-batt" aria-hidden="true">
+              <rect x=".6" y=".6" width="23" height="11.3" rx="3.4" fill="none" stroke="currentColor" strokeOpacity=".4" strokeWidth="1.1" />
+              <rect x="2.4" y="2.4" width="17.6" height="7.7" rx="1.9" />
+              <path d="M25.2 4.2v4.1a2.2 2.2 0 0 0 0-4.1Z" fillOpacity=".45" />
+            </svg>
           </span>
         </div>
         <img src={src} alt="" loading={lazy ? 'lazy' : 'eager'} />

@@ -1043,27 +1043,18 @@ a.app-badge:focus-visible { outline: 3px solid #E9BE43; outline-offset: 3px; }
   --w: 236px;
   position: absolute; bottom: -46px; width: var(--w); aspect-ratio: 9 / 19.3;
   font-size: calc(var(--w) / 21);
-  border-radius: calc(var(--w) * 0.19); padding: calc(var(--w) * 0.035);
-  /* Brushed metal rim around a black bezel. */
-  background:
-    linear-gradient(145deg, #5b6170 0%, #23262d 22%, #15171b 50%, #2b2f37 78%, #6a7080 100%);
+  border-radius: calc(var(--w) * 0.19); padding: calc(var(--w) * 0.03);
+  /* Black glass bezel inside one titanium band, as on an iPhone 15 Pro. */
+  background: #050507;
   box-shadow:
-    inset 0 0 0 1px rgba(255,255,255,.28),
-    inset 0 0 0 calc(var(--w) * 0.012) #0a0b0e,
-    0 2px 0 rgba(255,255,255,.08),
+    0 0 0 calc(var(--w) * 0.011) #3d424c,
+    0 0 0 calc(var(--w) * 0.016) #1a1c21,
     0 40px 70px rgba(5, 10, 35, .55),
     0 12px 24px rgba(5, 10, 35, .35);
 }
 .app-phone-screen {
-  position: relative; width: 100%; height: 100%; overflow: hidden; background: #000; isolation: isolate;
+  position: relative; width: 100%; height: 100%; overflow: hidden; background-color: #000; isolation: isolate;
   border-radius: calc(var(--w) * 0.155); display: flex; flex-direction: column;
-  box-shadow: 0 0 0 calc(var(--w) * 0.008) #000;
-}
-/* A black ring over the screen edge. A rotated, rounded, clipped box lets a hairline of the
-   white screenshot show between screen and bezel; this covers it. */
-.app-phone-screen::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; z-index: 3;
-  box-shadow: inset 0 0 0 2px #000;
 }
 /* Three columns like a real iPhone: the time centred in the left ear, the island in the
    middle, the icons centred in the right ear, so nothing can run into the island. */
@@ -1073,25 +1064,20 @@ a.app-badge:focus-visible { outline: 3px solid #E9BE43; outline-offset: 3px; }
   color: #fff; direction: ltr;
 }
 .app-phone-status > .app-phone-time, .app-phone-status > .app-phone-icons { justify-self: center; }
-.app-phone-time { font-weight: 700; font-size: 1.05em; letter-spacing: .02em; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.app-phone-time {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 600; font-size: 1.16em; letter-spacing: -.01em; line-height: 1;
+}
 .app-phone-island {
   width: 100%; height: 1.75em; border-radius: 1em; background: #000;
   box-shadow: inset .5em 0 .4em -0.2em rgba(60,70,110,.35);
 }
-.app-phone-icons { display: flex; align-items: center; gap: .28em; }
-.app-phone-icons svg { height: .78em; width: auto; fill: #fff; overflow: visible; }
-.app-phone-icons .app-phone-wifi { height: .82em; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; }
-.app-phone-icons .app-phone-wifi circle { fill: #fff; stroke: none; }
-.app-phone-battery {
-  position: relative; width: 1.6em; height: .8em; border: 1px solid rgba(255,255,255,.75);
-  border-radius: .28em; padding: 1px; box-sizing: border-box;
-}
-.app-phone-battery::after {
-  content: ''; position: absolute; right: -.22em; top: 50%; transform: translateY(-50%);
-  width: .12em; height: .35em; border-radius: 0 .1em .1em 0; background: rgba(255,255,255,.75);
-}
-.app-phone-battery span { display: block; width: 78%; height: 100%; background: #fff; border-radius: .14em; }
-.app-phone img { width: 100%; flex: 1; min-height: 0; object-fit: cover; object-position: top; display: block; }
+.app-phone-icons { display: flex; align-items: center; gap: .3em; color: #fff; }
+.app-phone-icons svg { display: block; fill: currentColor; }
+.app-phone-signal { height: .8em; width: 1.2em; }
+.app-phone-wifi { height: .8em; width: 1.13em; }
+.app-phone-batt { height: .84em; width: 1.82em; }
+.app-phone img { width: 100%; flex: 1; min-height: 0; object-fit: cover; object-position: top; display: block; margin-top: -1px; }
 .app-phone-home {
   position: absolute; bottom: .55em; left: 50%; transform: translateX(-50%);
   width: 36%; height: .3em; border-radius: 1em; background: rgba(20,20,30,.55);
