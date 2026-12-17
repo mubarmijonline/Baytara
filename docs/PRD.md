@@ -387,7 +387,9 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
 
 ## 5. Out of scope, or not built yet
 
-- **Password reset:** none. A user who forgets their password must contact support.
+- **Password reset by email:** none. A signed-in user sets a new password from the website profile,
+  proving it is them with the current one or with their linked Google account. Someone who forgot it
+  and has no linked Google must contact support.
 - **Push notifications:** none; notifications appear only while the site or app is open.
 - **Apple in-app purchase:** not built; iOS uses the reader model.
 - **Student assessment (تقويم الطالب):** not started; scope not agreed with the client.
