@@ -198,6 +198,7 @@ def _user_json(user: User):
             "avatar_url": user.avatar_url, "cover_url": user.cover_url,
             # Whether a password must be re-entered to close the account.
             "has_password": bool(user.password_hash),
+            "has_google": bool(user.google_sub),
             "created_at": user.created_at.isoformat() if user.created_at else None}
 
 
@@ -453,6 +454,53 @@ def logout():
         UserDevice.query.filter_by(user_id=int(get_jwt_identity()), device_id=device_id).delete()
         db.session.commit()
     return jsonify(status="logged_out")
+
+
+# How long after Google vouched for someone the answer still counts as "they are here now".
+# The token itself lives an hour, which is long enough to be picked up by somebody else.
+GOOGLE_CONFIRMATION_SECONDS = 600
+
+
+@bp.post("/password")
+@jwt_required()
+def set_password():
+    """Set the caller's password, knowing the old one or not.
+
+    There is no email to send a reset link from, so an account that has forgotten its
+    password, or joined with Google and never had one, proves itself by confirming with the
+    Google account linked to it. A signed-in session alone is not enough: that would let
+    anyone at an unlocked browser take the account.
+
+    Refusals are 403, never 401: every client reads a 401 as "signed out".
+    """
+    user = db.session.get(User, int(get_jwt_identity()))
+    if not user or not user.is_active:
+        return jsonify(error="invalid_user"), 401
+    body = request.get_json(silent=True) or {}
+    new, current, credential = (v if isinstance(v := body.get(k), str) else ""
+                                for k in ("new_password", "current_password", "credential"))
+    if not 8 <= len(new) <= 128:
+        return jsonify(error="validation", messages={"new_password": ["length"]}), 422
+
+    if credential:
+        try:
+            claims = verify_id_token(
+                credential, current_app.config.get("GOOGLE_OAUTH_CLIENT_IDS") or [])
+        except GoogleAuthError as exc:
+            return jsonify(error="invalid_google_token", reason=str(exc)), 403
+        if not user.google_sub or claims["sub"] != user.google_sub:
+            return jsonify(error="google_account_mismatch"), 403
+        age = datetime.now(timezone.utc).timestamp() - int(claims.get("iat") or 0)
+        if age > GOOGLE_CONFIRMATION_SECONDS:
+            return jsonify(error="invalid_google_token", reason="stale"), 403
+    elif not verify_password(user.password_hash, current):
+        return jsonify(error="wrong_password"), 403
+
+    user.password_hash = hash_password(new)
+    push_notification(user.id, "security", "تم تغيير كلمة المرور",
+                      "لو مش إنت اللي غيّرتها، تواصل معانا فوراً.")
+    db.session.commit()
+    return jsonify(user=_user_json(user))
 
 
 @bp.delete("/account")
