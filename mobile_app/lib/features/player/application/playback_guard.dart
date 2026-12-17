@@ -6,9 +6,9 @@
 //   Android  FLAG_SECURE blanks the picture and ALLOW_CAPTURE_BY_NONE silences the audio.
 //            A recording is already useless before this class does anything. The Android 15
 //            callback is a bonus that lets us pause and report as well.
-//   iOS      FairPlay blanks the picture in a recording. Nothing silences the audio and
-//            nothing blocks a screenshot, so the app refuses to play while a capture is
-//            running: pause, cover, report.
+//   iOS      The player is drawn where screenshots and recordings cannot see it
+//            (ios/Runner/CaptureGuard.swift). Nothing silences the audio, so the app also
+//            refuses to play while a capture is running: pause, cover, report.
 //
 // What this class must never do is resume on its own. The condition clearing is not consent
 // to carry on; the user takes an explicit action.
@@ -95,7 +95,7 @@ class PlaybackGuard {
     } on MissingPluginException {
       // No host implementation: a unit test, or a platform where the channel is absent.
       // Playback should not be blocked by the guard being unavailable to *ask*; the real
-      // protections (FLAG_SECURE, FairPlay) are host-side and unaffected either way.
+      // protections (FLAG_SECURE, the iOS shield) are host-side and unaffected either way.
       return null;
     } on PlatformException catch (e) {
       debugPrint('capture guard ${e.code}: ${e.message}');

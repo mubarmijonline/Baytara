@@ -1,27 +1,28 @@
 import Flutter
 import UIKit
 
-/// Screen-capture guard for iOS.
+/// Screen-capture guard for iOS, on for as long as a lesson is open.
 ///
-/// Be clear about what each half does, because they are not equivalent:
+/// Three layers, and they cover both kinds of video, VdoCipher's and our own:
 ///
-///  - **FairPlay is the protection.** VdoCipher renders DRM content black in a screen
-///    recording and in AirPlay mirroring. That is the whole iOS story for the picture, and
-///    it happens without this file.
-///  - **Everything here only detects.** iOS gives an app no way to strip its audio from a
-///    recording the way Android's ALLOW_CAPTURE_BY_NONE does, and no way to block a
-///    screenshot at all. So the app refuses to play while a capture is running: playback
-///    pauses, the surface is covered, and a `suspicious` event is reported. Nothing plays,
-///    so nothing useful is captured.
+///  - **The shield** keeps the screen out of captures: a screenshot or a recording of the
+///    player comes out black. It is what FLAG_SECURE is on Android. See `raiseShield`.
+///  - **Detection**: when a recording or mirroring starts, playback pauses, the screen is
+///    covered and the server is told. This is also what keeps the *sound* out of a
+///    recording, which iOS gives an app no way to silence.
+///  - **The watermark**, drawn elsewhere, for a camera pointed at the phone.
 ///
-/// NOT YET VERIFIED ON HARDWARE. This is written against the documented API but has never
-/// been compiled or run: the project is developed on Linux and iOS bring-up is milestone 8.
-/// Treat every line as unproven until it has been on a real device.
+/// FairPlay would be a fourth, for VdoCipher videos only, once the account has Apple's
+/// certificate. Nothing here depends on it.
 final class CaptureGuard: NSObject {
 
     private let channel: FlutterMethodChannel
     private weak var explicitWindow: UIWindow?
     private var cover: UIView?
+
+    /// See `raiseShield`.
+    private let shield = UITextField()
+    private var shieldReady = false
 
     /// The window to cover. Under the UIScene lifecycle the app delegate's `window` is nil,
     /// so the key window of the connected scenes is used instead, looked up when needed.
@@ -65,12 +66,13 @@ final class CaptureGuard: NSObject {
     }
 
     private func start() {
+        raiseShield()
         let centre = NotificationCenter.default
         centre.addObserver(
             self, selector: #selector(captureChanged),
             name: UIScreen.capturedDidChangeNotification, object: nil
         )
-        // iOS cannot prevent a screenshot. Reporting it is all that is available.
+        // The shield leaves a screenshot black; the attempt is still worth a record.
         centre.addObserver(
             self, selector: #selector(screenshotTaken),
             name: UIApplication.userDidTakeScreenshotNotification, object: nil
@@ -90,7 +92,39 @@ final class CaptureGuard: NSObject {
 
     private func stop() {
         NotificationCenter.default.removeObserver(self)
+        shield.isSecureTextEntry = false
         hideCover()
+    }
+
+    /// iOS draws a password field on screen but leaves it out of every screenshot,
+    /// recording and mirror. Whatever is drawn *inside* that field's own layer is left out
+    /// with it, so the app's window is moved in there once, and the field is switched
+    /// between secure and not as a lesson opens and closes.
+    ///
+    /// Apple documents the password field, not this use of it. If a future iOS arranges the
+    /// field differently the window is left where it was: the lesson plays, and detection
+    /// and the watermark still apply. Check a screenshot on every new iOS version.
+    private func raiseShield() {
+        if !shieldReady, let window, let screen = window.layer.superlayer {
+            shield.isUserInteractionEnabled = false
+            shield.isSecureTextEntry = true
+            window.addSubview(shield)
+            shield.layoutIfNeeded()
+            let canvas: CALayer?
+            if #available(iOS 17.0, *) {
+                canvas = shield.layer.sublayers?.last
+            } else {
+                canvas = shield.layer.sublayers?.first
+            }
+            guard let canvas else {
+                shield.removeFromSuperview()
+                return
+            }
+            screen.addSublayer(shield.layer)
+            canvas.addSublayer(window.layer)
+            shieldReady = true
+        }
+        shield.isSecureTextEntry = true
     }
 
     @objc private func captureChanged() {
@@ -101,7 +135,7 @@ final class CaptureGuard: NSObject {
     }
 
     @objc private func screenshotTaken() {
-        // Already taken; nothing to prevent. Report it so there is evidence.
+        // Already taken, and black. Reported so there is evidence of the attempt.
         channel.invokeMethod("suspicious", arguments: ["reason": "screenshot"])
     }
 

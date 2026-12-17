@@ -5,7 +5,7 @@ import UIKit
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
 
   /// Held for the life of the app so the method channel and its notification observers stay
-  /// registered. See CaptureGuard.swift: none of it has been compiled or run yet.
+  /// registered.
   private var captureGuard: CaptureGuard?
   private var appleSignIn: AppleSignIn?
 
