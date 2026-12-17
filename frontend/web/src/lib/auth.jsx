@@ -45,6 +45,10 @@ export function AuthProvider({ children }) {
     setUser(res.user);
     return res.user;
   }
+  async function setPassword(password, proof) {
+    const res = await auth.setPassword(password, proof);
+    setUser(res.user);
+  }
   async function uploadProfileImage(kind, file) {
     const res = await auth.profileImage(kind, file);
     setUser(res.user);
@@ -72,7 +76,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthCtx.Provider value={{ user, loading, login, register, loginWithGoogle, updateProfile, uploadProfileImage, refresh, logout, closeAccount }}>
+    <AuthCtx.Provider value={{ user, loading, login, register, loginWithGoogle, updateProfile, setPassword, uploadProfileImage, refresh, logout, closeAccount }}>
       {children}
     </AuthCtx.Provider>
   );

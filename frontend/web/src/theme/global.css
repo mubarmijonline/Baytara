@@ -990,3 +990,73 @@ select:focus { outline: none; border-color: #3048A0; box-shadow: 0 0 0 3px #eef2
   .sonar-banner h2 { font-size: 23px; }
 }
 @media (max-width: 480px) { .sonar-banner-species { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .sonar-banner-species div { padding: 10px 6px; } }
+
+/* ---- /app: download the app (client, 2026-12-17) ---- */
+.app-page { padding: 40px 0 72px; background: #f7f7fb; }
+.app-hero {
+  position: relative; overflow: hidden; border-radius: 28px; color: #fff;
+  background: radial-gradient(circle at 85% 20%, rgba(233,190,67,.16), transparent 45%),
+              linear-gradient(120deg, #1B2A66 0%, #3048A0 60%, #16255C 100%);
+  display: grid; grid-template-columns: 1.1fr .9fr; gap: 24px; align-items: center;
+  padding: 56px 56px 0; min-height: 520px;
+}
+.app-hero-copy { padding-bottom: 56px; position: relative; z-index: 1; }
+.app-hero-icon { border-radius: 16px; box-shadow: 0 10px 24px rgba(0,0,0,.25); margin-bottom: 18px; }
+.app-hero h1 { font-size: clamp(32px, 4.4vw, 54px); font-weight: 900; line-height: 1.15; margin: 0 0 14px; }
+.app-hero-lead { font-size: 18px; line-height: 1.8; color: #d6dcf2; margin: 0 0 28px; max-width: 460px; }
+.app-badges { display: flex; flex-wrap: wrap; gap: 14px; }
+.app-badge {
+  position: relative; display: inline-flex; align-items: center; gap: 12px; direction: ltr;
+  background: #000; color: #fff; text-decoration: none; border-radius: 14px; min-height: 64px;
+  padding: 10px 22px 10px 18px; border: 1px solid rgba(255,255,255,.35);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+a.app-badge:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0,0,0,.3); }
+a.app-badge:focus-visible { outline: 3px solid #E9BE43; outline-offset: 3px; }
+.app-badge-text { display: flex; flex-direction: column; line-height: 1.1; text-align: start; }
+.app-badge-text small { font-size: 11.5px; font-weight: 600; letter-spacing: .2px; }
+.app-badge-text b { font-size: 24px; font-weight: 700; }
+.app-badge-disabled { opacity: .82; cursor: default; }
+.app-badge-soon {
+  position: absolute; top: -11px; inset-inline-end: -8px; background: #E9BE43; color: #1E2A5E;
+  font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+}
+.app-note {
+  margin-top: 22px; max-width: 440px; padding: 16px 18px; border-radius: 16px;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
+}
+.app-note p { margin: 0 0 12px; line-height: 1.8; color: #e3e7f7; }
+.app-note-cta {
+  display: inline-block; background: #E9BE43; color: #1E2A5E; font-weight: 800; text-decoration: none;
+  padding: 11px 20px; border-radius: 11px; min-height: 44px; box-sizing: border-box;
+}
+.app-qr {
+  margin-top: 28px; display: flex; align-items: center; gap: 18px; max-width: 460px;
+  padding: 14px; border-radius: 18px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
+}
+.app-qr img { width: 120px; height: 120px; border-radius: 12px; background: #fff; padding: 8px; flex: none; }
+.app-qr div { display: flex; flex-direction: column; gap: 6px; }
+.app-qr b { font-size: 18px; }
+.app-qr span { color: #d6dcf2; line-height: 1.7; font-size: 14.5px; }
+.app-hero-phones { position: relative; height: 100%; min-height: 470px; align-self: end; }
+.app-phone {
+  position: absolute; bottom: -40px; width: 230px; aspect-ratio: 9 / 18.5; border-radius: 34px;
+  background: #0b1230; padding: 9px; box-shadow: 0 30px 60px rgba(0,0,0,.35);
+}
+.app-phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 26px; display: block; }
+.app-phone-front { inset-inline-start: 18%; transform: rotate(-6deg); z-index: 2; }
+.app-phone-back { inset-inline-start: 46%; bottom: -10px; transform: rotate(7deg); opacity: .92; }
+[dir="rtl"] .app-phone-front { transform: rotate(6deg); }
+[dir="rtl"] .app-phone-back { transform: rotate(-7deg); }
+@media (max-width: 900px) {
+  .app-hero { grid-template-columns: 1fr; padding: 36px 24px 0; text-align: center; min-height: 0; }
+  .app-hero-copy { padding-bottom: 8px; }
+  .app-hero-lead, .app-note, .app-qr { margin-inline: auto; }
+  .app-badges { justify-content: center; }
+  .app-hero-phones { min-height: 330px; }
+  .app-phone { width: 165px; border-radius: 26px; padding: 7px; }
+  .app-phone img { border-radius: 20px; }
+  .app-phone-front { inset-inline-start: calc(50% - 150px); }
+  .app-phone-back { inset-inline-start: calc(50% - 10px); }
+}
+@media (prefers-reduced-motion: reduce) { a.app-badge { transition: none; } }

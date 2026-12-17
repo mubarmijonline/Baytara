@@ -241,6 +241,8 @@ export const auth = {
   sonarHistory: (before) => authFetch('/tools/sonar' + (before ? `?before=${before}` : '')),
   sonarDelete: (id) => authFetch(`/tools/sonar/${id}`, { method: 'DELETE' }),
   sonarClear: () => authFetch('/tools/sonar', { method: 'DELETE' }),
+  // `proof` is { current_password } or { credential } from Google.
+  setPassword: (new_password, proof) => authFetch('/auth/password', { method: 'POST', body: JSON.stringify({ new_password, ...proof }) }),
   deleteAccount: (password) => authFetch('/auth/account', { method: 'DELETE', body: JSON.stringify({ confirm: true, password }) }),
   devices: () => authFetch('/auth/devices'),
   removeDevice: (id) => authFetch(`/auth/devices/${id}`, { method: 'DELETE' }),

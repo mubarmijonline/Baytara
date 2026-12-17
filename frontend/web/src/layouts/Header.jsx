@@ -1,5 +1,5 @@
 import { useCallback, useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Activity, Bell, LayoutDashboard, LogOut, Menu, Search, User, UserCog, X } from 'lucide-react';
 import { colors, gradients, layout } from '../theme/tokens.js';
 import { auth } from '../lib/api.js';
@@ -214,7 +214,7 @@ export default function Header() {
         >
           <span className="hide-sm">{header.welcome}</span>
           <div className="hide-sm" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            <span style={{ cursor: 'pointer' }}>{header.app_label}</span>
+            <Link to="/app" style={{ color: 'inherit', textDecoration: 'none' }}>{header.app_label}</Link>
             <span style={{ opacity: 0.4 }}>|</span>
             <span style={{ cursor: 'pointer' }} onClick={() => navigate('/contact')}>
               {header.help_label}

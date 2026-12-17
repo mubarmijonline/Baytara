@@ -10,6 +10,10 @@ This file holds the plan for the work currently in flight.
 
 See `docs/milestones/39-ios-apple-and-google-sign-in.md`. Both buttons are built and stay
 hidden until the Apple and Google consoles are set up.
+## In flight, milestone 40: set a new password from the website profile
+
+See `docs/milestones/40-set-password.md`. Proof is the old password or the linked Google
+account, since there is no email to send a reset link from.
 
 ## In flight, milestone 38: iOS as a reader app
 

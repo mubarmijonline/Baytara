@@ -427,7 +427,7 @@ function FinalCta() {
           </button>
           <button
             type="button"
-            onClick={() => navigate('/contact')}
+            onClick={() => navigate('/app')}
             style={{ border: `1.5px solid #d6d9e4`, background: 'transparent', color: colors.ink, fontSize: 15.5, fontWeight: 600, padding: '14px 24px', borderRadius: 11, cursor: 'pointer' }}
           >
             {t('common.getApp')}
