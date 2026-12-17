@@ -9,6 +9,7 @@ disk points at a usable URL.
 """
 import hashlib
 import hmac
+import re
 import time
 from pathlib import Path
 
@@ -17,6 +18,11 @@ from flask import Blueprint, Response, current_app, jsonify, request, send_file
 from ...services import local_video
 
 bp = Blueprint("local_hls", __name__)
+
+# Videos packaged before 2026-12-17 carry `RESOLUTION=x480`, with no width. Android and the
+# browsers' player ignore it; on an iPhone AVPlayer then never asks for the video at all.
+# Dropped on the way out, so nothing already uploaded has to be packaged again.
+_BROKEN_RESOLUTION = re.compile(r",RESOLUTION=x\d+")
 
 TOKEN_TTL_SECONDS = 4 * 60 * 60  # a long lesson must not expire mid-watch
 
@@ -70,6 +76,7 @@ def master(lesson_id):
         return jsonify(error="not_found"), 404
     lines = []
     for line in path.read_text().splitlines():
+        line = _BROKEN_RESOLUTION.sub("", line)
         if line and not line.startswith("#"):
             line = f"/api/v1/video/hls/{lesson_id}/{line}?t={token}"
         lines.append(line)
