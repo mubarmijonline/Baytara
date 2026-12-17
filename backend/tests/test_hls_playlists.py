@@ -54,6 +54,19 @@ def test_a_video_packaged_before_the_fix_is_served_well_formed(app):
         "/api/v1/video/hls/7/480p/index.m3u8", "/api/v1/video/hls/7/720p/index.m3u8"]
 
 
+@pytest.mark.parametrize("minutes,hours", [(5, 1), (55, 5.5), (120, 12), (None, 12)])
+def test_a_long_lecture_is_given_the_time_it_needs(monkeypatch, tmp_path, minutes, hours):
+    monkeypatch.setattr(local_video, "probe_duration_minutes", lambda path: minutes)
+    given = {}
+
+    def run(cmd, **kwargs):
+        given.update(kwargs)
+
+    monkeypatch.setattr(local_video.subprocess, "run", run)
+    local_video.package(tmp_path / "lecture.mp4", tmp_path / "out")
+    assert given["timeout"] == hours * 3600
+
+
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="needs ffmpeg")
 def test_a_newly_packaged_video_is_well_formed_on_disk(app, tmp_path):
     clip = tmp_path / "clip.mp4"
