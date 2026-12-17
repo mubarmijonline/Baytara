@@ -1065,22 +1065,25 @@ a.app-badge:focus-visible { outline: 3px solid #E9BE43; outline-offset: 3px; }
   content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; z-index: 3;
   box-shadow: inset 0 0 0 2px #000;
 }
+/* Three columns like a real iPhone: the time centred in the left ear, the island in the
+   middle, the icons centred in the right ear, so nothing can run into the island. */
 .app-phone-status {
-  position: relative; flex: none; height: 3.1em; display: flex; align-items: center;
-  justify-content: space-between; padding: 0 1.55em; color: #fff; direction: ltr;
+  position: relative; flex: none; height: 3.1em; display: grid;
+  grid-template-columns: 1fr 32% 1fr; align-items: center; padding: 0 .5em;
+  color: #fff; direction: ltr;
 }
+.app-phone-status > .app-phone-time, .app-phone-status > .app-phone-icons { justify-self: center; }
 .app-phone-time { font-weight: 700; font-size: 1.05em; letter-spacing: .02em; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; }
 .app-phone-island {
-  position: absolute; left: 50%; top: .55em; transform: translateX(-50%);
-  width: 34%; height: 1.75em; border-radius: 1em; background: #000;
+  width: 100%; height: 1.75em; border-radius: 1em; background: #000;
   box-shadow: inset .5em 0 .4em -0.2em rgba(60,70,110,.35);
 }
-.app-phone-icons { display: flex; align-items: center; gap: .35em; }
-.app-phone-icons svg { height: .85em; width: auto; fill: #fff; overflow: visible; }
-.app-phone-icons .app-phone-wifi { height: .9em; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; }
+.app-phone-icons { display: flex; align-items: center; gap: .28em; }
+.app-phone-icons svg { height: .78em; width: auto; fill: #fff; overflow: visible; }
+.app-phone-icons .app-phone-wifi { height: .82em; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; }
 .app-phone-icons .app-phone-wifi circle { fill: #fff; stroke: none; }
 .app-phone-battery {
-  position: relative; width: 1.75em; height: .85em; border: 1px solid rgba(255,255,255,.75);
+  position: relative; width: 1.6em; height: .8em; border: 1px solid rgba(255,255,255,.75);
   border-radius: .28em; padding: 1px; box-sizing: border-box;
 }
 .app-phone-battery::after {
