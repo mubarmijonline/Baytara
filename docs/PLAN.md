@@ -6,6 +6,11 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 40: set a new password from the website profile
+
+See `docs/milestones/40-set-password.md`. Proof is the old password or the linked Google
+account, since there is no email to send a reset link from.
+
 ## In flight, milestone 38: iOS as a reader app
 
 See `docs/milestones/38-ios-reader-app.md`. After Apple rejected three builds under Guideline 3.1.1, the

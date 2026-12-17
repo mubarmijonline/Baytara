@@ -6,6 +6,7 @@ import { colors, gradients } from '../theme/tokens.js';
 import { auth, getDeviceId, isAuthed, useFetch, webapi } from '../lib/api.js';
 import { normalizeMobile } from '../lib/validate.js';
 import PhoneField from '../components/PhoneField.jsx';
+import PasswordSection from '../components/PasswordSection.jsx';
 // gradients: certificate + course thumbnails; getDeviceId: marks the current device
 import { useAuth } from '../lib/auth.jsx';
 import { useI18n } from '../lib/i18n.jsx';
@@ -807,6 +808,9 @@ export default function Profile() {
                   </div>
                 </form>
               </section>
+
+              <PasswordSection card={card}
+                heading={{ margin: '0 0 8px', fontSize: 17, fontWeight: 700, color: DARK }} />
 
               <section style={card}>
                 <h2 style={{ margin: '0 0 8px', fontSize: 17, fontWeight: 700, color: DARK }}>{t('profile.deleteTitle')}</h2>
