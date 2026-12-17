@@ -55,7 +55,7 @@ function StoreBadge({ href, icon, small, big, soon }) {
 }
 
 /** A phone drawn in CSS around a screenshot: metal frame, side buttons, Dynamic Island,
- *  status bar in the colour of the app's own header, and a little glass reflection. */
+ *  status bar in the colour of the app's own header, and the home indicator. */
 function Phone({ className, src, bar, lazy = false }) {
   return (
     <div className={`app-phone ${className}`}>
@@ -68,7 +68,14 @@ function Phone({ className, src, bar, lazy = false }) {
           <span className="app-phone-island" />
           <span className="app-phone-icons">
             <svg viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
-            <svg viewBox="0 0 16 12" aria-hidden="true"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0L8 11.5Zm-4.2-4.3L2.2 5.6a8.2 8.2 0 0 1 11.6 0l-1.6 1.6a5.9 5.9 0 0 0-8.4 0ZM.6 4 -1 2.4a12.7 12.7 0 0 1 18 0L15.4 4A10.4 10.4 0 0 0 .6 4Z" /></svg>
+            {/* Wi-Fi: three arcs and a dot, all inside the box (the first draft's outer arc
+                ran past the top edge and was cut). */}
+            <svg viewBox="0 0 24 18" className="app-phone-wifi" aria-hidden="true">
+              <path d="M2.5 6.6a14 14 0 0 1 19 0" />
+              <path d="M6 10.1a9 9 0 0 1 12 0" />
+              <path d="M9.5 13.6a4 4 0 0 1 5 0" />
+              <circle cx="12" cy="16.2" r="1.5" />
+            </svg>
             <span className="app-phone-battery"><span /></span>
           </span>
         </div>
@@ -80,7 +87,9 @@ function Phone({ className, src, bar, lazy = false }) {
 }
 
 export default function AppDownload() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  // The screens in the phones are in the reader's language.
+  const shot = (name) => `/brand/app/${name}${lang === 'en' ? '-en' : ''}.webp`;
   const [params] = useSearchParams();
   const platform = useMemo(() => devicePlatform(), []);
 
@@ -129,8 +138,8 @@ export default function AppDownload() {
           </div>
 
           <div className="app-hero-phones" aria-hidden="true">
-            <Phone className="app-phone-back" src="/brand/app/courses.webp" bar="#141e42" lazy />
-            <Phone className="app-phone-front" src="/brand/app/home.webp"
+            <Phone className="app-phone-back" src={shot('courses')} bar="#141e42" lazy />
+            <Phone className="app-phone-front" src={shot('home')}
               bar="linear-gradient(90deg,#1e2f6d,#263b88 50%,#2e449a)" />
           </div>
         </section>
