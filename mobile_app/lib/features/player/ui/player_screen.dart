@@ -28,6 +28,7 @@ import '../../../core/i18n/error_copy.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme/tokens.dart';
+import '../../learning/application/learning_providers.dart';
 import '../../payments/data/purchase_availability.dart';
 import '../application/playback_guard.dart';
 import '../application/playback_session_controller.dart';
@@ -53,6 +54,10 @@ class PlayerScreen extends ConsumerStatefulWidget {
 
 class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   final _guard = PlaybackGuard();
+
+  /// Kept for dispose(), where `ref` can no longer be used.
+  late final ProviderContainer _container =
+      ProviderScope.containerOf(context, listen: false);
 
   PlaybackSessionController? _controller;
   PlaybackTelemetryBridge? _telemetry;
@@ -86,6 +91,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   /// listener on the same controller would double every event the server counts.
   bool _vdoListenerAttached = false;
 
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _container; // resolved while there is a context to resolve it from
+  }
 
   @override
   void initState() {
@@ -210,6 +221,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _telemetry?.onLeave();
     _controller?.dispose();
     _guard.disable();
+    // The bars on the thumbnails behind this screen are out of date now. A moment later,
+    // so the last position has reached the server first.
+    final container = _container;
+    Timer(const Duration(milliseconds: 900), () {
+      try {
+        container.invalidate(videoProgressProvider);
+      } on StateError {
+        // The app itself closed in the meantime.
+      }
+    });
     _orientationRelease?.cancel();
     _finishTimer?.cancel();
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);

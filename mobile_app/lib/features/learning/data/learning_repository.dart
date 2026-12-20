@@ -134,6 +134,20 @@ class LearningRepository {
     }
   }
 
+  /// How far into each video this viewer is, 1 to 100, by video id. Never an error: a bar
+  /// that cannot be drawn is simply not drawn, and an older server has no such address.
+  Future<Map<int, int>> videoProgress() async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>('/video/progress');
+      return {
+        for (final e in ((res.data?['progress'] as Map?) ?? const {}).entries)
+          int.parse(e.key.toString()): (e.value as num).toInt(),
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
   Future<List<WatchedVideo>> watchHistory() async {
     try {
       final res = await _dio.get<Map<String, dynamic>>('/video/my-progress');

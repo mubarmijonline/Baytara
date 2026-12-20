@@ -636,5 +636,6 @@
   "devicesResetAskButton": "Send a request to the team",
   "devicesResetSentBlocked": "Your request is with the team. Once they approve it, sign in again.",
   "devicesResetFree": "A device has been removed from your account. Go back and sign in again now.",
-  "devicesResetExpired": "This request has expired. Go back, sign in again, then send it."
+  "devicesResetExpired": "This request has expired. Go back, sign in again, then send it.",
+  "videoWatched": "{percent}% watched"
 }

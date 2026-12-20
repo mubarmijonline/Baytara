@@ -178,6 +178,34 @@ def video_detail(video_id):
     return jsonify(video=_public_video_dict(video, user, req_lang()))
 
 
+@bp.get("/video/progress")
+@jwt_required()
+def video_progress():
+    """{video id: percent}, for the bar on a thumbnail: where this viewer stopped, which is
+    where the video will resume, or 100 once it was finished. Videos never really started
+    are left out. `/video/my-progress` below is the watch history: ten rows, with titles,
+    and how much was covered rather than how far in."""
+    rows = (db.session.query(
+        VideoPlaybackSession.video_id, VideoPlaybackSession.current_position_seconds,
+        VideoPlaybackSession.duration_seconds, VideoPlaybackSession.status)
+        .filter(VideoPlaybackSession.user_id == int(get_jwt_identity()),
+                VideoPlaybackSession.video_id.isnot(None),
+                VideoPlaybackSession.duration_seconds > 0,
+                VideoPlaybackSession.current_position_seconds > 0,
+                VideoPlaybackSession.status.notin_(["denied", "provider_failed"]))
+        .order_by(VideoPlaybackSession.last_event_at.desc(), VideoPlaybackSession.id.desc())
+        .limit(2000).all())
+    progress = {}
+    for video_id, position, duration, status in rows:
+        if video_id in progress:
+            continue
+        # The same "that was the end" as _resume_position_seconds, so the bar is full exactly
+        # when the next play starts over.
+        finished = status == "completed" or position >= duration - 5
+        progress[video_id] = 100 if finished else max(1, min(99, position * 100 // duration))
+    return jsonify(progress=progress)
+
+
 @bp.get("/video/my-progress")
 @jwt_required()
 def my_video_progress():

@@ -236,9 +236,9 @@ class _CoursesScreenState extends ConsumerState<CoursesScreen> {
                       crossAxisCount: columns,
                       mainAxisSpacing: 12,
                       crossAxisSpacing: 12,
-                      // Artwork at 16:10 of the real card width, plus room for the text
+                      // Artwork at 16:9 of the real card width, plus room for the text
                       // that grows with the phone's text size, so titles never clip.
-                      mainAxisExtent: cardWidth * 10 / 16 +
+                      mainAxisExtent: cardWidth * 9 / 16 +
                           MediaQuery.textScalerOf(context).scale(92),
                     ),
                     itemBuilder: (context, i) =>

@@ -643,5 +643,13 @@
   "devicesResetAskButton": "تقديم طلب للإدارة",
   "devicesResetSentBlocked": "تم إرسال طلبك للإدارة. أول ما يوافقوا، سجّل الدخول تاني.",
   "devicesResetFree": "فيه جهاز اتشال من حسابك. ارجع وسجّل الدخول تاني دلوقتي.",
-  "devicesResetExpired": "انتهت صلاحية الطلب. ارجع وسجّل الدخول تاني، وبعدين ابعته."
+  "devicesResetExpired": "انتهت صلاحية الطلب. ارجع وسجّل الدخول تاني، وبعدين ابعته.",
+  "videoWatched": "شاهدت {percent}%",
+  "@videoWatched": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }
