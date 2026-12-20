@@ -1,6 +1,6 @@
 # 43 - Device reset request from the sign-in refusal, and app-only video on phones
 
-**Status:** built and tested 2026-12-20; deploy below.
+**Status:** live 2026-12-20 (merge ced3c11). The app half ships with the next Android build.
 
 ## Why (client, 2026-12-19)
 
@@ -46,6 +46,16 @@ published. Leftover "lecture 2" rows outside any course (48, 49, 50, 57) have no
 - [x] Backend: device swap and limit tests (24), video capability and playback tests (12), full suite.
 - [x] Website: `auth-device-reset.test.jsx` (3) and the full suite. Admin builds.
 - [x] App: `flutter analyze` clean, `flutter test` (316).
-- [ ] Live: migration applied, API restarted, website and admin published.
-- [ ] Live: a refused sign-in sends a request, it shows in admin, approval lets the sign-in through.
-- [ ] Live: switches set as the client asked, and a phone browser gets the app screen on a paid lesson.
+- [x] Live: migration applied, API restarted, website and admin published.
+- [x] Live: a refused sign-in returns the token (throwaway account, deleted after); a wrong password gets none; a forged token is refused.
+- [ ] Live: a real request reaches the admin list and approval lets the sign-in through. Not sent on the live site, since it would notify the client about a fake account.
+- [x] Live: `mobile_requires_app` on. `/video/capabilities` answers Android Chrome `app_required`
+  (recommend app), the app shell allowed, Windows Edge allowed, Windows Chrome refused.
+
+## Found while checking: iPhone has nowhere to watch paid video
+
+`strict_browser_policy` (on since the client chose it) refuses iPhone Safari too, because
+without the FairPlay certificate iOS is not hardware-protected. The iPhone app is not in the
+App Store. So an iPhone owner cannot watch protected video anywhere today, and is told only
+"browser not supported". This predates milestone 43; `ios_app_live` changes nothing until the
+iPhone app is out. Raised with Omar for the client.
