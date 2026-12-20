@@ -24,6 +24,11 @@ export default function Auth() {
   const [f, setF] = useState({ name: '', email: '', phone: '', password: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  // Set by a device-limit refusal: the token it carried, any request already waiting, and
+  // what became of asking. Someone the cap keeps out of every device can ask from here,
+  // since they cannot reach the request inside the account (client, 2026-12-19).
+  const [limit, setLimit] = useState(null);
+  const [resetReason, setResetReason] = useState('');
   const [googleClientId, setGoogleClientId] = useState('');
   const googleHost = useRef(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -37,6 +42,9 @@ export default function Auth() {
 
   function showError(e) {
     const code = e.data && e.data.error;
+    setLimit(code === 'device_limit_reached' && e.data.request_token
+      ? { token: e.data.request_token, state: e.data.reset_request ? 'sent' : 'ask' }
+      : null);
     setErr(
       code === 'device_limit_reached' ? t('devices.limitReached')
       : code === 'account_disabled' ? t('auth.errDisabled')
@@ -56,7 +64,7 @@ export default function Auth() {
     if (!isEmail(f.email)) { setErr(t('validation.email')); return; }
     if (isSignup && !normalizeMobile(f.phone)) { setErr(t('validation.phone')); return; }
 
-    setErr(''); setBusy(true);
+    setErr(''); setLimit(null); setBusy(true);
     try {
       const user = isSignup
         ? await register(f.name, f.email, f.password, normalizeMobile(f.phone))
@@ -101,6 +109,39 @@ export default function Auth() {
     }).catch(() => { if (live) setGoogleClientId(''); });
     return () => { live = false; };
   }, [googleClientId, isSignup]);
+
+  async function askReset() {
+    setBusy(true);
+    try {
+      await authApi.deviceResetRequest({ request_token: limit.token, reason: resetReason });
+      setLimit({ ...limit, state: 'sent' });
+    } catch (e) {
+      const code = e.data && e.data.error;
+      setLimit({ ...limit, state: code === 'not_at_limit' ? 'free' : code === 'invalid_request_token' ? 'expired' : 'ask' });
+      if (code !== 'not_at_limit' && code !== 'invalid_request_token') setErr(t('auth.errGeneric'));
+    }
+    setBusy(false);
+  }
+
+  const resetPanel = limit && (
+    <div data-testid="device-reset" style={{ background: colors.surfaceAlt, borderRadius: 12, padding: 14, marginBottom: 14, fontSize: 14, lineHeight: 1.8 }}>
+      {limit.state === 'ask' && (
+        <>
+          <p style={{ margin: '0 0 10px' }}>{t('devices.resetAsk')}</p>
+          <input value={resetReason} onChange={(e) => setResetReason(e.target.value)} maxLength={500}
+            placeholder={t('devices.resetReason')}
+            style={{ width: '100%', border: '1px solid #ddd', borderRadius: 10, padding: '10px 12px', fontSize: 14, marginBottom: 10 }} />
+          <button type="button" onClick={askReset} disabled={busy}
+            style={{ width: '100%', border: `1.5px solid ${colors.accent}`, background: '#fff', color: colors.accent, borderRadius: 10, padding: 11, fontWeight: 800, fontSize: 14.5, cursor: 'pointer' }}>
+            {t('devices.resetSend')}
+          </button>
+        </>
+      )}
+      {limit.state === 'sent' && <p role="status" style={{ margin: 0, fontWeight: 700 }}>{t('devices.resetSent')}</p>}
+      {limit.state === 'free' && <p role="status" style={{ margin: 0, fontWeight: 700 }}>{t('devices.resetFree')}</p>}
+      {limit.state === 'expired' && <p role="status" style={{ margin: 0 }}>{t('devices.resetExpired')}</p>}
+    </div>
+  );
 
   const tab = (active, label, onClick) => (
     <button
@@ -244,6 +285,7 @@ export default function Auth() {
               </button>
             </div>)}
           {err && <div role="alert" style={{ color: colors.accent, fontWeight: 700, fontSize: 14, marginBottom: 12 }}>{err}</div>}
+          {resetPanel}
           <button
             onClick={submit}
             disabled={busy}

@@ -631,5 +631,10 @@
   "authPhoneOptional": "Phone number (optional)",
   "onboard2BodyReader": "Free content is open to any account. The specialist veterinary material needs you verified as a vet.",
   "onboard3BodyPhoneOptional": "Your name and email are watermarked into every video. Screen recordings come out black.",
-  "howProtectionBodyPhoneOptional": "Videos are protected, and your name and email are watermarked into them. A screen recording comes out black, and recording attempts are logged."
+  "howProtectionBodyPhoneOptional": "Videos are protected, and your name and email are watermarked into them. A screen recording comes out black, and recording attempts are logged.",
+  "devicesResetAsk": "If you cannot get in on any device, ask the team to clear the devices registered to your account. You can sign in as soon as they approve.",
+  "devicesResetAskButton": "Send a request to the team",
+  "devicesResetSentBlocked": "Your request is with the team. Once they approve it, sign in again.",
+  "devicesResetFree": "A device has been removed from your account. Go back and sign in again now.",
+  "devicesResetExpired": "This request has expired. Go back, sign in again, then send it."
 }

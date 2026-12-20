@@ -6,6 +6,12 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 43: device reset request from the sign-in refusal
+
+See `docs/milestones/43-device-reset-request.md`. The device-limit refusal carries an hour-long
+token that lets the person ask an admin for a reset without a session; approval clears their
+devices. The app-only rule for phones waits for the iPhone app on iOS (`ios_app_live`).
+
 ## In flight, milestone 40: set a new password from the website profile
 
 See `docs/milestones/40-set-password.md`. Proof is the old password or the linked Google

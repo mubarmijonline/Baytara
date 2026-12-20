@@ -228,6 +228,11 @@ export default function Settings() {
                        onChange={(event) => setKey('mobile_requires_app', event.target.checked)} />
                 <span>{copy.integrations.mobileRequiresApp}</span>
               </label>
+              <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '4px 0 12px', paddingInlineStart: 24 }}>
+                <input type="checkbox" checked={draft.ios_app_live === true || draft.ios_app_live === 'true'}
+                       onChange={(event) => setKey('ios_app_live', event.target.checked)} />
+                <span>{copy.integrations.iosAppLive}</span>
+              </label>
               <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '4px 0 12px' }}>
                 <input type="checkbox" checked={draft.strict_browser_policy === true || draft.strict_browser_policy === 'true'}
                        onChange={(event) => setKey('strict_browser_policy', event.target.checked)} />

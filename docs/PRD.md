@@ -109,6 +109,11 @@ What verification unlocks, by access tier:
   machine count as one, and so do the app and the browsers on the same phone. Signing in on a
   third machine is refused with the list of registered machines and a message explaining that
   a slot must be freed from one of them.
+- **Reset request from the refusal:** the same refusal, on the website and in the app, offers
+  "تقديم طلب للإدارة" for someone who cannot get in on any device. It needs no session: the
+  password or Google check has already passed. A pending request is shown as sent instead of
+  being offered again. An admin approval clears the account's registered devices, so the next
+  sign-in gets in.
 - **Device change ("swap"):** from the account screen a learner may remove a machine themselves
   once per window (180 days by default, admin-set; the window starts at the first removal). The
   screen shows changes left and when the window resets. Once spent, the screen offers a request
@@ -289,7 +294,9 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
 ### 4.1 Identity and devices
 - Two machines per account by default; browsers on one machine count once.
 - One self-service device change per window (default 180 days); further changes only through an
-  admin-approved request. One pending request at a time.
+  admin-approved request. One pending request at a time, of either kind.
+- A reset request from the sign-in refusal is accepted only with the token that refusal carried,
+  for one hour, and only while the account is still at its limit. The token is not a session.
 - Every authenticated request from a device must match the device the session was issued to; a
   device removed elsewhere is signed out with an explanation.
 - Phone required to register by email and before any playback; profile edits cannot change role,
@@ -344,8 +351,10 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
   Apple DRM certificate switch (off today: Mac Safari is refused and pointed to Chrome; on: Mac
   browsers other than Safari are refused). A strict switch refuses browsers without hardware
   protection; the client chose this block, to be turned on once the Apple certificate is
-  confirmed. A further switch can require the app on phones, to be turned on only after the apps
-  are in the stores.
+  confirmed. A further switch requires the app on phones (client, 2026-12-19): a phone browser
+  then gets "use the Baytara app" and a link to the app page instead of a protected video. It
+  applies on Android at once and on iPhone and iPad only once a second switch says the iPhone
+  app is in the App Store, so an iPhone owner is never left with nowhere to watch.
 - **On the web page:** losing focus pauses and covers the picture; save, view-source and print
   shortcuts are blocked and logged; right-click, drag and copy are blocked.
 - **Android app:** on the player and the book reader, screenshots are refused and screen recordings
@@ -402,8 +411,6 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
   broadcast notification screen, languages beyond Arabic and English.
 - **Instructor revenue from card payments:** the instructor dashboard and revenue page count only
   approved InstaPay payments, so card sales do not show there yet.
-- **Freeing a device slot from the refusal screen:** not possible; a learner whose two machines are
-  both gone must contact support.
 - **Book reading position:** kept per device only, not synced to the account.
 - **Real DRM for book summaries:** not possible; the reader is a deterrent.
 - **Not yet done outside the code:** gateway credentials, support phone and office address,
@@ -423,6 +430,8 @@ Each check is behavioural and must hold on the live site or on a real device, no
 - A third machine is refused at sign-in with the list of machines. Removing one from a signed-in
   machine lets it in; a second removal in the same window shows the admin request, not an error.
 - Signing out frees the slot.
+- A refused sign-in can send a reset request without signing in; after an admin approves it, the
+  same sign-in succeeds. A wrong password gets no way to send one.
 - Closing an account with a wrong password is refused and keeps the session; with the right one,
   the old email and password no longer sign in, the certificate page answers "not found", the
   payment rows remain, and the same email can register a new, empty account.

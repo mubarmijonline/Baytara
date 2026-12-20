@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime, timezone
 
 from flask import Blueprint, current_app, jsonify, request, send_file
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 from marshmallow import EXCLUDE, Schema, ValidationError, fields, validate
 from flask_jwt_extended import (
     create_access_token,
@@ -175,10 +176,29 @@ def _grouped_devices(user_id):
     return list(machines.values())
 
 
+# How long the sign-in refusal's request token stays good. Long enough to type a reason,
+# short enough that a token copied out of a log is useless by the time anyone reads it.
+DEVICE_REQUEST_TOKEN_SECONDS = 3600
+
+
+def _device_request_tokens():
+    # Its own salt, so this token is nothing else: not a session, not a JWT, and no other
+    # signed value in the app can be replayed as one.
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="device-reset-request")
+
+
 def _device_limit_response(user: User):
-    """Cap reached — surface the machines so the user can remove one and retry."""
+    """Cap reached: surface the machines so the user can remove one and retry.
+
+    The refusal also carries a token that lets this person ask an admin to reset their
+    devices without a session. It is only ever minted here, after the password or Google
+    check has passed, so holding one proves the same thing signing in would have.
+    """
+    pending = DeviceSwapRequest.query.filter_by(user_id=user.id, status="pending").first()
     return jsonify(error="device_limit_reached", max_devices=UserDevice.limit_for(user),
-                   devices=_grouped_devices(user.id)), 403
+                   devices=_grouped_devices(user.id),
+                   request_token=_device_request_tokens().dumps({"uid": user.id}),
+                   reset_request=pending.to_dict() if pending else None), 403
 
 
 def _user_json(user: User):
@@ -562,6 +582,43 @@ def request_device_swap():
     for admin in User.query.filter_by(role="admin", is_active=True).all():
         push_notification(admin.id, "devices", "طلب تغيير جهاز",
                           f"{user.name} ({user.email}) طلب تغيير جهاز.")
+    db.session.commit()
+    return jsonify(request=row.to_dict()), 201
+
+
+@bp.post("/device-reset-requests")
+def request_device_reset():
+    """Ask an admin to reset this account's devices, from the sign-in refusal.
+
+    Someone the cap keeps out of every device has no session, so the swap request above is
+    out of reach for them (client, 2026-12-19: a vet whose one phone counted twice). The
+    proof of identity is the token the refusal handed over after checking the password or
+    the Google account. A pending request of either kind is returned rather than repeated.
+    """
+    body = request.get_json(silent=True) or {}
+    token = body.get("request_token")
+    try:
+        data = _device_request_tokens().loads(
+            token if isinstance(token, str) else "", max_age=DEVICE_REQUEST_TOKEN_SECONDS)
+        user = db.session.get(User, int(data["uid"]))
+    except (BadSignature, KeyError, TypeError, ValueError):
+        return jsonify(error="invalid_request_token"), 403
+    if not user or not user.is_active:
+        return jsonify(error="invalid_request_token"), 403
+    if len(UserDevice.groups_for(user.id)) < UserDevice.limit_for(user):
+        # A slot has freed up since the refusal; signing in again is all it takes.
+        return jsonify(error="not_at_limit"), 409
+    existing = DeviceSwapRequest.query.filter_by(user_id=user.id, status="pending").first()
+    if existing:
+        return jsonify(request=existing.to_dict()), 200
+    reason = body.get("reason") if isinstance(body.get("reason"), str) else ""
+    row = DeviceSwapRequest(user_id=user.id, kind="reset", reason=reason.strip()[:500],
+                            device_label=(request.headers.get("User-Agent") or "")[:160])
+    db.session.add(row)
+    db.session.flush()
+    for admin in User.query.filter_by(role="admin", is_active=True).all():
+        push_notification(admin.id, "devices", "طلب إعادة تعيين الأجهزة",
+                          f"{user.name} ({user.email}) وصل للحد الأقصى من الأجهزة ومش قادر يدخل.")
     db.session.commit()
     return jsonify(request=row.to_dict()), 201
 
