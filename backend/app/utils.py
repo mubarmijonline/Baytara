@@ -196,6 +196,33 @@ def mobile_requires_app():
     return bool(value)
 
 
+def ios_app_live():
+    """Admin switch: the Baytara iPhone app is in the App Store.
+
+    The app-only rule for phones waits for it on iPhone. Until the app is there, refusing
+    Safari would leave an iPhone owner nowhere to watch a course they have paid for.
+    """
+    from .models import Setting
+    from .extensions import db
+    setting = db.session.get(Setting, "ios_app_live")
+    value = setting.value if setting else None
+    if isinstance(value, str):
+        return value.strip().lower() in ("1", "true", "yes", "on")
+    return bool(value)
+
+
+def app_required(ua=None):
+    """True when the app-only rule refuses this phone browser protected video.
+
+    Android as soon as the rule is on; iPhone and iPad only once the iPhone app is
+    published (ios_app_live). The app itself is never refused by it.
+    """
+    ua = _ua(ua)
+    if not mobile_browser(ua) or not mobile_requires_app():
+        return False
+    return ios_app_live() if platform_class(ua) == "ios" else True
+
+
 def renewal_percent():
     """Global renewal fee as a percent of course price (admin-set, default 30%)."""
     from .models import Setting

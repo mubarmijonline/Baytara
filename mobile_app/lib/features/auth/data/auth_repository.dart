@@ -117,6 +117,23 @@ class AuthRepository {
   /// The server answers 200 with the existing request rather than creating a second one, so
   /// a double tap cannot queue two asks, and 409 `swap_still_available` when the user could
   /// simply remove a device themselves.
+  /// Asks an admin to reset this account's devices, from the sign-in refusal. No session:
+  /// [token] is the refusal's own proof that the password or Google check passed.
+  Future<DeviceSwapRequest> requestDeviceReset({
+    required String token,
+    String? reason,
+  }) async {
+    try {
+      final res = await _dio.post<Map<String, dynamic>>(
+        '/auth/device-reset-requests',
+        data: {'request_token': token, 'reason': reason ?? ''},
+      );
+      return DeviceSwapRequest.fromJson(res.data!['request'] as Map<String, dynamic>);
+    } catch (e) {
+      throw asApiException(e);
+    }
+  }
+
   Future<DeviceSwapRequest> requestDeviceSwap({String? reason}) async {
     try {
       final res = await _dio.post<Map<String, dynamic>>(

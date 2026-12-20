@@ -154,3 +154,97 @@ def test_the_window_length_is_an_admin_setting(app):
         user.device_swap_window_start = datetime.now(timezone.utc) - timedelta(days=31)
         db.session.commit()
     assert client.delete(f"/api/v1/auth/devices/{device_id(app, 'machine-2')}").status_code == 200
+
+
+# ------------------- asking from the sign-in refusal (client, 2026-12-19) -------------------
+# A vet whose one phone counted as two devices was refused everywhere and could not reach the
+# swap request, which needs a session. The refusal itself now carries the way to ask.
+
+def refused_sign_in(app, device="machine-3", email=EMAIL, password=PASSWORD):
+    return app.test_client().post(
+        "/api/v1/auth/login", json={"email": email, "password": password, "device_id": device},
+        headers={"X-Baytara-Device-Group": device})
+
+
+def test_the_refusal_carries_a_request_token_and_a_reset_frees_the_account(app):
+    signed_in(app)
+    signed_in(app, device="machine-2")
+    refused = refused_sign_in(app)
+    assert refused.status_code == 403
+    body = refused.get_json()
+    assert body["error"] == "device_limit_reached" and body["request_token"]
+    assert body["reset_request"] is None
+
+    stranger = app.test_client()
+    asked = stranger.post("/api/v1/auth/device-reset-requests",
+                          json={"request_token": body["request_token"], "reason": "my own phone"},
+                          headers={"User-Agent": "Mozilla/5.0 (Linux; Android 10; K)"})
+    assert asked.status_code == 201, asked.get_json()
+    request_row = asked.get_json()["request"]
+    assert request_row["kind"] == "reset" and request_row["status"] == "pending"
+    assert request_row["device_label"].startswith("Mozilla/5.0 (Linux; Android 10")
+
+    # Asking again, or signing in again, shows the same request rather than a second one.
+    again = stranger.post("/api/v1/auth/device-reset-requests",
+                          json={"request_token": body["request_token"]})
+    assert again.status_code == 200 and again.get_json()["request"]["id"] == request_row["id"]
+    assert refused_sign_in(app).get_json()["reset_request"]["id"] == request_row["id"]
+
+    admin = signed_in(app, email="swap-admin@example.test", device="admin-machine")
+    pending = admin.get("/api/v1/admin/device-swap-requests").get_json()["requests"]
+    assert [r["kind"] for r in pending] == ["reset"]
+    assert admin.post(f"/api/v1/admin/device-swap-requests/{request_row['id']}/approve").status_code == 200
+
+    with app.app_context():
+        user = User.query.filter_by(email=EMAIL).one()
+        assert UserDevice.query.filter_by(user_id=user.id).count() == 0
+        # A reset is not a self-service swap and spends none of the allowance.
+        assert (user.device_swaps_used or 0) == 0
+    assert refused_sign_in(app).status_code == 200
+
+
+def test_a_rejected_reset_leaves_the_devices_alone(app):
+    signed_in(app)
+    signed_in(app, device="machine-2")
+    token = refused_sign_in(app).get_json()["request_token"]
+    rid = app.test_client().post("/api/v1/auth/device-reset-requests",
+                                 json={"request_token": token}).get_json()["request"]["id"]
+    admin = signed_in(app, email="swap-admin@example.test", device="admin-machine")
+    admin.post(f"/api/v1/admin/device-swap-requests/{rid}/reject")
+    assert refused_sign_in(app).status_code == 403
+
+
+def test_a_request_needs_a_genuine_token(app):
+    signed_in(app)
+    signed_in(app, device="machine-2")
+    client = app.test_client()
+    # No token, a made-up one, or a wrong password (which never gets a token at all).
+    assert client.post("/api/v1/auth/device-reset-requests", json={}).status_code == 403
+    assert client.post("/api/v1/auth/device-reset-requests",
+                       json={"request_token": "eyJ1aWQiOjF9.forged.sig"}).status_code == 403
+    wrong = refused_sign_in(app, password="not-the-password")
+    assert wrong.status_code == 401 and "request_token" not in wrong.get_json()
+    # A token is not a session either.
+    token = refused_sign_in(app).get_json()["request_token"]
+    me = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert me.status_code in (401, 422)
+
+
+def test_a_token_expires(app, monkeypatch):
+    signed_in(app)
+    signed_in(app, device="machine-2")
+    token = refused_sign_in(app).get_json()["request_token"]
+    monkeypatch.setattr("app.api.v1.auth.DEVICE_REQUEST_TOKEN_SECONDS", -1)
+    asked = app.test_client().post("/api/v1/auth/device-reset-requests",
+                                   json={"request_token": token})
+    assert asked.status_code == 403
+
+
+def test_nothing_to_ask_once_a_slot_is_free(app):
+    first = signed_in(app)
+    signed_in(app, device="machine-2")
+    token = refused_sign_in(app).get_json()["request_token"]
+    first.delete(f"/api/v1/auth/devices/{device_id(app, 'machine-1')}")
+    asked = app.test_client().post("/api/v1/auth/device-reset-requests",
+                                   json={"request_token": token})
+    assert asked.status_code == 409 and asked.get_json()["error"] == "not_at_limit"

@@ -82,6 +82,11 @@ def test_strict_policy_blocks_software_drm_browsers(app):
 def test_mobile_requires_app_wins_on_a_phone_browser(app):
     set_policy(app, "mobile_requires_app", True)
     assert ask(app, ANDROID_CHROME)["blocked"] == "app_required"
+    # An iPhone keeps its browser until the iPhone app is in the App Store: refusing Safari
+    # before then leaves a paying iPhone owner nowhere to watch (client, 2026-12-19).
+    assert ask(app, IPHONE)["blocked"] is None
+    assert ask(app, IPHONE)["recommend"] is None
+    set_policy(app, "ios_app_live", True)
     assert ask(app, IPHONE)["blocked"] == "app_required"
     assert ask(app, IPHONE)["recommend"] == "app"
     assert ask(app, APP)["blocked"] is None
@@ -146,6 +151,7 @@ def test_no_browser_is_named_when_none_would_be_allowed(app):
     # Windows still has somewhere to go, and the app is the answer on a phone
     assert ask(app, WIN_CHROME)["recommend"] == "edge"
     set_policy(app, "mobile_requires_app", True)
+    set_policy(app, "ios_app_live", True)
     assert ask(app, IPHONE)["recommend"] == "app"
 
 

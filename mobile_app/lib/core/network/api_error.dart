@@ -43,6 +43,11 @@ enum ApiErrorCode {
   /// Asking an admin when the user could still swap a device themselves. Means send them
   /// back to the button, not into a queue.
   swapStillAvailable('swap_still_available'),
+  /// The device-reset request's token from the sign-in refusal is missing, forged or older
+  /// than an hour. Signing in again mints a fresh one.
+  invalidRequestToken('invalid_request_token'),
+  /// A slot freed up after the refusal, so there is nothing to ask: just sign in again.
+  notAtLimit('not_at_limit'),
 
   // --- entitlement ---
   notEntitled('not_entitled'),

@@ -241,12 +241,22 @@ class DeviceSwapRequest(db.Model):
     __tablename__ = "device_swap_requests"
 
     STATUSES = ("pending", "approved", "rejected")
+    # swap   asked from inside the account, once the self-service swap is spent. Approval
+    #        buys one more swap and removes nothing.
+    # reset  asked from the sign-in refusal by someone the cap keeps out of every device
+    #        (client, 2026-12-19). They have no session to swap from, so approval clears
+    #        the account's devices and the next sign-in takes a fresh slot.
+    KINDS = ("swap", "reset")
 
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"),
                         nullable=False, index=True)
     reason = db.Column(db.String(500), nullable=False, default="")
     status = db.Column(db.String(16), nullable=False, default="pending", index=True)
+    kind = db.Column(db.String(16), nullable=False, default="swap", server_default="swap")
+    # The device asking, as its browser or app reports itself. Lets the admin see that
+    # "my own phone" is a phone.
+    device_label = db.Column(db.String(160), nullable=False, default="", server_default="")
     created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     decided_at = db.Column(db.DateTime(timezone=True))
     decided_by_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"))
@@ -258,7 +268,9 @@ class DeviceSwapRequest(db.Model):
         return {
             "id": self.id,
             "status": self.status,
+            "kind": self.kind or "swap",
             "reason": self.reason,
+            "device_label": self.device_label or "",
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "decided_at": self.decided_at.isoformat() if self.decided_at else None,
             "user": {"id": self.user.id, "name": self.user.name, "email": self.user.email,

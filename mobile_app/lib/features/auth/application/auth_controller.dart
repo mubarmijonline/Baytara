@@ -228,6 +228,9 @@ class AuthController {
 
   Future<SwapAllowance> removeDevice(int id) => _repo.removeDevice(id);
 
+  Future<DeviceSwapRequest> requestDeviceReset({required String token, String? reason}) =>
+      _repo.requestDeviceReset(token: token, reason: reason);
+
   Future<DeviceSwapRequest> requestDeviceSwap({String? reason}) =>
       _repo.requestDeviceSwap(reason: reason);
 }

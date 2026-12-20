@@ -21,8 +21,8 @@ from ...services.video_monitoring import (
     start_playback_attempt,
     trusted_request_ip,
 )
-from ...utils import (baytara_app, fairplay_enabled, inapp_webview, mac_safari,
-                      mac_without_safari, mobile_browser, mobile_requires_app,
+from ...utils import (app_required, baytara_app, fairplay_enabled, inapp_webview, mac_safari,
+                      mac_without_safari,
                       platform_class, protected_browser, req_lang, strict_browser_policy)
 
 bp = Blueprint("video", __name__)
@@ -224,7 +224,7 @@ def _recommended_browser(ua):
         return None
     platform = platform_class(ua)
     if platform in ("ios", "android"):
-        return "app" if mobile_requires_app() else None
+        return "app" if app_required(ua) else None
     strict = strict_browser_policy()
     if platform == "mac":
         if fairplay_enabled():
@@ -252,7 +252,7 @@ def capabilities():
     ua = request.headers.get("User-Agent") or ""
     blocked = None
     if not baytara_app(ua):
-        if mobile_browser(ua) and mobile_requires_app():
+        if app_required(ua):
             blocked = "app_required"
         elif mac_without_safari(ua) and fairplay_enabled():
             blocked = "mac_needs_safari"
@@ -329,7 +329,7 @@ def playback():
         # recorder and cannot be told a recording started. On a Mac only Safari + FairPlay
         # blocks recording, and a social in-app webview has no dependable DRM anywhere.
         # A UA can be spoofed, so the dynamic watermark below stays on regardless.
-        if mobile_browser(user_agent) and mobile_requires_app():
+        if app_required(user_agent):
             # Admin chose app-only for phones. Off by default: a mobile browser plays,
             # it just cannot stop a recorder taking the audio.
             return deny("app_required", 403)

@@ -891,7 +891,14 @@ def decide_device_swap(rid, decision):
     row.status = "approved" if decision == "approve" else "rejected"
     row.decided_at = datetime.now(timezone.utc)
     row.decided_by_id = int(get_jwt_identity())
-    if decision == "approve":
+    if decision == "approve" and row.kind == "reset":
+        # Asked from the sign-in refusal by someone with no device left to sign in on.
+        # Clearing every slot is the only answer that lets them in; any session still
+        # open elsewhere ends at its next token refresh, which is the point of a reset.
+        UserDevice.query.filter_by(user_id=row.user_id).delete()
+        push_notification(row.user_id, "devices", "تمت إعادة تعيين أجهزتك",
+                          "تقدر دلوقتي تسجّل الدخول من جهازك.")
+    elif decision == "approve":
         # One more swap inside the learner's current window -- not a reset of their
         # devices, so an approval cannot quietly sign anyone out.
         device_swaps.grant_extra(row.user)

@@ -232,6 +232,8 @@ export const auth = {
   // Google Sign-In: the client id comes from the API so it stays in one place
   // (backend .env) and needs no frontend rebuild to change.
   googleConfig: () => authFetch('/auth/google-config'),
+  // From the device-limit refusal, with the token it carried. No session needed.
+  deviceResetRequest: (b) => authFetch('/auth/device-reset-requests', { method: 'POST', body: JSON.stringify(b) }),
   google: (credential) => authFetch('/auth/google', { method: 'POST', body: JSON.stringify({ credential, device_id: getDeviceId() }) }),
   logoutServer: () => authFetch('/auth/logout', { method: 'POST', body: JSON.stringify({ device_id: getDeviceId() }) }).catch(() => {}),
   me: () => authFetch('/auth/me'),

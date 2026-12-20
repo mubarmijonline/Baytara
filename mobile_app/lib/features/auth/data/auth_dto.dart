@@ -129,6 +129,7 @@ class DeviceList {
     required this.maxDevices,
     this.allowance = const SwapAllowance(),
     this.swapRequest,
+    this.requestToken,
   });
 
   factory DeviceList.fromJson(Map<String, dynamic> json) => DeviceList(
@@ -138,15 +139,23 @@ class DeviceList {
         ],
         maxDevices: (json['max_devices'] as num?)?.toInt() ?? 2,
         allowance: SwapAllowance.fromJson(json),
-        swapRequest: json['swap_request'] is Map<String, dynamic>
-            ? DeviceSwapRequest.fromJson(json['swap_request'] as Map<String, dynamic>)
-            : null,
+        // The list endpoint calls a waiting request `swap_request`; the sign-in refusal
+        // calls it `reset_request`, because from there only a reset can be asked for.
+        swapRequest: switch (json['swap_request'] ?? json['reset_request']) {
+          final Map<String, dynamic> request => DeviceSwapRequest.fromJson(request),
+          _ => null,
+        },
+        requestToken: json['request_token'] as String?,
       );
 
   final List<UserDevice> devices;
   final int maxDevices;
   final SwapAllowance allowance;
   final DeviceSwapRequest? swapRequest;
+
+  /// Only on a sign-in refusal: lets this person ask an admin to reset their devices
+  /// without a session (POST /auth/device-reset-requests). Good for an hour.
+  final String? requestToken;
 
   DeviceList copyWith({
     List<UserDevice>? devices,
@@ -158,6 +167,7 @@ class DeviceList {
         maxDevices: maxDevices,
         allowance: allowance ?? this.allowance,
         swapRequest: swapRequest ?? this.swapRequest,
+        requestToken: requestToken,
       );
 }
 

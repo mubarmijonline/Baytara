@@ -216,6 +216,12 @@ def demo():
         from app.models import Setting
         db.session.merge(Setting(key="mobile_requires_app", value=True))
         db.session.commit()
+    # Android is app-only at once; an iPhone keeps Safari until its app is published.
+    assert c.post("/api/v1/video/playback", json={"lesson_id": vid_id},
+                  headers={**h, "User-Agent": ios_safari}).status_code == 200
+    with app.app_context():
+        db.session.merge(Setting(key="ios_app_live", value=True))
+        db.session.commit()
     for agent in (ios_safari, android):
         r = c.post("/api/v1/video/playback", json={"lesson_id": vid_id},
                    headers={**h, "User-Agent": agent})

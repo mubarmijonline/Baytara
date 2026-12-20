@@ -123,6 +123,35 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
     }
   }
 
+  /// From the sign-in refusal: someone the cap keeps out of every device asks for a reset
+  /// (client, 2026-12-19). What happened is shown in place of the form.
+  String? _resetOutcome;
+
+  Future<void> _askReset() async {
+    final l = L10n.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final request = await ref.read(authControllerProvider).requestDeviceReset(
+            token: _list!.requestToken!,
+            reason: _reason.text.trim(),
+          );
+      if (!mounted) return;
+      setState(() => _list = _list?.copyWith(swapRequest: request));
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => switch (e.code) {
+            ApiErrorCode.notAtLimit => _resetOutcome = l.devicesResetFree,
+            ApiErrorCode.invalidRequestToken => _resetOutcome = l.devicesResetExpired,
+            _ => _error = e.code.message(l),
+          });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _askAdmin() async {
     setState(() {
       _busy = true;
@@ -302,6 +331,47 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                     ],
                   ),
                 ),
+            ],
+
+            // Asking for a reset without a session, with the refusal's token. Older servers
+            // send no token, and then this stays out of the way.
+            if (widget.blocking && list?.requestToken != null) ...[
+              const SizedBox(height: 4),
+              _Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_resetOutcome != null)
+                      Text(_resetOutcome!,
+                          style: const TextStyle(
+                              fontSize: 13.5, height: 1.9, fontWeight: FontWeight.w700))
+                    else if (pending?.isPending ?? false)
+                      Text(l.devicesResetSentBlocked,
+                          style: const TextStyle(
+                              fontSize: 13.5, height: 1.9, fontWeight: FontWeight.w700))
+                    else ...[
+                      Text(l.devicesResetAsk,
+                          style: const TextStyle(
+                              fontSize: 13.5, height: 1.9, color: BrandColors.ink2)),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: _reason,
+                        maxLines: 2,
+                        maxLength: 500,
+                        decoration: InputDecoration(
+                          labelText: l.devicesResetReason,
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      OutlinedButton(
+                        onPressed: _busy ? null : _askReset,
+                        child: Text(l.devicesResetAskButton),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ],
 
             if (widget.blocking) ...[
