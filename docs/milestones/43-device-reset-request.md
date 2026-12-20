@@ -59,3 +59,10 @@ without the FairPlay certificate iOS is not hardware-protected. The iPhone app i
 App Store. So an iPhone owner cannot watch protected video anywhere today, and is told only
 "browser not supported". This predates milestone 43; `ios_app_live` changes nothing until the
 iPhone app is out. Raised with Omar for the client.
+
+## Follow-up 2026-12-21: iPhone allowed through the strict rule
+
+Omar's call, for now: `strict_refuses()` (utils.py) leaves iPhone and iPad browsers out of the
+strict rule, so iPhone Safari plays paid video again (VdoCipher's own iOS encryption, no
+hardware DRM). Computers stay on Edge, Android browsers on the app. When the iPhone app is
+published, turning on `ios_app_live` sends iPhone browsers to the app.

@@ -355,6 +355,8 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
   then gets "use the Baytara app" and a link to the app page instead of a protected video. It
   applies on Android at once and on iPhone and iPad only once a second switch says the iPhone
   app is in the App Store, so an iPhone owner is never left with nowhere to watch.
+  For now the strict switch also leaves iPhone and iPad browsers out (Omar, 2026-12-21): without
+  the Apple certificate none counts as protected, and with no iPhone app they had nowhere to watch.
 - **On the web page:** losing focus pauses and covers the picture; save, view-source and print
   shortcuts are blocked and logged; right-click, drag and copy are blocked.
 - **Android app:** on the player and the book reader, screenshots are refused and screen recordings

@@ -22,6 +22,7 @@ from ...services.video_monitoring import (
     trusted_request_ip,
 )
 from ...utils import (app_required, baytara_app, fairplay_enabled, inapp_webview, mac_safari,
+                      strict_refuses,
                       mac_without_safari,
                       platform_class, protected_browser, req_lang, strict_browser_policy)
 
@@ -260,7 +261,7 @@ def capabilities():
             blocked = "mac_needs_chrome"
         elif inapp_webview(ua):
             blocked = "unsupported_browser"
-        elif strict_browser_policy() and not protected_browser(ua):
+        elif strict_refuses(ua):
             blocked = "browser_not_supported"
     return jsonify(protected=protected_browser(ua), blocked=blocked,
                    platform=platform_class(ua), recommend=_recommended_browser(ua))
@@ -341,7 +342,7 @@ def playback():
             return deny("mac_needs_chrome", 403)
         if inapp_webview(user_agent):
             return deny("unsupported_browser", 403)
-        if strict_browser_policy() and not protected_browser(user_agent):
+        if strict_refuses(user_agent):
             # Strictest web setting: only browsers whose DRM is hardware-enforced. Keeps
             # Windows Chrome/Firefox and Linux out, where a desktop recorder captures
             # picture and sound at full quality.

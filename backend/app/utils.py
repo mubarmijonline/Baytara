@@ -223,6 +223,20 @@ def app_required(ua=None):
     return ios_app_live() if platform_class(ua) == "ios" else True
 
 
+def strict_refuses(ua=None):
+    """True when the strict browser rule (hardware DRM only) refuses this browser.
+
+    iPhone and iPad are left out for now (Omar, 2026-12-21). Without the FairPlay certificate
+    no iOS browser counts as hardware-protected, and the iPhone app is not in the App Store,
+    so the rule left iPhone owners nowhere to watch what they had paid for. Once the app is
+    out, `ios_app_live` sends iPhone browsers to it instead (app_required).
+    """
+    ua = _ua(ua)
+    if not strict_browser_policy() or protected_browser(ua):
+        return False
+    return platform_class(ua) != "ios"
+
+
 def renewal_percent():
     """Global renewal fee as a percent of course price (admin-set, default 30%)."""
     from .models import Setting
