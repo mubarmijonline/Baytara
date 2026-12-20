@@ -1,6 +1,7 @@
 # 44 - Play from the picture, progress on thumbnails, whole pictures
 
-**Status:** built and tested 2026-12-17, for the next app release (Android and iPhone).
+**Status:** built and tested 2026-12-17; merged into main 2026-12-21 with milestone 43, API
+live that day. Ships in Android 1.0.5 (24).
 
 The owner's notes from the iPhone, applied to the whole app:
 
@@ -24,6 +25,7 @@ The owner's notes from the iPhone, applied to the whole app:
 
 Deploy the API first (no migration), then the apps.
 
-- [x] Backend and app tests; analyze clean.
+- [x] Backend and app tests; analyze clean. Again after the merge with milestone 43: app 327, full backend suite.
+- [x] API deployed 2026-12-21 (`GET /video/progress`).
 - [x] Looked at on an iPhone and an iPad simulator.
 - [ ] On a phone: stop a video part way, go back, and the bar is there; tap the picture.

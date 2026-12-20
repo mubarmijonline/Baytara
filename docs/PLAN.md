@@ -6,6 +6,11 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 44: play from the picture, progress on thumbnails
+
+See `docs/milestones/44-play-progress-and-whole-pictures.md`. Merged into main 2026-12-21 and
+built into Android 1.0.5 (24) together with the app half of milestone 43.
+
 ## In flight, milestone 43: device reset request from the sign-in refusal
 
 See `docs/milestones/43-device-reset-request.md`. The device-limit refusal carries an hour-long
