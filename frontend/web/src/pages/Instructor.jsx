@@ -22,7 +22,7 @@ export default function Instructor() {
     [ins.courses, 'دورة'],
     [ins.lessons, 'فيديو'],
     [hours, 'ساعة محتوى'],
-    [ins.students, 'متعلّم'],
+    // Learner counts are not shown to students (client, 2026-12-21): a small number puts people off, and a large one invites counting. Admins and instructors see them on their dashboards.
   ].filter(([n]) => n > 0);
 
   return (

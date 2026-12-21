@@ -109,3 +109,28 @@ it('the play control drives the video', () => {
   fireEvent.click(screen.getByTestId('local-video-play'));
   expect(video.play).toHaveBeenCalled();
 });
+
+it('skips ten seconds either way and steps through the speeds', () => {
+  // Client, 2026-12-21: speed and 10-second skip were missing from the website player.
+  render(<LocalHlsPlayer playback={playback} title="Lesson" />);
+  const video = document.querySelector('video');
+  Object.defineProperty(video, 'duration', { configurable: true, value: 300 });
+  video.currentTime = 50;
+
+  fireEvent.click(screen.getByTestId('local-video-forward'));
+  expect(video.currentTime).toBe(60);
+  fireEvent.click(screen.getByTestId('local-video-back'));
+  fireEvent.click(screen.getByTestId('local-video-back'));
+  expect(video.currentTime).toBe(40);
+  video.currentTime = 4;
+  fireEvent.click(screen.getByTestId('local-video-back'));
+  expect(video.currentTime).toBe(0);
+
+  const speed = screen.getByTestId('local-video-speed');
+  expect(speed).toHaveTextContent('1x');
+  fireEvent.click(speed);
+  expect(video.playbackRate).toBe(1.25);
+  expect(speed).toHaveTextContent('1.25x');
+  for (let i = 0; i < 4; i += 1) fireEvent.click(speed);
+  expect(video.playbackRate).toBe(1);
+});

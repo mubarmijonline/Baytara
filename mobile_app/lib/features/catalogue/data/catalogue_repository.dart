@@ -203,6 +203,21 @@ class CatalogueRepository {
   /// The platform's own clips, for the home page's "getting started" strip: the same
   /// request the website's home makes. Filed under no specialty, and in the order the
   /// admin pinned them, newest first after that.
+  /// "Free lectures for verified veterinarians" (client, 2026-12-21): the vet_free videos.
+  Future<List<Video>> vetLectures({int limit = 4}) async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>(
+        '/videos',
+        queryParameters: {'access_type': 'vet_free', 'per_page': limit, ..._reader},
+      );
+      return Paged.fromJson(res.data!, 'videos', Video.fromJson)
+          .where(_mayShowVideo)
+          .items;
+    } catch (e) {
+      throw asApiException(e);
+    }
+  }
+
   Future<List<Video>> platformVideos({int limit = 4}) async {
     try {
       final res = await _dio.get<Map<String, dynamic>>(

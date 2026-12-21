@@ -43,6 +43,7 @@ class HomeScreen extends ConsumerWidget {
     final categories = ref.watch(categoriesProvider);
     final instructors = ref.watch(instructorsProvider);
     final platformVideos = ref.watch(platformVideosProvider).value ?? const <Video>[];
+    final vetLectures = ref.watch(vetLecturesProvider).value ?? const <Video>[];
     final session = ref.watch(sessionProvider);
 
     // Only asked for when signed in: the endpoint 401s otherwise, and the hero shows the
@@ -63,6 +64,7 @@ class HomeScreen extends ConsumerWidget {
             ..invalidate(categoriesProvider)
             ..invalidate(instructorsProvider)
             ..invalidate(platformVideosProvider)
+            ..invalidate(vetLecturesProvider)
             ..invalidate(learningSummaryProvider);
           await Future.wait([
             ref.read(coursesProvider.notifier).refresh(),
@@ -141,6 +143,35 @@ class HomeScreen extends ConsumerWidget {
                     child: Column(
                       children: [
                         for (final v in platformVideos)
+                          VideoCard(
+                            video: v,
+                            onTap: () => context.push('/videos/${v.id}'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+            // Free full-length lectures for verified vets (client, 2026-12-21). Titled so the
+            // heading itself says what verifying gets you; a locked card explains the rest.
+            if (vetLectures.isNotEmpty)
+              SliverToBoxAdapter(
+                child: HomeSection(
+                  title: l.vetLecturesTitle,
+                  subtitle: l.vetLecturesSubtitle,
+                  actionLabel: l.seeAll,
+                  onAction: () {
+                    ref
+                        .read(videosProvider.notifier)
+                        .apply(const VideoQuery(accessType: 'vet_free'));
+                    context.go('/videos');
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Column(
+                      children: [
+                        for (final v in vetLectures)
                           VideoCard(
                             video: v,
                             onTap: () => context.push('/videos/${v.id}'),

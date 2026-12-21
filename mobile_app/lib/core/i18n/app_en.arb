@@ -637,5 +637,7 @@
   "devicesResetSentBlocked": "Your request is with the team. Once they approve it, sign in again.",
   "devicesResetFree": "A device has been removed from your account. Go back and sign in again now.",
   "devicesResetExpired": "This request has expired. Go back, sign in again, then send it.",
-  "videoWatched": "{percent}% watched"
+  "videoWatched": "{percent}% watched",
+  "vetLecturesTitle": "Free lectures for verified veterinarians",
+  "vetLecturesSubtitle": "Full scientific lectures by the platform's vets, free for every verified veterinarian."
 }

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import VideoCard from '../components/VideoCard.jsx';
 import CourseCard from '../components/CourseCard.jsx';
 import { Container } from '../components/Primitives.jsx';
 import { useI18n } from '../lib/i18n.jsx';
-import { mapCourse, useFetch, webapi } from '../lib/api.js';
+import { isAuthed, mapCourse, useFetch, webapi } from '../lib/api.js';
+import { useAuth } from '../lib/auth.jsx';
 import { colors } from '../theme/tokens.js';
 import { categoryImage } from '../lib/category-images.js';
 
@@ -49,6 +50,24 @@ function Chip({ active, image, label, count, onClick }) {
   );
 }
 
+// The client's own section (2026-12-21): full-length lectures that cost nothing but need a
+// verified vet, gathered under one heading so nobody takes them for promo clips, and so the
+// heading itself says what verifying gets you. They are the videos whose access type is
+// "free for verified vets" (vet_free); an admin files one there by choosing that type.
+const LECTURES = 'vet_free';
+
+function VerifyForLectures({ t }) {
+  const { user } = useAuth();
+  if (user?.is_baytarian) return null;
+  const to = isAuthed() ? '/pricing' : `/auth?next=${encodeURIComponent('/videos?access_type=vet_free')}`;
+  return (
+    <Link to={to} data-testid="vet-lectures-verify"
+      style={{ display: 'inline-block', marginTop: 12, background: colors.accent, color: '#fff', padding: '9px 16px', borderRadius: 10, fontWeight: 800, fontSize: 14, textDecoration: 'none' }}>
+      {t('video.vetLecturesVerify')}
+    </Link>
+  );
+}
+
 export default function Videos() {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
@@ -74,6 +93,21 @@ export default function Videos() {
   const pages = catalog.data?.pages || 1;
   const total = catalog.data?.total ?? 0;
   const filtered = !!(category || access || duration || search);
+  const lecturesOnly = access === LECTURES;
+  // The section on the plain library, first page only; a filtered list is the user's own.
+  const lectures = useFetch(
+    () => (!filtered && page === 1 ? webapi.videos({ access_type: LECTURES, per_page: 6 }) : Promise.resolve(null)),
+    [filtered, page],
+  );
+  const lectureItems = lectures.data?.videos || [];
+
+  function showLectures() {
+    setAccess(LECTURES);
+    setPage(1);
+    const next = new URLSearchParams(params);
+    next.set('access_type', LECTURES);
+    setParams(next, { replace: true });
+  }
 
   function submit(event) {
     event.preventDefault();
@@ -119,11 +153,12 @@ export default function Videos() {
         <Container className="videos-page-header" style={{ padding: '24px 24px 20px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 28, flexWrap: 'wrap' }}>
           <div>
             <h1 className="videos-page-title" style={{ margin: '0 0 6px', fontSize: 27, fontWeight: 700, color: colors.utilityBar, letterSpacing: '-.5px' }}>
-              {t('video.libraryTitle')}
+              {lecturesOnly ? t('video.vetLecturesTitle') : t('video.libraryTitle')}
             </h1>
             <p className="videos-page-copy" style={{ margin: 0, fontSize: 14.5, color: colors.muted }}>
-              {t('video.librarySubtitle')}
+              {lecturesOnly ? t('video.vetLecturesSubtitle') : t('video.librarySubtitle')}
             </p>
+            {lecturesOnly && <VerifyForLectures t={t} />}
           </div>
           <form className="videos-search-form" onSubmit={submit} style={{ display: 'flex', gap: 8, width: 420, maxWidth: '100%' }}>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, height: 46, padding: '0 14px', border: '1px solid #dfe2ec', borderRadius: 11, background: '#fafbfd' }}>
@@ -201,6 +236,26 @@ export default function Videos() {
             </button>
           )}
         </div>
+
+        {lectureItems.length > 0 && (
+          <section data-testid="vet-lectures" className="vet-lectures"
+            style={{ marginBottom: 30, padding: 20, borderRadius: 16, background: colors.surfaceAlt, border: `1px solid ${colors.line}` }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap', marginBottom: 16 }}>
+              <div style={{ maxWidth: 640 }}>
+                <h2 style={{ margin: '0 0 6px', fontSize: 21, fontWeight: 800, color: colors.utilityBar }}>{t('video.vetLecturesTitle')}</h2>
+                <p style={{ margin: 0, fontSize: 14, lineHeight: 1.8, color: colors.muted }}>{t('video.vetLecturesSubtitle')}</p>
+                <VerifyForLectures t={t} />
+              </div>
+              <button type="button" onClick={showLectures}
+                style={{ background: 'none', border: `1.5px solid ${colors.accent}`, color: colors.accent, borderRadius: 10, padding: '8px 14px', fontWeight: 800, cursor: 'pointer' }}>
+                {t('video.vetLecturesAll')}
+              </button>
+            </div>
+            <div className="video-grid videos-grid">
+              {lectureItems.map((video) => <VideoCard key={video.id} video={video} />)}
+            </div>
+          </section>
+        )}
 
         {category && courseItems.length > 0 && (
           <section className="videos-category-courses" style={{ marginBottom: 30 }}>

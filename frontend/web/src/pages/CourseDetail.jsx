@@ -196,7 +196,7 @@ export default function CourseDetail() {
     course.video_minutes > 0 && (hours > 0
       ? { value: hours, label: t('course.hoursUnit') }
       : { value: course.video_minutes, label: t('common.minutesShort') }),
-    course.enrolled_count > 0 && { value: compact(course.enrolled_count, lang), label: t('home.learners') },
+    // Learner counts are not shown to students (client, 2026-12-21): a small number puts people off, and a large one invites counting. Admins and instructors see them on their dashboards.
   ].filter(Boolean);
 
   return (
@@ -325,8 +325,9 @@ export default function CourseDetail() {
                       <div style={{ fontSize: 12, color: colors.muted2, marginTop: 2 }}>{t('paths.coursesUnit')}</div>
                     </div>
                     <div style={{ border: `1px solid ${colors.line}`, borderRadius: 10, padding: '11px 13px' }}>
-                      <div style={{ fontSize: 16, fontWeight: 700, color: DARK }}>{compact(instructor.students, lang)}</div>
-                      <div style={{ fontSize: 12, color: colors.muted2, marginTop: 2 }}>{t('home.learners')}</div>
+                      {/* Lessons, not learners: counts are not shown to students (client, 2026-12-21). */}
+                      <div style={{ fontSize: 16, fontWeight: 700, color: DARK }}>{instructor.lessons || 0}</div>
+                      <div style={{ fontSize: 12, color: colors.muted2, marginTop: 2 }}>{t('course.lessonsUnit')}</div>
                     </div>
                   </div>
                   {instructor.bio && <p style={{ margin: '0 0 14px', fontSize: 13.5, lineHeight: 1.8, color: colors.muted }}>{instructor.bio}</p>}

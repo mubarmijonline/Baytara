@@ -95,7 +95,8 @@ it('renders the catalogue from the API and the CMS, with real counts only', asyn
   expect(screen.getByText('★ 4.9')).toBeVisible();
   expect(screen.getByText('26 lessons')).toBeVisible();
   expect(screen.getByText('7 hours')).toBeVisible();
-  expect(screen.getByText('21K learners')).toBeVisible();
+  // Learner counts are for admins and instructors only (client, 2026-12-21).
+  expect(screen.queryByText(/learners/)).not.toBeInTheDocument();
   expect(screen.getByText('349 EGP')).toBeVisible();
   expect(screen.getByRole('link', { name: 'Learning bundles' })).toHaveAttribute('href', '/bundles');
 

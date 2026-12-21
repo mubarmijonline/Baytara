@@ -6,6 +6,11 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 45: pre-launch notes of 2026-12-21
+
+See `docs/milestones/45-prelaunch-notes.md`: player speed and skip, verified badge in the app,
+upload routes in the admin, learner counts hidden, free lectures for verified vets.
+
 ## In flight, milestone 44: play from the picture, progress on thumbnails
 
 See `docs/milestones/44-play-progress-and-whole-pictures.md`. Merged into main 2026-12-21 and

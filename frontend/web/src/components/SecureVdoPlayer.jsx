@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { SPEEDS } from './LocalHlsPlayer.jsx';
 import { auth } from '../lib/api.js';
 import { startAudioWatermark, watermarkState } from '../lib/audioWatermark.js';
 import { diagEnabled, diagLog } from '../lib/diag.js';
@@ -43,8 +44,43 @@ function playerUrl(playback) {
   return `https://player.vdocipher.com/v2/?otp=${encodeURIComponent(playback.otp)}&playbackInfo=${encodeURIComponent(playback.playbackInfo)}`;
 }
 
+// Speed and 10-second skip for VdoCipher lessons (client, 2026-12-21). VdoCipher documents
+// player.video as an HTMLVideoElement proxy with playbackRate and currentTime, and no
+// setting for these buttons, so they are drawn here, small, in the top corner of the player.
+function PlayerExtras({ playerRef }) {
+  const [rate, setRate] = useState(1);
+  const video = () => playerRef.current?.video;
+  const skip = async (delta) => {
+    const v = video();
+    if (!v) return;
+    try {
+      const now = Number(await Promise.resolve(v.currentTime)) || 0;
+      v.currentTime = Math.max(0, now + delta);
+    } catch { /* the player is not ready yet */ }
+  };
+  const step = () => {
+    const v = video();
+    if (!v) return;
+    const next = SPEEDS[(SPEEDS.indexOf(rate) + 1) % SPEEDS.length] || 1;
+    try { v.playbackRate = next; setRate(next); } catch { /* not ready */ }
+  };
+  const btn = {
+    background: 'rgba(16,21,44,.72)', color: '#fff', border: 0, borderRadius: 8, padding: '5px 9px',
+    fontSize: 12.5, fontWeight: 800, cursor: 'pointer', fontVariantNumeric: 'tabular-nums',
+  };
+  return (
+    <div className="vdo-extras" data-testid="vdo-extras"
+      style={{ position: 'absolute', top: 10, insetInlineStart: 10, zIndex: 3, display: 'flex', gap: 6, direction: 'ltr' }}>
+      <button type="button" style={btn} aria-label="رجوع ١٠ ثوانٍ" onClick={() => skip(-10)}>-10s</button>
+      <button type="button" style={btn} aria-label={`سرعة التشغيل ${rate}x`} data-testid="vdo-speed" onClick={step}>{`${rate}x`}</button>
+      <button type="button" style={btn} aria-label="تقديم ١٠ ثوانٍ" onClick={() => skip(10)}>+10s</button>
+    </div>
+  );
+}
+
 export default function SecureVdoPlayer({ playback, title, onEnded, onSecurityError, autoPlay = false }) {
   const iframeRef = useRef(null);
+  const playerRef = useRef(null);
 
   useEffect(() => {
     const blockShortcut = (event) => {
@@ -106,6 +142,7 @@ export default function SecureVdoPlayer({ playback, title, onEnded, onSecurityEr
     loadPlayerApi().then((VdoPlayer) => {
       if (!active) return;
       player = VdoPlayer.getInstance(iframeRef.current);
+      playerRef.current = player;
       const resumeAt = Math.max(0, Math.round(Number(playback.resume_position_seconds) || 0));
       if (resumeAt > 0) {
         try {
@@ -242,6 +279,7 @@ export default function SecureVdoPlayer({ playback, title, onEnded, onSecurityEr
       allowFullScreen
       referrerPolicy="strict-origin-when-cross-origin"
     />
+    <PlayerExtras playerRef={playerRef} />
     </div>
   );
 }

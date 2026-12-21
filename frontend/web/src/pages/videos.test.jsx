@@ -57,6 +57,8 @@ beforeEach(() => {
     // The home page also asks for the platform's own clips (no category). The fixture
     // video has one, so the real API would not return it here either.
     if (url.includes('uncategorized=1')) return json({ videos: [], total: 0, page: 1, pages: 1 });
+    // The free-lectures section asks for vet_free videos on its own; the fixture is not one.
+    if (url.includes('access_type=vet_free')) return json({ videos: [], total: 0, page: 1, pages: 1 });
     if (url.includes('/videos')) return json({ videos: [video], total: 1, page: 1, pages: 1 });
     return json({});
   }));
@@ -193,6 +195,7 @@ it('retries a public catalog request anonymously when the stored token is stale'
     // The home page also asks for the platform's own clips (no category). The fixture
     // video has one, so the real API would not return it here either.
     if (url.includes('uncategorized=1')) return json({ videos: [], total: 0, page: 1, pages: 1 });
+    if (url.includes('access_type=vet_free')) return json({ videos: [], total: 0, page: 1, pages: 1 });
     if (url.includes('/videos')) {
       catalogRequests += 1;
       if (options.headers?.Authorization) return json({ error: 'unauthorized' }, 401);
