@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, redirect, request, current_app
@@ -6,7 +7,7 @@ from flask_jwt_extended import get_jwt_identity, jwt_required, verify_jwt_in_req
 
 from ...extensions import db
 from ...models import (
-    Bundle, Course, Enrollment, Lesson, Payment, User, VideoEntitlement, push_notification,
+    Bundle, Course, Enrollment, Lesson, Payment, Setting, User, VideoEntitlement, push_notification,
 )
 from ...models.payment import PAYMENT_KINDS
 from ...models.learning import merge_access_expiry
@@ -229,15 +230,30 @@ def payment_quote():
     return jsonify(**body)
 
 
-def _viewer_is_admin():
-    """Whether the caller is a signed-in admin. Public routes ask this optionally."""
+# Accounts an admin lets pay in Kashier's test mode besides the admins themselves: the
+# client wanted to test buying from an ordinary student account, which sees the buy button
+# an admin never does (client, 2026-12-21). Emails, separated by commas, spaces or lines.
+# Prefixed secret_ so the public /settings never shows who they are.
+PAYMENT_TESTERS_KEY = "secret_kashier_test_accounts"
+
+
+def _payment_testers():
+    row = db.session.get(Setting, PAYMENT_TESTERS_KEY)
+    value = row.value if row and isinstance(row.value, str) else ""
+    return {part.strip().lower() for part in re.split(r"[\s,;]+", value) if part.strip()}
+
+
+def _viewer_may_test_pay():
+    """A signed-in admin, or an account on the admin's payment-tester list."""
     try:
         verify_jwt_in_request(optional=True)
         identity = get_jwt_identity()
-    except Exception:  # noqa: BLE001 - a bad or expired token is simply "not an admin"
+    except Exception:  # noqa: BLE001 - a bad or expired token is simply "not allowed"
         return False
     user = db.session.get(User, int(identity)) if identity else None
-    return bool(user and user.role == "admin" and user.is_active)
+    if not user or not user.is_active:
+        return False
+    return user.role == "admin" or (user.email or "").lower() in _payment_testers()
 
 
 def active_gateway():
@@ -246,11 +262,12 @@ def active_gateway():
     Kashier wins when its keys are present: it is the one being onboarded, and having
     both configured at once is a migration window, not a permanent state.
 
-    In Kashier's test mode only admins get it. Test mode accepts Kashier's published test
-    cards, and a test payment is signed as validly as a real one, so offering it to the
-    public would hand out courses for a card number anyone can look up.
+    In Kashier's test mode only admins and the accounts they list as payment testers get it.
+    Test mode accepts Kashier's published test cards, and a test payment is signed as validly
+    as a real one, so offering it to the public would hand out courses for a card number
+    anyone can look up.
     """
-    if kashier.configured() and (kashier.mode() == "live" or _viewer_is_admin()):
+    if kashier.configured() and (kashier.mode() == "live" or _viewer_may_test_pay()):
         return "kashier"
     if fawaterk.configured():
         return "fawaterk"
