@@ -48,6 +48,10 @@ final platformVideosProvider = FutureProvider<List<Video>>(
   (ref) => ref.watch(catalogueRepositoryProvider).platformVideos(),
 );
 
+final vetLecturesProvider = FutureProvider<List<Video>>(
+  (ref) => ref.watch(catalogueRepositoryProvider).vetLectures(),
+);
+
 final instructorsProvider = FutureProvider<List<InstructorRef>>(
   (ref) => ref.watch(catalogueRepositoryProvider).instructors(),
 );

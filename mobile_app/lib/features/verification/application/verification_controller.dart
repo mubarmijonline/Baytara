@@ -11,6 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_error.dart';
 import '../../../core/providers.dart';
+import '../../auth/application/auth_controller.dart';
+import '../../auth/domain/session.dart';
 import '../data/verification_dto.dart';
 import '../data/verification_repository.dart';
 
@@ -18,9 +20,16 @@ final verificationRepositoryProvider = Provider<VerificationRepository>(
   (ref) => VerificationRepository(client: ref.watch(apiClientProvider)),
 );
 
-final verificationStatusProvider = FutureProvider<VerificationStatus>(
-  (ref) => ref.watch(verificationRepositoryProvider).status(),
-);
+final verificationStatusProvider = FutureProvider<VerificationStatus>((ref) async {
+  final status = await ref.watch(verificationRepositoryProvider).status();
+  // The server says verified and the session does not yet: bring the session up to date,
+  // so every screen that reads it stops offering verification.
+  final session = ref.read(sessionProvider);
+  if (status.isBaytarian && session is SessionSignedIn && !session.user.isBaytarian) {
+    unawaited(ref.read(authControllerProvider).refreshUser());
+  }
+  return status;
+});
 
 enum VerificationStage { idle, uploading, reading, done, error }
 

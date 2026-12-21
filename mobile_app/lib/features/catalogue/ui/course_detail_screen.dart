@@ -146,10 +146,7 @@ class _Content extends ConsumerWidget {
                       icon: Icons.play_circle_outline,
                       text: l.lessonsCount(course.lessonsCount)),
                 if (duration != null) _Meta(icon: Icons.schedule, text: duration),
-                if (course.enrolledCount > 0)
-                  _Meta(
-                      icon: Icons.people_outline,
-                      text: l.enrolledCount(course.enrolledCount)),
+                // No learner count for students (client, 2026-12-21).
                 // How long a purchase lasts is part of an offer, and iOS makes none.
                 if (!StoreRules.readerMode)
                   _Meta(

@@ -1,4 +1,4 @@
-import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { Maximize, Minimize, Pause, Play, RotateCcw, RotateCw, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import { auth } from '../lib/api.js';
@@ -27,11 +27,17 @@ function formatTime(seconds) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+// Speeds offered, in the order a tap on the speed button steps through them (client,
+// 2026-12-21: speed and 10-second skip were missing from the website player).
+export const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
+const SKIP_SECONDS = 10;
+
 function ControlBar({ videoRef, shellRef, fullscreen, onToggleFullscreen }) {
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const [muted, setMuted] = useState(false);
+  const [rate, setRate] = useState(1);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -41,8 +47,9 @@ function ControlBar({ videoRef, shellRef, fullscreen, onToggleFullscreen }) {
       setCurrent(video.currentTime || 0);
       setDuration(Number.isFinite(video.duration) ? video.duration : 0);
       setMuted(video.muted);
+      setRate(video.playbackRate || 1);
     };
-    const events = ['play', 'pause', 'timeupdate', 'durationchange', 'volumechange', 'ended', 'loadedmetadata'];
+    const events = ['play', 'pause', 'timeupdate', 'durationchange', 'volumechange', 'ended', 'loadedmetadata', 'ratechange'];
     events.forEach((name) => video.addEventListener(name, sync));
     sync();
     return () => events.forEach((name) => video.removeEventListener(name, sync));
@@ -86,6 +93,23 @@ function ControlBar({ videoRef, shellRef, fullscreen, onToggleFullscreen }) {
         {playing ? <Pause size={20} /> : <Play size={20} />}
       </button>
 
+      <button type="button" style={btn} aria-label="رجوع ١٠ ثوانٍ" data-testid="local-video-back"
+        onClick={() => {
+          const video = videoRef.current;
+          if (video) video.currentTime = Math.max(0, (video.currentTime || 0) - SKIP_SECONDS);
+        }}>
+        <RotateCcw size={18} />
+      </button>
+      <button type="button" style={btn} aria-label="تقديم ١٠ ثوانٍ" data-testid="local-video-forward"
+        onClick={() => {
+          const video = videoRef.current;
+          if (!video) return;
+          const end = Number.isFinite(video.duration) ? video.duration : Infinity;
+          video.currentTime = Math.min(end, (video.currentTime || 0) + SKIP_SECONDS);
+        }}>
+        <RotateCw size={18} />
+      </button>
+
       {/* Hidden below 360px of bar rather than allowed to squeeze the controls out. */}
       <span className="local-player-time"
         style={{ color: '#fff', fontSize: 12.5, fontVariantNumeric: 'tabular-nums',
@@ -102,6 +126,19 @@ function ControlBar({ videoRef, shellRef, fullscreen, onToggleFullscreen }) {
         }}
         style={{ flex: '1 1 40px', minWidth: 0, accentColor: '#3048A0', cursor: 'pointer' }}
       />
+
+      <button type="button" data-testid="local-video-speed"
+        style={{ ...btn, fontSize: 12.5, fontWeight: 800, minWidth: 38, fontVariantNumeric: 'tabular-nums' }}
+        aria-label={`سرعة التشغيل ${rate}x`}
+        onClick={() => {
+          const video = videoRef.current;
+          if (!video) return;
+          const next = SPEEDS[(SPEEDS.indexOf(video.playbackRate) + 1) % SPEEDS.length] || 1;
+          video.playbackRate = next;
+          setRate(next);
+        }}>
+        {`${rate}x`}
+      </button>
 
       <button type="button" style={btn} aria-label={muted ? 'تشغيل الصوت' : 'كتم الصوت'}
         onClick={() => {

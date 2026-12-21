@@ -192,6 +192,23 @@ class AuthController {
     }
   }
 
+  /// Asks the server who the user is now and stores the answer.
+  ///
+  /// The session holds the user as they were at sign-in or the last cold start. Anything an
+  /// admin or the card reader changes in between, verification above all, stayed invisible
+  /// until the app was restarted: "My account" kept offering to verify an account the
+  /// verify screen called verified (client, 2026-12-21). A failure keeps what is cached.
+  Future<void> refreshUser() async {
+    if (_ref.read(sessionProvider) is! SessionSignedIn) return;
+    try {
+      final user = await _repo.me();
+      _session.signedIn(user);
+      await _cache(_ref.read(secureStoreProvider), user);
+    } on ApiException {
+      // Offline, or the session ended; the interceptor deals with the latter.
+    }
+  }
+
   /// Saves the phone the gate collected and updates the session, which releases the guard.
   Future<void> submitPhone(String e164) async {
     final user = await _repo.setPhone(e164);

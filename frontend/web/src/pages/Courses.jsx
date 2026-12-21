@@ -308,7 +308,7 @@ function CourseRow({ course, index, t, lang, onOpen }) {
     course.rating != null && { key: 'rating', gold: true, label: `★ ${course.rating}` },
     course.lessons > 0 && { key: 'lessons', label: t('catalog.lessonsCount', { n: course.lessons }) },
     course.hours > 0 && { key: 'hours', label: t('catalog.hoursCount', { n: course.hours }) },
-    Number(course.learners) > 0 && { key: 'learners', label: t('catalog.learnersCount', { n: compact(Number(course.learners), lang) }) },
+    // Learner counts are not shown to students (client, 2026-12-21): a small number puts people off, and a large one invites counting. Admins and instructors see them on their dashboards.
   ].filter(Boolean);
 
   return (

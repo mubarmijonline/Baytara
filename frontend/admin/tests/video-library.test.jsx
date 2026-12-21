@@ -463,6 +463,8 @@ it('keeps the uploaded provider ID visible when local import fails', async () =>
   await user.type(screen.getByLabelText('Arabic title'), 'Exam');
   await user.type(screen.getByLabelText('Arabic description'), 'Notes');
   await user.selectOptions(screen.getByLabelText('Category'), '1');
+  // The page asks where the file goes; these tests are about the VdoCipher route.
+  await user.selectOptions(screen.getByTestId('video-where'), 'vdocipher');
   await user.upload(screen.getByLabelText('Video file'), new File(['video'], 'exam.mp4', { type: 'video/mp4' }));
   await user.click(screen.getByRole('button', { name: /upload video/i }));
 
@@ -491,6 +493,8 @@ it('does not claim partial upload success when the signed XHR fails', async () =
   await user.type(screen.getByLabelText('Arabic title'), 'Exam');
   await user.type(screen.getByLabelText('Arabic description'), 'Notes');
   await user.selectOptions(screen.getByLabelText('Category'), '1');
+  // The page asks where the file goes; these tests are about the VdoCipher route.
+  await user.selectOptions(screen.getByTestId('video-where'), 'vdocipher');
   await user.upload(screen.getByLabelText('Video file'), new File(['video'], 'exam.mp4', { type: 'video/mp4' }));
   await user.click(screen.getByRole('button', { name: /upload video/i }));
 
@@ -520,6 +524,8 @@ it('retries a failed import from the stored upload payload without new credentia
   await user.type(screen.getByLabelText('Arabic description'), 'Notes');
   await user.type(screen.getByLabelText('English description'), 'English notes');
   await user.selectOptions(screen.getByLabelText('Category'), '1');
+  // The page asks where the file goes; these tests are about the VdoCipher route.
+  await user.selectOptions(screen.getByTestId('video-where'), 'vdocipher');
   await user.upload(screen.getByLabelText('Video file'), new File(['video'], 'exam.mp4', { type: 'video/mp4' }));
   await user.click(screen.getByRole('button', { name: /upload video/i }));
   expect(await screen.findByRole('button', { name: /retry import/i })).toBeVisible();
@@ -600,6 +606,8 @@ it('retries provider metadata after upload without issuing new credentials', asy
   await user.type(screen.getByLabelText('Arabic title'), 'Exam');
   await user.type(screen.getByLabelText('Arabic description'), 'Notes');
   await user.selectOptions(screen.getByLabelText('Category'), '1');
+  // The page asks where the file goes; these tests are about the VdoCipher route.
+  await user.selectOptions(screen.getByTestId('video-where'), 'vdocipher');
   await user.upload(screen.getByLabelText('Video file'), new File(['video'], 'exam.mp4', { type: 'video/mp4' }));
   await user.click(screen.getByRole('button', { name: /upload video/i }));
   await user.click(await screen.findByRole('button', { name: /retry provider metadata/i }));
@@ -870,4 +878,37 @@ it('uses canonical bilingual catalog metadata and provider-only fallbacks', () =
   expect(screen.getByText('الخيول')).toBeVisible();
   expect(screen.getByText('دورة الخيول')).toBeVisible();
   expect(screen.queryByText('Equine exam')).toBeNull();
+});
+
+
+it('uploads a new free video to the Baytara server when that is chosen, and says so', async () => {
+  // Client, 2026-12-21: new videos went to VdoCipher from this page and to our server from
+  // the upload page, without either saying so. The page now asks, defaulting to our server.
+  const uploads = [];
+  fetch.mockImplementation((input, options = {}) => {
+    const url = String(input);
+    if (url.endsWith('/admin/stats')) return json({ payments: {}, baytarian: {}, courses: {}, users: {} });
+    if (url.endsWith('/admin/videos') && options.method === 'POST') return json({ video: { id: 41 } }, 201);
+    if (url.includes('/admin/courses')) return json({ courses: [] });
+    if (url.endsWith('/categories')) return json({ categories: [{ id: 1, slug: 'equine', name: 'Equine' }] });
+    return json({});
+  });
+  class FakeXhr {
+    constructor() { this.upload = {}; }
+    open(method, url) { uploads.push(url); }
+    setRequestHeader() {}
+    send() { this.status = 202; this.responseText = JSON.stringify({ video: { id: 41, source: 'local', local_status: 'packaging' } }); this.onload?.(); }
+  }
+  vi.stubGlobal('XMLHttpRequest', FakeXhr);
+  const user = userEvent.setup();
+  renderAdmin('/admin/videos/new');
+  await screen.findByText(/catalog metadata/i);
+  expect(screen.getByTestId('video-where')).toHaveValue('local');
+  await user.type(screen.getByLabelText('Arabic title'), 'محاضرة');
+  await user.type(screen.getByLabelText('Arabic description'), 'Notes');
+  await user.selectOptions(screen.getByLabelText('Category'), '1');
+  await user.upload(screen.getByLabelText('Video file'), new File(['video'], 'lecture.mp4', { type: 'video/mp4' }));
+  await user.click(screen.getByRole('button', { name: 'Upload video' }));
+  await waitFor(() => expect(uploads.some((u) => u.includes('/admin/videos/41/upload'))).toBe(true));
+  expect(fetch.mock.calls.some(([input]) => String(input).includes('/upload-credentials'))).toBe(false);
 });

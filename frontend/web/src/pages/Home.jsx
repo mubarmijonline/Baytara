@@ -8,7 +8,7 @@ import { SonarBanner } from '../components/SonarPromo.jsx';
 import CourseCard from '../components/CourseCard.jsx';
 import VideoCard from '../components/VideoCard.jsx';
 import { colors, font, gradients } from '../theme/tokens.js';
-import { auth, compact, isAuthed, useFetch, webapi } from '../lib/api.js';
+import { auth, isAuthed, useFetch, webapi } from '../lib/api.js';
 import { categoryImage } from '../lib/category-images.js';
 import { useI18n } from '../lib/i18n.jsx';
 import { useSiteSettings } from '../lib/site-settings.jsx';
@@ -302,7 +302,8 @@ function InstructorsSection() {
                 <div style={{ fontSize: 12.5, color: colors.muted, marginTop: 6, lineHeight: 1.6 }}>{instructor.headline}</div>
               )}
               <div style={{ fontSize: 12, color: colors.muted2, marginTop: 12, paddingTop: 12, borderTop: `1px solid ${colors.line2}` }}>
-                {instructor.courses} {t('paths.coursesUnit')} · {compact(instructor.students, lang)} {t('home.learners')}
+                {/* No learner count for students (client, 2026-12-21). */}
+                {instructor.courses} {t('paths.coursesUnit')}
               </div>
             </div>
           </Link>

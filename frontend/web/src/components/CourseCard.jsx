@@ -18,7 +18,6 @@ export default function CourseCard({ course, isNew = false, width = 288 }) {
   const categoryName = course.cat || course.category?.name || '';
   const lessons = course.lessons ?? course.lessons_count ?? 0;
   const hours = course.hours ?? Math.round((course.duration_minutes || 0) / 60);
-  const learners = course.learners ?? course.enrolled_count ?? 0;
   const at = course.access_type;
   const isPaid = course.is_paid ?? course.price > 0;
   const accessBadge = at === 'baytarian' ? { label: '🔒 ' + t('access.baytarian'), bg: colors.accent }
@@ -132,7 +131,7 @@ export default function CourseCard({ course, isNew = false, width = 288 }) {
           }}
         >
           <span style={{ fontSize: 13, color: colors.muted2 }}>
-            {learners > 0 ? `${learners} ${t('home.learners')}` : ''}
+            {/* No learner count for students (client, 2026-12-21). */}
           </span>
           <span style={{ fontSize: 14, fontWeight: 800, color: colors.accent }}>
             {isPaid ? `${course.price} ${course.currency || t('common.egp')}` : t('access.free')}

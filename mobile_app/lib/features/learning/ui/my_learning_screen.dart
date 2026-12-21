@@ -14,6 +14,7 @@ import '../../../core/store/store_rules.dart';
 import '../../../core/theme/tokens.dart';
 import '../../payments/data/purchase_availability.dart';
 import '../../account/ui/notifications_screen.dart';
+import '../../auth/application/auth_controller.dart';
 import '../../auth/domain/session.dart';
 import '../application/learning_providers.dart';
 import '../data/learning_dto.dart';
@@ -23,6 +24,13 @@ import '../../../core/design/brand_loader.dart';
 import '../../../core/design/error_state.dart';
 import '../../tools/ui/sonar_entry_card.dart';
 
+/// Refetches the signed-in user each time "My account" opens, so a verification approved
+/// since the last cold start shows here at once (client, 2026-12-21). Auto-disposed with the
+/// screen, so the next visit asks again.
+final _freshUserProvider = FutureProvider.autoDispose<void>(
+  (ref) => ref.read(authControllerProvider).refreshUser(),
+);
+
 class MyLearningScreen extends ConsumerWidget {
   const MyLearningScreen({super.key});
 
@@ -30,6 +38,7 @@ class MyLearningScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L10n.of(context);
     final session = ref.watch(sessionProvider);
+    ref.watch(_freshUserProvider);
     final summary = ref.watch(learningSummaryProvider);
     final enrollments = ref.watch(enrollmentsProvider);
     final certificates = ref.watch(certificatesProvider);
@@ -47,6 +56,7 @@ class MyLearningScreen extends ConsumerWidget {
       ),
       body: BrandRefresh(
         onRefresh: () async {
+          ref.invalidate(_freshUserProvider);
           ref
             ..invalidate(learningSummaryProvider)
             ..invalidate(enrollmentsProvider)

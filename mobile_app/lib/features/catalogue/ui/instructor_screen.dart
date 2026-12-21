@@ -115,7 +115,8 @@ class _Profile extends StatelessWidget {
         Row(children: [
           _Stat(value: '${person.coursesCount}', label: l.statCourses),
           _Stat(value: '${person.lessonsCount}', label: l.navVideos),
-          _Stat(value: '${person.studentsCount}', label: l.statStudents),
+          // No learner count for students (client, 2026-12-21): a small one puts people off,
+          // a large one invites counting. Admins and instructors see it on their dashboards.
         ]),
         // expertise and specialties are separate lists on the wire; both are shown.
         if (person.expertise.isNotEmpty || person.specialties.isNotEmpty) ...[

@@ -129,10 +129,16 @@ What verification unlocks, by access tier:
 - **Video library:** standalone videos with search, category chips, tier and length filters
   (under 10 min, 10 to 30, over 30) and sorts (newest, oldest, longest, shortest). Pinned videos
   lead the default order.
+- **Free lectures for verified vets** ("محاضرات مجانية للأطباء البيطريين الموثقين", client 2026-12-21):
+  the videos whose tier is "free for verified vets", in their own section at the top of the video
+  library and on the app's home, with their own full view and a "verify to watch them free" button
+  for anyone not verified. One general list for now; sections by animal can come once it grows.
+- **Learner counts are not shown to students** (client, 2026-12-21): not on course cards, the course
+  page or instructor pages. Admins and instructors see them on their dashboards.
 - **Everything is listed to everyone.** Each card says what is needed (sign in, phone,
   verification, purchase, renewal) rather than hiding the item.
 - **Course page:** title, category, rating tile (absent until there are reviews), lessons,
-  minutes, learners, tier, level, last-updated date, objectives "ماذا ستتعلّم", what the course
+  minutes, tier, level, last-updated date, objectives "ماذا ستتعلّم", what the course
   includes (access period, device allowance, lesson and hour counts, certificate), curriculum
   grouped into units, instructor, reviews, related courses, and a purchase card with a free
   preview lesson ("ابدأ المشاهدة مجاناً") when one exists.

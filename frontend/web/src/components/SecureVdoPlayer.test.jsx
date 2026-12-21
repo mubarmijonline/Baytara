@@ -1,7 +1,7 @@
 /* @vitest-environment jsdom */
 
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import SecureVdoPlayer from './SecureVdoPlayer.jsx';
 import { setToken } from '../lib/api.js';
@@ -165,4 +165,22 @@ it('prevents browser context menu and drag actions over the secure player', asyn
 
   expect(contextEvent.defaultPrevented).toBe(true);
   expect(dragEvent.defaultPrevented).toBe(true);
+});
+
+it('skips ten seconds and changes speed through the VdoCipher player API', async () => {
+  // Client, 2026-12-21. VdoCipher documents player.video.currentTime and playbackRate.
+  const { player } = fakePlayer();
+  window.VdoPlayer = { getInstance: vi.fn(() => player) };
+  vi.stubGlobal('fetch', vi.fn(() => json({})));
+  render(<SecureVdoPlayer playback={playback} title="Introduction" />);
+  await waitFor(() => expect(window.VdoPlayer.getInstance).toHaveBeenCalled());
+
+  player.video.currentTime = 30;
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'تقديم ١٠ ثوانٍ' })); });
+  expect(player.video.currentTime).toBe(40);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'رجوع ١٠ ثوانٍ' })); });
+  expect(player.video.currentTime).toBe(30);
+  fireEvent.click(screen.getByTestId('vdo-speed'));
+  expect(player.video.playbackRate).toBe(1.25);
+  expect(screen.getByTestId('vdo-speed')).toHaveTextContent('1.25x');
 });

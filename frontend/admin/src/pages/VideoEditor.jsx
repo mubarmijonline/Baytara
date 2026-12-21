@@ -12,7 +12,8 @@ import { useAdminLanguage } from '../i18n.jsx';
 
 const emptyForm = {
   title: '', title_en: '', description: '', description_en: '', duration_minutes: '', category_id: '', instructor_id: '',
-  price: '0', currency: 'EGP', access_days: '', access_type: 'general', status: 'draft', course_ids: [],
+  // Free by default: a paid default sent every video nobody changed to VdoCipher (client, 2026-12-21).
+  price: '0', currency: 'EGP', access_days: '', access_type: 'free', status: 'draft', course_ids: [],
   is_protected: false,
 };
 
@@ -136,7 +137,14 @@ function CatalogFields({ form, setForm, categories, instructors, courses, droppe
     <FormSection title={t('video.sectionAccess')}>
       <div className="video-form-columns"><Field label={t('catalog.accessType')}><select value={form.access_type} onChange={set('access_type')}>{ACCESS_TYPES.map((access) => <option value={access} key={access}>{t(`catalog.access.${access}`)}</option>)}</select></Field><Field label={t('catalog.status')}><select value={form.status} onChange={set('status')}>{['draft', 'published', 'unpublished'].map((status) => <option value={status} key={status}>{t(`catalog.status.${status}`)}</option>)}</select></Field></div>
       <div className="video-form-columns"><Field label={t('catalog.price')}><input type="number" min="0" value={form.price} onChange={set('price')} /></Field><Field label={t('catalog.currency')}><input dir="ltr" maxLength="3" value={form.currency} onChange={set('currency')} /></Field><Field label={t('catalog.accessDays')}><input type="number" min="1" value={form.access_days} onChange={set('access_days')} /></Field></div>
-      <Field label={t('video.selfHosted')}>
+      {form.id && (
+        // Where this video plays from, said outright (client, 2026-12-21: videos were ending
+        // up on VdoCipher, on this server, or both, without the page saying which).
+        <p className="video-field-hint" data-testid="video-where-now" style={{ margin: '0 0 10px', fontWeight: 700 }}>
+          {t('video.whereNow')}: {form.source === 'local' ? t('video.whereLocal') : form.vdocipher_video_id ? t('video.whereVdo') : '—'}
+        </p>
+      )}
+      {!paidTier && <Field label={t('video.selfHosted')}>
         <div className="video-selfhost">
           <div style={{ fontSize: 12, color: 'var(--muted, #6b6b80)', marginBottom: 6 }}>{t('video.selfHostedHint')}</div>
           <input type="file" accept="video/mp4,video/quicktime,video/x-matroska,video/webm"
@@ -153,7 +161,7 @@ function CatalogFields({ form, setForm, categories, instructors, courses, droppe
             </div>
           )}
         </div>
-      </Field>
+      </Field>}
       <Field label={t('video.captureProtection')}>
         <label className="video-protection-toggle" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <input
@@ -196,6 +204,12 @@ export default function VideoEditor({ routeParams, searchParams, setSearchParams
   const [localError, setLocalError] = useState('');
   const [providerError, setProviderError] = useState('');
   const [uploading, setUploading] = useState(0);
+  // Where a new video's file goes. Asked, never inferred: the page used to send every new
+  // video to VdoCipher while the upload page sent every one to this server, and nothing said
+  // which (client, 2026-12-21). Paid videos can only go to VdoCipher (no DRM here).
+  const [destination, setDestination] = useState('local');
+  const paidTier = form.access_type === 'baytarian' || form.access_type === 'general';
+  const where = paidTier ? 'vdocipher' : destination;
 
   // Upload a file to our own server; the backend packages it as encrypted HLS in the
   // background, so poll until local_status settles.
@@ -350,9 +364,20 @@ export default function VideoEditor({ routeParams, searchParams, setSearchParams
       await retryImport({ ...savedRecovery, step: 'import' });
     } catch (error) { setRecovery({ ...savedRecovery, step: 'provider' }); setProviderError(error.message); setPhase('idle'); }
   };
+  const uploadToServer = async () => {
+    setPhase('storage');
+    try {
+      const created = await api.videoCreate(payload(form), { silent: true });
+      const id = (created.video || created).id;
+      await api.videoUpload(id, file, setProgress);
+      if (form.course_ids.length) await api.videoCoursesSet(id, form.course_ids);
+      navigate(`/videos/${id}`);
+    } catch (error) { setLocalError(saveFailure(error)); setPhase('idle'); }
+  };
   const upload = async () => {
     const invalid = validate(true);
     if (invalid) { setLocalError(invalid); return; }
+    if (where === 'local') { setLocalError(''); setProgress(0); await uploadToServer(); return; }
     setLocalError(''); setProviderError(''); setRecovery(null); setProgress(0); setPhase('credentials');
     let credentials;
     try { credentials = await api.vdocipherUploadCredentials({ title: form.title.trim(), folder_id: folderId }); }
@@ -438,7 +463,17 @@ export default function VideoEditor({ routeParams, searchParams, setSearchParams
     <ErrText>{message(localError)}</ErrText>
     {creating && <LinkExisting t={t} onOpen={(id) => navigate(`/videos/${encodeURIComponent(id)}`)} />}
     <div className="video-editor-layout"><section className="video-editor-panel"><h3>{t('video.catalogMetadata')}</h3><CatalogFields form={form} setForm={setForm} categories={categories} instructors={instructors} courses={courses} dropped={dropped} language={language} t={t} uploadLocal={uploadLocal} removeLocal={removeLocal} uploading={uploading} />
-      {(creating || providerOnly) && <><h3>{t('video.folder')}</h3><VideoFolderTree selectedId={folderId} onSelect={selectFolder} picker />{creating && <Field label={t('video.file')}><input type="file" accept="video/*" onChange={(event) => setFile(event.target.files?.[0] || null)} /></Field>}</>}
+      {creating && (
+        <Field label={t('video.where')}>
+          <select data-testid="video-where" value={where} disabled={paidTier || busy} onChange={(event) => setDestination(event.target.value)}>
+            <option value="local">{t('video.whereLocal')}</option>
+            <option value="vdocipher">{t('video.whereVdo')}</option>
+          </select>
+          <span className="video-field-hint">{paidTier ? t('video.wherePaid') : where === 'local' ? t('video.whereHintLocal') : t('video.whereHintVdo')}</span>
+        </Field>
+      )}
+      {((creating && where === 'vdocipher') || providerOnly) && <><h3>{t('video.folder')}</h3><VideoFolderTree selectedId={folderId} onSelect={selectFolder} picker /></>}
+      {creating && <Field label={t('video.file')}><input type="file" accept="video/*" onChange={(event) => setFile(event.target.files?.[0] || null)} /></Field>}
       {creating && busy && <progress max="100" value={progress} />}
       <button className="btn btn-filled" type="button" disabled={busy} onClick={creating ? upload : saveCatalog}>{creating ? <><Upload size={16} /> {t('video.uploadVideo')}</> : providerOnly ? t('common.import') : <><Save size={16} /> {t('common.save')}</>}</button>
       {recovery && <div className="video-recovery"><p>{t('video.storageComplete')} <strong dir="ltr">{recovery.providerId}</strong></p><button className="btn btn-tonal" type="button" disabled={busy} onClick={() => recovery.step === 'provider' ? updateProviderThenImport(recovery) : retryImport(recovery)}>{recovery.step === 'provider' ? t('video.retryProvider') : t('video.retryImport')}</button></div>}
