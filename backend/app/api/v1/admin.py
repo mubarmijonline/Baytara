@@ -2369,7 +2369,9 @@ def settings_put():
     if errors:
         return jsonify(error="validation", errors=errors), 422
     for key, value in data.items():
-        if key.startswith("secret_") and value == "":
+        # A blank secret means "unchanged" (the password fields come back empty), except the
+        # payment-tester list, which is plain text an admin must be able to clear.
+        if key.startswith("secret_") and value == "" and key != "secret_kashier_test_accounts":
             continue
         s = db.session.get(Setting, key)
         if s:

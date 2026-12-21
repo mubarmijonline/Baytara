@@ -162,6 +162,10 @@ What verification unlocks, by access tier:
   the server for the real outcome and shows paid, failed, or "still processing, do not pay again".
 - **Gateway:** checkout uses Kashier when its keys are saved in the admin, Fawaterak otherwise. With
   neither configured, the buy page says payment is not open yet instead of failing mid-form.
+- **Test mode:** while Kashier is in test mode only admins, and the accounts an admin lists as
+  payment test accounts, can pay (with Kashier's test cards); everyone else is told payment is not
+  open yet. An admin sees no buy button (they can already watch everything), so buying is tried
+  from a listed student account.
 - **Direct payment link:** each paid, published course has a link an admin copies with "لينك الدفع".
   Opening it signs the buyer in if needed (the link survives the sign-in), shows the course and
   price, gets the server quote, then goes straight to the gateway. Meant for WhatsApp and email.

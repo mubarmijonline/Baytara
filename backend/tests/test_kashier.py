@@ -143,6 +143,30 @@ def test_test_mode_is_for_admins_only(kashier_app):
     assert dict(urllib.parse.parse_qsl(urllib.parse.urlparse(created.get_json()["url"]).query))["mode"] == "test"
 
 
+def test_test_mode_also_serves_the_accounts_an_admin_lists(kashier_app):
+    """The client wanted to test buying as an ordinary student, who sees the buy button an
+    admin never does (2026-12-21). Listed accounts may pay in test mode; nobody else may,
+    and the list is never public."""
+    app, data = kashier_app
+    client = app.test_client()
+    tester = _headers(client, "Tester@Example.test")
+    other = _headers(client, "someone-else@example.test")
+    with app.app_context():
+        _configure(live=False)
+        db.session.add(Setting(key="secret_kashier_test_accounts",
+                               value="first@example.test,\n tester@example.test ; x@y.test"))
+        db.session.commit()
+    assert client.get("/api/v1/payment/gateway", headers=tester).get_json() == {"gateway": "kashier", "ready": True}
+    created = _checkout(client, tester, data["course_id"])
+    assert created.status_code == 201, created.get_json()
+    assert dict(urllib.parse.parse_qsl(urllib.parse.urlparse(created.get_json()["url"]).query))["mode"] == "test"
+
+    assert client.get("/api/v1/payment/gateway", headers=other).get_json()["ready"] is False
+    assert _checkout(client, other, data["course_id"]).status_code == 503
+    assert client.get("/api/v1/payment/gateway").get_json()["ready"] is False
+    assert "secret_kashier_test_accounts" not in client.get("/api/v1/settings").get_json()["settings"]
+
+
 def test_checkout_link_is_signed_as_kashier_checks_it(kashier_app):
     app, data = kashier_app
     client = app.test_client()
@@ -272,3 +296,15 @@ def test_order_ids_round_trip():
     assert kashier.order_id_for(41) == "BT-41"
     assert kashier.payment_id_from("BT-41") == 41
     assert [kashier.payment_id_from(v) for v in ("41", "BT-", "BT-x", "MJ-41", None)] == [None] * 5
+
+
+def test_the_tester_list_can_be_cleared_from_the_admin(kashier_app):
+    app, _ = kashier_app
+    client = app.test_client()
+    admin = _headers(client, "kashier-admin@example.test", register=False)
+    put = lambda value: client.put("/api/v1/admin/settings", headers=admin,
+                                   json={"secret_kashier_test_accounts": value})
+    assert put("tester@example.test").status_code == 200
+    assert put("").status_code == 200
+    with app.app_context():
+        assert (db.session.get(Setting, "secret_kashier_test_accounts").value or "") == ""

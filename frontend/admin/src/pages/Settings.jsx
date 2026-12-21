@@ -220,6 +220,16 @@ export default function Settings() {
               <Field label={copy.integrations.kashierSecret}><input type="password" dir="ltr" value={draft.secret_kashier_secret || ''} onChange={(event) => setKey('secret_kashier_secret', event.target.value)} /></Field>
               <Field label={copy.integrations.kashierApiKey}><input type="password" dir="ltr" value={draft.secret_kashier_api_key || ''} onChange={(event) => setKey('secret_kashier_api_key', event.target.value)} /></Field>
               <Field label={copy.integrations.mode}><select value={draft.kashier_mode || 'test'} onChange={(event) => setKey('kashier_mode', event.target.value)}><option value="test">{copy.integrations.test}</option><option value="live">{copy.integrations.live}</option></select></Field>
+              {/* Who may pay with Kashier's test cards besides the admins (client, 2026-12-21): an
+                  admin never sees the buy button, so buying has to be tried as a student. */}
+              {(draft.kashier_mode || 'test') === 'test' && (
+                <Field label={copy.integrations.kashierTesters}>
+                  <textarea dir="ltr" rows={3} data-testid="kashier-testers" value={draft.secret_kashier_test_accounts || ''}
+                    placeholder="student@example.com"
+                    onChange={(event) => setKey('secret_kashier_test_accounts', event.target.value)} />
+                  <span style={{ display: 'block', fontSize: 12.5, color: 'var(--muted, #6b6b80)', marginTop: 4 }}>{copy.integrations.kashierTestersHint}</span>
+                </Field>
+              )}
             </Section>
             <Section title={copy.sections.vdocipher}>
               <Field label={copy.integrations.vdoSecret}><input type="password" dir="ltr" value={draft.secret_vdocipher || ''} onChange={(event) => setKey('secret_vdocipher', event.target.value)} /></Field>
