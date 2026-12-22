@@ -7,6 +7,7 @@ import ResumeCard from '../components/ResumeCard.jsx';
 import { SonarBanner } from '../components/SonarPromo.jsx';
 import CourseCard from '../components/CourseCard.jsx';
 import VideoCard from '../components/VideoCard.jsx';
+import { LECTURES, LECTURES_PATH, VerifyForLectures } from '../components/VetLectures.jsx';
 import { colors, font, gradients } from '../theme/tokens.js';
 import { auth, isAuthed, useFetch, webapi } from '../lib/api.js';
 import { categoryImage } from '../lib/category-images.js';
@@ -237,6 +238,43 @@ function NewestCoursesSection() {
   );
 }
 
+/* ----------------------- free lectures for verified vets ----------------------- */
+
+// The client's promotion (2026-12-22): the full free lectures, on the first page and set apart
+// from everything around them, so a visitor sees what verifying gets them without opening the
+// library. A dark band, at most three cards, one way to all of them. Absent when empty.
+function VetLecturesSpotlight() {
+  const { t } = useI18n();
+  const { data } = useFetch(() => webapi.videos({ access_type: LECTURES, per_page: 3 }), []);
+  const videos = data?.videos || [];
+  if (!videos.length) return null;
+
+  return (
+    <section data-testid="home-vet-lectures" style={{ background: gradients.hero, color: '#fff' }}>
+      <Container className="home-section" style={{ padding: '46px 24px 50px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 18, flexWrap: 'wrap', marginBottom: 26 }}>
+          <div style={{ maxWidth: 640 }}>
+            <span style={{ display: 'inline-block', background: colors.gold, color: colors.ink, fontWeight: 900,
+              fontSize: 12.5, padding: '4px 11px', borderRadius: 999, marginBottom: 12 }}>
+              {t('access.vet_free')}
+            </span>
+            <h2 style={{ fontSize: 26, fontWeight: 800, margin: '0 0 8px', lineHeight: 1.4 }}>{t('video.vetLecturesTitle')}</h2>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.8, color: 'rgba(255,255,255,.82)' }}>{t('video.vetLecturesSubtitle')}</p>
+            <VerifyForLectures t={t} onDark />
+          </div>
+          <Link to={LECTURES_PATH} style={{ color: '#fff', fontWeight: 800, fontSize: 14.5, border: '1.5px solid rgba(255,255,255,.55)',
+            padding: '9px 16px', borderRadius: 10, textDecoration: 'none' }}>
+            {t('video.vetLecturesAllFree')}
+          </Link>
+        </div>
+        <Stagger className="grid-3">
+          {videos.map((video) => <VideoCard key={video.id} video={video} />)}
+        </Stagger>
+      </Container>
+    </section>
+  );
+}
+
 /* ----------------------------- free videos ----------------------------- */
 
 function FreeVideosSection() {
@@ -246,7 +284,7 @@ function FreeVideosSection() {
   if (!videos.length) return null;
 
   return (
-    <div style={{ background: colors.surfaceMuted, borderTop: `1px solid ${colors.line}`, marginTop: 44 }}>
+    <div style={{ background: colors.surfaceMuted, borderTop: `1px solid ${colors.line}` }}>
       <Container className="home-section" style={{ padding: '48px 24px' }}>
         <SectionHeading
           title={t('video.homeTitle')}
@@ -459,11 +497,14 @@ export default function Home() {
     <div style={{ background: colors.surface }}>
       <Hero summary={summary} />
       <StatsBand />
+      {/* Free things first (client, 2026-12-22): the lectures for verified vets, then the
+          free videos, then everything else in its old order. */}
+      <VetLecturesSpotlight />
+      <FreeVideosSection />
       <SonarBanner />
       <CategoriesSection />
       <PlatformVideosSection />
       <NewestCoursesSection />
-      <FreeVideosSection />
       <InstructorsSection />
       <Testimonials />
       <BusinessBanner />

@@ -5,7 +5,7 @@ import VideoCard from '../components/VideoCard.jsx';
 import { Container, SectionHeading } from '../components/Primitives.jsx';
 import { useI18n } from '../lib/i18n.jsx';
 import { useSiteSettings } from '../lib/site-settings.jsx';
-import { compact, mapCourse, useFetch, webapi } from '../lib/api.js';
+import { auth, compact, isAuthed, mapCourse, useFetch, webapi } from '../lib/api.js';
 import { colors, gradients, thumbGradients } from '../theme/tokens.js';
 
 const PER_PAGE = 12;
@@ -36,6 +36,14 @@ export default function Courses() {
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  // The courses this viewer holds, so a paid one already bought says "start" and one not yet
+  // bought says "pay and subscribe" (client, 2026-12-22).
+  const { data: mine } = useFetch(
+    () => (isAuthed() ? auth.enrollments().catch(() => null) : Promise.resolve(null)), [],
+  );
+  const owned = new Set((mine?.enrollments || [])
+    .filter((row) => row.status === 'active' && !row.is_expired)
+    .map((row) => row.course?.id ?? row.course_id));
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const categories = useFetch(() => webapi.categories(), []);
@@ -245,6 +253,7 @@ export default function Courses() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {courses.map((course, index) => (
                 <CourseRow key={course.id} course={course} index={index} t={t} lang={lang}
+                  owned={owned.has(course.id)}
                   onOpen={() => navigate(`/courses/${course.slug}`)} />
               ))}
             </div>
@@ -302,7 +311,7 @@ export default function Courses() {
   );
 }
 
-function CourseRow({ course, index, t, lang, onOpen }) {
+function CourseRow({ course, index, t, lang, onOpen, owned = false }) {
   const badge = ACCESS_BADGE[course.access_type];
   const chips = [
     course.rating != null && { key: 'rating', gold: true, label: `★ ${course.rating}` },
@@ -351,7 +360,7 @@ function CourseRow({ course, index, t, lang, onOpen }) {
         </span>
         <Link to={`/courses/${course.slug}`}
           style={{ background: colors.accent, color: '#fff', fontSize: 14, fontWeight: 700, padding: '11px 20px', borderRadius: 10, textDecoration: 'none', whiteSpace: 'nowrap' }}>
-          {t('catalog.start')}
+          {course.is_paid && !owned ? t('course.payAndSubscribe') : t('catalog.start')}
         </Link>
       </div>
     </article>

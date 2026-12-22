@@ -11,10 +11,13 @@ export default function PaymentCallback() {
   const [sp] = useSearchParams();
   const status = sp.get('status');       // success | fail | pending
   const pid = sp.get('pid');
-  const [state, setState] = useState(status === 'fail' ? 'failed' : 'checking');
+  // Always asked of our own record when there is one. Kashier has sent the buyer back with
+  // `serverError` two seconds after its own server notice had already confirmed the payment,
+  // and this page then said "failed" over a course that was open (client, 2026-12-22).
+  const [state, setState] = useState(pid ? 'checking' : (status === 'fail' ? 'failed' : 'checking'));
 
   useEffect(() => {
-    if (!pid || status === 'fail') return;
+    if (!pid) return;
     let tries = 0;
     let alive = true;
     const tick = () => {
@@ -24,7 +27,8 @@ export default function PaymentCallback() {
         if (s === 'paid') setState('paid');
         else if (s === 'failed' || s === 'expired') setState('failed');
         else if (++tries < 6) setTimeout(tick, 2000);   // webhook may lag a few seconds
-        else setState('pending');
+        // Still pending after the gateway itself said it failed: that is a failure.
+        else setState(status === 'fail' ? 'failed' : 'pending');
       }).catch(() => { if (alive && ++tries < 6) setTimeout(tick, 2000); else setState('pending'); });
     };
     tick();

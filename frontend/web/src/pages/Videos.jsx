@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import VideoCard from '../components/VideoCard.jsx';
 import CourseCard from '../components/CourseCard.jsx';
 import { Container } from '../components/Primitives.jsx';
 import { useI18n } from '../lib/i18n.jsx';
-import { isAuthed, mapCourse, useFetch, webapi } from '../lib/api.js';
-import { useAuth } from '../lib/auth.jsx';
+import { mapCourse, useFetch, webapi } from '../lib/api.js';
+import { LECTURES, VerifyForLectures } from '../components/VetLectures.jsx';
 import { colors } from '../theme/tokens.js';
 import { categoryImage } from '../lib/category-images.js';
 
@@ -47,24 +47,6 @@ function Chip({ active, image, label, count, onClick }) {
         <span style={{ fontWeight: 500, opacity: active ? 0.75 : 1, color: active ? '#fff' : '#8189a6' }}>{count}</span>
       )}
     </button>
-  );
-}
-
-// The client's own section (2026-12-21): full-length lectures that cost nothing but need a
-// verified vet, gathered under one heading so nobody takes them for promo clips, and so the
-// heading itself says what verifying gets you. They are the videos whose access type is
-// "free for verified vets" (vet_free); an admin files one there by choosing that type.
-const LECTURES = 'vet_free';
-
-function VerifyForLectures({ t }) {
-  const { user } = useAuth();
-  if (user?.is_baytarian) return null;
-  const to = isAuthed() ? '/pricing' : `/auth?next=${encodeURIComponent('/videos?access_type=vet_free')}`;
-  return (
-    <Link to={to} data-testid="vet-lectures-verify"
-      style={{ display: 'inline-block', marginTop: 12, background: colors.accent, color: '#fff', padding: '9px 16px', borderRadius: 10, fontWeight: 800, fontSize: 14, textDecoration: 'none' }}>
-      {t('video.vetLecturesVerify')}
-    </Link>
   );
 }
 

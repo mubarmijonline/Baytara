@@ -6,6 +6,11 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 46: launch checks of 2026-12-22
+
+See `docs/milestones/46-launch-checks.md`: iPhone browsers refused again, free lectures on the
+home page, pay and subscribe on the course page, and the payment result trusting our record.
+
 ## In flight, milestone 45: pre-launch notes of 2026-12-21
 
 See `docs/milestones/45-prelaunch-notes.md`: player speed and skip, verified badge in the app,

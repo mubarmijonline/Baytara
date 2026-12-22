@@ -498,8 +498,13 @@ def kashier_return():
     result = kashier.verify_return(list(request.args.items(multi=True)))
     pid = kashier.payment_id_from(result.get("merchant_order_id"))
     if not result.get("ok") or not pid:
+        # Not proof of anything, so nothing is settled from it. But the server notice may
+        # already have settled this payment: Kashier has returned `serverError`, unsigned,
+        # two seconds after its own notice confirmed it (2026-12-22), so the record decides.
         current_app.logger.warning("kashier return with a bad signature for %s", pid)
-        return redirect(f"{site}/payment/callback?status=fail" + (f"&pid={pid}" if pid else ""))
+        known = db.session.get(Payment, pid) if pid else None
+        status = "success" if known is not None and known.status == "paid" else "fail"
+        return redirect(f"{site}/payment/callback?status={status}" + (f"&pid={pid}" if pid else ""))
     p, outcome = _settle_kashier(result)
     status = "fail" if outcome in ("failed", "amount_mismatch") else "success"
     return redirect(f"{site}/payment/callback?status={status}&pid={p.id if p else pid}")
