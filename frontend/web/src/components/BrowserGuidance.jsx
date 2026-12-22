@@ -12,7 +12,7 @@ import { useI18n } from '../lib/i18n.jsx';
 // Which browser to name. The server decides it: on a Mac the right answer is Safari with
 // a FairPlay certificate and Chrome without one, and the page has no way to know which.
 function openHint(caps, t) {
-  const named = ['safari', 'chrome', 'edge', 'app'].includes(caps.recommend) ? caps.recommend : null;
+  const named = ['safari', 'chrome', 'edge', 'app', 'computer_edge'].includes(caps.recommend) ? caps.recommend : null;
   // No name means the policy admits nothing here. Say that, rather than sending the
   // viewer somewhere that would refuse them too.
   return t(named ? `browser.open.${named}` : 'browser.open.other');

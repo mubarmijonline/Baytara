@@ -308,3 +308,28 @@ def test_the_tester_list_can_be_cleared_from_the_admin(kashier_app):
     assert put("").status_code == 200
     with app.app_context():
         assert (db.session.get(Setting, "secret_kashier_test_accounts").value or "") == ""
+
+
+def test_an_unsigned_server_error_return_after_a_paid_notice_says_success(kashier_app):
+    """What happened on 2026-12-21: Kashier's notice confirmed the payment, then the buyer
+    came back with `paymentStatus=serverError` and no signature. The return proves nothing,
+    so it settles nothing, but the record already says paid and the page must say so."""
+    app, data = kashier_app
+    client = app.test_client()
+    with app.app_context():
+        _configure()
+    pid = _checkout(client, _headers(client), data["course_id"]).get_json()["payment_id"]
+    assert _webhook(client, pid).status_code == 200
+    r = client.get(f"/api/v1/payment/kashier/return?paymentStatus=serverError&merchantOrderId=BT-{pid}"
+                   "&currency=EGP&amount=990.00")
+    assert r.status_code == 302
+    assert r.headers["Location"] == f"https://baytara.test/payment/callback?status=success&pid={pid}"
+    with app.app_context():
+        assert db.session.get(Payment, pid).status == "paid"
+
+    # The same unsigned return for a payment nobody confirmed is still a failure.
+    other = _checkout(client, _headers(client, "second@example.test"), data["course_id"]).get_json()["payment_id"]
+    r = client.get(f"/api/v1/payment/kashier/return?paymentStatus=serverError&merchantOrderId=BT-{other}")
+    assert r.headers["Location"] == f"https://baytara.test/payment/callback?status=fail&pid={other}"
+    with app.app_context():
+        assert db.session.get(Payment, other).status == "pending"

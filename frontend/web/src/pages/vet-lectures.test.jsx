@@ -52,3 +52,13 @@ it('gathers the vet-only free lectures under their own heading, with a way to ve
   expect(await screen.findByRole('heading', { level: 1, name: 'Free lectures for verified veterinarians' })).toBeVisible();
   expect(window.location.search).toContain('access_type=vet_free');
 });
+
+it('puts the lectures on the home page too, near the top, with a way to all of them', async () => {
+  renderAt('/');
+  const spotlight = await screen.findByTestId('home-vet-lectures');
+  expect(within(spotlight).getByRole('heading', { name: 'Free lectures for verified veterinarians' })).toBeVisible();
+  expect(within(spotlight).getByText('Uterine catheter')).toBeInTheDocument();
+  expect(within(spotlight).getByRole('link', { name: 'See all free lectures' }))
+    .toHaveAttribute('href', '/videos?access_type=vet_free');
+  expect(within(spotlight).getByTestId('vet-lectures-verify')).toBeInTheDocument();
+});

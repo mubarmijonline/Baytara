@@ -253,7 +253,11 @@ def _recommended_browser(ua):
         return None
     platform = platform_class(ua)
     if platform in ("ios", "android"):
-        return "app" if app_required(ua) else None
+        if app_required(ua):
+            return "app"
+        # An iPhone refused for want of the Apple certificate, with no iPhone app yet: the
+        # one place it can watch is Edge on a computer (client, 2026-12-22).
+        return "computer_edge" if platform == "ios" and strict_refuses(ua) else None
     strict = strict_browser_policy()
     if platform == "mac":
         if fairplay_enabled():

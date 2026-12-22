@@ -130,8 +130,8 @@ What verification unlocks, by access tier:
   (under 10 min, 10 to 30, over 30) and sorts (newest, oldest, longest, shortest). Pinned videos
   lead the default order.
 - **Free lectures for verified vets** ("محاضرات مجانية للأطباء البيطريين الموثقين", client 2026-12-21):
-  the videos whose tier is "free for verified vets", in their own section at the top of the video
-  library and on the app's home, with their own full view and a "verify to watch them free" button
+  the videos whose tier is "free for verified vets", as a spotlight near the top of the home page
+  (2026-12-22), in their own section at the top of the video library and on the app's home, with their own full view and a "verify to watch them free" button
   for anyone not verified. One general list for now; sections by animal can come once it grows.
 - **Learner counts are not shown to students** (client, 2026-12-21): not on course cards, the course
   page or instructor pages. Admins and instructors see them on their dashboards.
@@ -365,8 +365,8 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
   then gets "use the Baytara app" and a link to the app page instead of a protected video. It
   applies on Android at once and on iPhone and iPad only once a second switch says the iPhone
   app is in the App Store, so an iPhone owner is never left with nowhere to watch.
-  For now the strict switch also leaves iPhone and iPad browsers out (Omar, 2026-12-21): without
-  the Apple certificate none counts as protected, and with no iPhone app they had nowhere to watch.
+  iPhone and iPad browsers are refused under the strict switch until the Apple certificate is in or
+  the iPhone app is out, and are told to use Edge on a computer meanwhile (client, 2026-12-22).
 - **On the web page:** losing focus pauses and covers the picture; save, view-source and print
   shortcuts are blocked and logged; right-click, drag and copy are blocked.
 - **Android app:** on the player and the book reader, screenshots are refused and screen recordings

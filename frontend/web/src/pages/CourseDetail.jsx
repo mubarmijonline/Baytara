@@ -7,7 +7,7 @@ import CurriculumAccordion from '../components/CurriculumAccordion.jsx';
 import ReviewList from '../components/ReviewList.jsx';
 import NotFound from './NotFound.jsx';
 import { colors, gradients } from '../theme/tokens.js';
-import { compact, useFetch, webapi } from '../lib/api.js';
+import { auth, compact, isAuthed, useFetch, webapi } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
 
 const DARK = colors.utilityBar;
@@ -53,7 +53,19 @@ function dateLabel(iso, lang) {
 
 /* --------------------------- purchase card --------------------------- */
 
-function PurchaseCard({ course, slug, preview, firstLessonId }) {
+// The one button a course page offers, by the buyer's state (client, 2026-12-22: a paid
+// course must say "pay and subscribe" right here, not only inside a locked lesson, and one
+// already bought must not offer to sell itself again).
+function courseAction({ course, slug, firstLessonId, ownership, t }) {
+  const isPaid = course.is_paid ?? course.price > 0;
+  const learn = firstLessonId ? `/learn/${slug}/${firstLessonId}` : null;
+  if (ownership?.enrolled && !ownership.expired) return { label: t('catalog.start'), to: learn, primary: true };
+  if (isPaid && ownership?.enrolled && ownership.expired) return { label: t('renew.pay'), to: `/buy/${slug}?kind=renewal`, primary: true };
+  if (isPaid) return { label: `${t('course.payAndSubscribe')} · ${course.price} ${course.currency || t('common.egp')}`, to: `/buy/${slug}`, primary: true, testId: 'course-pay' };
+  return { label: t('course.watchFree'), to: learn, primary: true };
+}
+
+function PurchaseCard({ course, slug, preview, firstLessonId, ownership }) {
   const navigate = useNavigate();
   const { t } = useI18n();
   const isPaid = course.is_paid ?? course.price > 0;
@@ -132,16 +144,20 @@ function PurchaseCard({ course, slug, preview, firstLessonId }) {
         ) : (
           /* A course with no fee is not joined: there is nothing to buy and no seat to
              record, so the button opens the first lesson instead of a checkout. */
-          <button
-            type="button"
-            onClick={() => (isPaid
-              ? navigate(`/buy/${slug}`)
-              : navigate(firstLessonId ? `/learn/${slug}/${firstLessonId}` : `/courses/${slug}`))}
-            disabled={!isPaid && !firstLessonId}
-            style={{ width: '100%', background: colors.accent, border: 'none', borderRadius: 11, color: '#fff', fontSize: 15.5, fontWeight: 700, padding: 15, cursor: 'pointer', marginBottom: 18, opacity: (!isPaid && !firstLessonId) ? 0.6 : 1 }}
-          >
-            {isPaid ? t('course.buyAndStart') : t('course.watchFree')}
-          </button>
+          (() => {
+            const action = courseAction({ course, slug, firstLessonId, ownership, t });
+            return (
+              <button
+                type="button"
+                data-testid={action.testId}
+                onClick={() => action.to && navigate(action.to)}
+                disabled={!action.to}
+                style={{ width: '100%', background: colors.accent, border: 'none', borderRadius: 11, color: '#fff', fontSize: 15.5, fontWeight: 700, padding: 15, cursor: 'pointer', marginBottom: 18, opacity: action.to ? 1 : 0.6 }}
+              >
+                {action.label}
+              </button>
+            );
+          })()
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -166,6 +182,11 @@ export default function CourseDetail() {
   const compactLayout = useCompactLayout();
   const { data, error, loading } = useFetch(() => webapi.course(slug), [slug]);
   const course = data?.course;
+  // Whether this viewer already holds the course, so the button never sells it twice.
+  const { data: ownership } = useFetch(
+    () => (isAuthed() && course?.slug ? auth.progressGet(course.slug).catch(() => null) : Promise.resolve(null)),
+    [course?.slug],
+  );
   const { data: reviewData } = useFetch(() => webapi.courseReviews(slug).catch(() => null), [slug]);
   const { data: instructorData } = useFetch(
     () => (course?.instructor?.id ? webapi.instructor(course.instructor.id) : Promise.resolve(null)),
@@ -261,7 +282,7 @@ export default function CourseDetail() {
             </div>
           </div>
 
-          <PurchaseCard course={course} slug={slug} preview={preview} firstLessonId={firstLessonId} />
+          <PurchaseCard course={course} slug={slug} preview={preview} firstLessonId={firstLessonId} ownership={ownership} />
         </Container>
       </div>
 
@@ -396,15 +417,14 @@ export default function CourseDetail() {
             {course.lock_reason === 'needs_baytarian' ? t('video.verifyNow') : t('lock.instructors_only')}
           </button>
         ) : (
-          <button
-            type="button"
-            disabled={!(course.is_paid ?? course.price > 0) && !firstLessonId}
-            onClick={() => ((course.is_paid ?? course.price > 0)
-              ? navigate(`/buy/${slug}`)
-              : firstLessonId && navigate(`/learn/${slug}/${firstLessonId}`))}
-          >
-            {(course.is_paid ?? course.price > 0) ? t('course.buyAndStart') : t('course.watchFree')}
-          </button>
+          (() => {
+            const action = courseAction({ course, slug, firstLessonId, ownership, t });
+            return (
+              <button type="button" disabled={!action.to} onClick={() => action.to && navigate(action.to)}>
+                {action.label}
+              </button>
+            );
+          })()
         )}
       </div>
       )}

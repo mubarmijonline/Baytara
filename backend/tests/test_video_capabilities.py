@@ -71,14 +71,18 @@ def test_strict_policy_blocks_software_drm_browsers(app):
     set_policy(app, "strict_browser_policy", True)
     # Without FairPlay this now includes every Mac browser and iOS, which is the honest
     # reading of "hardware DRM only" and the reason the certificate matters.
-    for ua in (WIN_CHROME, ANDROID_FIREFOX, LINUX, MAC_CHROME):
+    for ua in (WIN_CHROME, ANDROID_FIREFOX, LINUX, MAC_CHROME, IPHONE):
         assert ask(app, ua)["blocked"] == "browser_not_supported", ua
-    # iPhone is left out until its app is published (Omar, 2026-12-21): otherwise an iPhone
-    # owner has nowhere to watch what they paid for.
-    for ua in (WIN_EDGE, ANDROID_CHROME, APP, IPHONE):
+    for ua in (WIN_EDGE, ANDROID_CHROME, APP):
         assert ask(app, ua)["blocked"] is None, ua
+    # An iPhone is pointed at Edge on a computer until the certificate or the app arrives
+    # (client, 2026-12-22), and plays once the certificate is in.
+    assert ask(app, IPHONE)["recommend"] == "computer_edge"
     # the earlier refusals keep their own, more useful, reason
     assert ask(app, MAC_SAFARI)["blocked"] == "mac_needs_chrome"
+    # ...and the iPhone plays once the Apple certificate is in.
+    set_policy(app, "fairplay_enabled", True)
+    assert ask(app, IPHONE)["blocked"] is None
 
 
 def test_mobile_requires_app_wins_on_a_phone_browser(app):

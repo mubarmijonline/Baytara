@@ -226,15 +226,12 @@ def app_required(ua=None):
 def strict_refuses(ua=None):
     """True when the strict browser rule (hardware DRM only) refuses this browser.
 
-    iPhone and iPad are left out for now (Omar, 2026-12-21). Without the FairPlay certificate
-    no iOS browser counts as hardware-protected, and the iPhone app is not in the App Store,
-    so the rule left iPhone owners nowhere to watch what they had paid for. Once the app is
-    out, `ios_app_live` sends iPhone browsers to it instead (app_required).
+    iPhone and iPad included (client, 2026-12-22: no way to record at launch). Without the
+    FairPlay certificate no iOS browser is hardware-protected, so they are refused until the
+    certificate is in (`fairplay_enabled`) or the iPhone app is out (`ios_app_live`). The
+    one-day exemption of 2026-12-21 is withdrawn.
     """
-    ua = _ua(ua)
-    if not strict_browser_policy() or protected_browser(ua):
-        return False
-    return platform_class(ua) != "ios"
+    return strict_browser_policy() and not protected_browser(ua)
 
 
 def renewal_percent():

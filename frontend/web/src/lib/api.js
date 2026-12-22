@@ -331,8 +331,11 @@ export const auth = {
 export const webapi = {
   // What this browser would be told at mint time, asked before minting.
   capabilities: () => get('/video/capabilities'),
-  courses: (params) => get('/courses' + qs(params)),
-  course: (slug) => get('/courses/' + slug),
+  // With the viewer's token, like videos: the server words each course for the person asking
+  // (lock_reason). Sent anonymously, a verified vet was told to verify and shown no pay
+  // button on every vets-only course (client, 2026-12-22).
+  courses: (params) => get('/courses' + qs(params), true),
+  course: (slug) => get('/courses/' + slug, true),
   completionCertificate: (serial) => get('/completion-certificates/' + encodeURIComponent(serial)),
   books: () => get('/books'),
   book: (slug) => get('/books/' + encodeURIComponent(slug)),
