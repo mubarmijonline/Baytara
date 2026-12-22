@@ -45,8 +45,8 @@ The client's last notes before the public launch.
 
 ## Follow-up 2026-12-21: payment test accounts
 
-An admin can watch every lesson, so the course page shows "watch" to the client and never the
-buy button; buying could not be tried from his account. Settings > Kashier now has "Payment test
+(Corrected 2026-12-22: the missing buy button was a bug, not an admin rule; see milestone 46.)
+The client wanted to try buying as a student. Settings > Kashier now has "Payment test
 accounts" (`secret_kashier_test_accounts`, emails, shown only while the mode is test): in test
 mode those accounts, as well as the admins, may pay with Kashier's test cards. Anyone else still
 gets "payment not enabled", and the list is never in the public settings. Unlike other secrets it

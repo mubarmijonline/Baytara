@@ -164,8 +164,11 @@ What verification unlocks, by access tier:
   neither configured, the buy page says payment is not open yet instead of failing mid-form.
 - **Test mode:** while Kashier is in test mode only admins, and the accounts an admin lists as
   payment test accounts, can pay (with Kashier's test cards); everyone else is told payment is not
-  open yet. An admin sees no buy button (they can already watch everything), so buying is tried
-  from a listed student account.
+  open yet.
+- **Course page button, by the viewer's state:** pay and subscribe with the price; start, once
+  bought; renew, once expired; verify, for an unverified viewer of a vets-only course; start free.
+- **Payment result:** the page shows what the payment record says, not what the gateway's return
+  link says.
 - **Direct payment link:** each paid, published course has a link an admin copies with "لينك الدفع".
   Opening it signs the buyer in if needed (the link survives the sign-in), shows the course and
   price, gets the server quote, then goes straight to the gateway. Meant for WhatsApp and email.

@@ -1,6 +1,6 @@
 # 46 - Launch checks of 2026-12-22
 
-**Status:** built and tested 2026-12-22; deploy below.
+**Status:** live 2026-12-22 (merge 2999f8d). No app change.
 
 What the client found trying the site as a buyer, plus his iPhone decision.
 
@@ -41,4 +41,7 @@ What the client found trying the site as a buyer, plus his iPhone decision.
 ## Acceptance check
 
 - [x] Full backend suite 1356; website 142.
-- [ ] Deployed; live checks.
+- [x] Live: course 14 answers a verified vet with no lock and a visitor with `needs_baytarian`;
+  payment 1's unsigned return now leads to success; iPhone refused, Edge and the app allowed.
+- [ ] Seen in a browser: home spotlight, pay button, single result screen (no browser was
+  available here).
