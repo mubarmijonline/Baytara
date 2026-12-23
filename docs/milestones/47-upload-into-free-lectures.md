@@ -1,6 +1,6 @@
 # 47 - Upload straight into the free lectures
 
-**Status:** built 2026-12-23. No app change.
+**Status:** live 2026-12-23 (merge 00f51d5). No app change.
 
 The client asked how to put a video in the free lectures section without uploading it to the
 general list and then hunting for it, "like choosing large animals or pets".
@@ -34,5 +34,5 @@ general list and then hunting for it, "like choosing large animals or pets".
 
 - [x] Admin 119, website 143.
 - [x] Full backend suite 1357.
-- [ ] Live: new admin and website bundles served, API healthy.
+- [x] Live: new admin and website bundles served, API healthy, iPhone still refused.
 - [ ] Seen in a browser by the client: a lecture added with the shortcut shows on the home page.
