@@ -9,7 +9,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Upload } from 'lucide-react';
 import { api } from '../api.js';
-import { ACCESS_TYPES, localizedCatalogValue, orderedCategories } from '../catalog.js';
+import { ACCESS_TYPES } from '../catalog.js';
+import VideoSection from '../components/VideoSection.jsx';
 import { Field, ErrText, catalogErrorText } from '../ui.jsx';
 import { useAdminLanguage } from '../i18n.jsx';
 
@@ -220,14 +221,8 @@ export default function VideoUpload() {
       <section className="video-editor-panel upload-panel">
         {/* One set of catalogue fields for the whole batch; the title is per file. */}
         <div className="upload-form-row">
-          <Field label={t('catalog.category')} hint={t('videoUpload.categoryOptionalHint')}>
-            <select value={form.category_id} onChange={set('category_id')}>
-              <option value="">{t('video.chooseCategory')}</option>
-              {orderedCategories(categories).map((c) => (
-                <option key={c.id} value={c.id}>{localizedCatalogValue(c, 'name', language)}</option>
-              ))}
-            </select>
-          </Field>
+          <VideoSection form={form} setForm={(next) => { setError(''); setForm(next); }} categories={categories}
+                        language={language} t={t} hint={t('videoUpload.categoryOptionalHint')} />
           <Field label={t('video.instructor')} hint={t('videoUpload.instructorHint')}>
             <select value={form.instructor_id} onChange={set('instructor_id')}>
               <option value="">{t('video.chooseInstructor')}</option>

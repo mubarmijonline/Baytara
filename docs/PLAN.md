@@ -6,6 +6,11 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 47: upload straight into the free lectures
+
+See `docs/milestones/47-upload-into-free-lectures.md`: the free lectures as a choice in the
+admin's section list, a shortcut button for them, and correct advice on an iPad.
+
 ## In flight, milestone 46: launch checks of 2026-12-22
 
 See `docs/milestones/46-launch-checks.md`: iPhone browsers refused again, free lectures on the

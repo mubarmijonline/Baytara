@@ -912,3 +912,66 @@ it('uploads a new free video to the Baytara server when that is chosen, and says
   await waitFor(() => expect(uploads.some((u) => u.includes('/admin/videos/41/upload'))).toBe(true));
   expect(fetch.mock.calls.some(([input]) => String(input).includes('/upload-credentials'))).toBe(false);
 });
+
+// Client, 2026-12-23: "upload it straight into the free lectures section, chosen like the
+// large animals or pets sections, so I do not have to look for the video and move it."
+function lectureApi() {
+  const created = [];
+  fetch.mockImplementation((input, options = {}) => {
+    const url = String(input);
+    if (url.endsWith('/admin/stats')) return json({ payments: {}, baytarian: {}, courses: {}, users: {} });
+    if (url.endsWith('/admin/videos') && options.method === 'POST') {
+      created.push(JSON.parse(options.body));
+      return json({ video: { id: 41 } }, 201);
+    }
+    if (url.includes('/admin/courses')) return json({ courses: [] });
+    if (url.endsWith('/categories')) return json({ categories: [{ id: 1, slug: 'equine', name: 'Equine' }] });
+    return json({});
+  });
+  vi.stubGlobal('XMLHttpRequest', class {
+    constructor() { this.upload = {}; }
+    open() {}
+    setRequestHeader() {}
+    send() { this.status = 202; this.responseText = '{"video":{"id":41,"source":"local","local_status":"packaging"}}'; this.onload?.(); }
+  });
+  return created;
+}
+
+it('opens the form already filed under the free lectures from the library shortcut', async () => {
+  const created = lectureApi();
+  const user = userEvent.setup();
+  renderAdmin('/admin/videos');
+  await user.click(await screen.findByRole('button', { name: 'Add a free lecture for verified vets' }));
+
+  expect(await screen.findByRole('heading', { name: 'Add a free lecture for verified vets' })).toBeVisible();
+  expect(screen.getByLabelText('Category')).toHaveValue('vet_free');
+  expect(screen.getByTestId('video-where')).toHaveValue('local');
+  await screen.findAllByRole('option', { name: 'Equine' });
+  await user.selectOptions(screen.getByLabelText('Specialty (optional)'), '1');
+  await user.type(screen.getByLabelText('Arabic title'), 'Lecture');
+  await user.type(screen.getByLabelText('Arabic description'), 'Notes');
+  await user.upload(screen.getByLabelText('Video file'), new File(['video'], 'lecture.mp4', { type: 'video/mp4' }));
+  await user.click(screen.getByRole('button', { name: 'Upload video' }));
+
+  await waitFor(() => expect(created).toHaveLength(1));
+  expect(created[0]).toMatchObject({ access_type: 'vet_free', status: 'published', category_id: 1, price: 0 });
+  expect(fetch.mock.calls.some(([input]) => String(input).includes('/upload-credentials'))).toBe(false);
+});
+
+it('offers the free lectures among the sections, and says what leaving them means', async () => {
+  lectureApi();
+  const user = userEvent.setup();
+  renderAdmin('/admin/videos/new');
+  await screen.findByRole('option', { name: 'Equine' });
+  const section = screen.getByLabelText('Category');
+
+  await user.selectOptions(section, 'Free lectures for verified veterinarians');
+  expect(screen.getByLabelText('Access type')).toHaveValue('vet_free');
+  expect(screen.getByText(/until its status is Published/)).toBeVisible();
+
+  await user.selectOptions(section, '1');
+  expect(section).toHaveValue('1');
+  expect(screen.getByLabelText('Access type')).toHaveValue('free');
+  expect(screen.getByText(/now free for everyone/)).toBeVisible();
+  expect(screen.queryByLabelText('Specialty (optional)')).toBeNull();
+});

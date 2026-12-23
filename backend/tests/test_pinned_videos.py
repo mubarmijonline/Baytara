@@ -172,3 +172,15 @@ def test_twelve_can_be_pinned_and_a_thirteenth_is_refused(app):
         assert [v["id"] for v in r.get_json()["videos"]] == ids[:n], f"after pinning {n}"
     assert client.put("/api/v1/admin/videos/pinned", json={"video_ids": ids[:13]},
                       headers=headers).status_code == 422
+
+
+def test_a_vets_only_lecture_without_a_specialty_stays_out_of_the_promo_strip(app):
+    """`uncategorized=1` is the platform's own clips, free for anyone. A lecture for
+    verified vets may have no specialty either (client, 2026-12-23), and has its own section."""
+    client = app.test_client()
+    with app.app_context():
+        db.session.add(Lesson(title="Lecture", status="published", access_type="vet_free",
+                              source="local", local_status="ready", price=0))
+        db.session.commit()
+    assert "Lecture" not in _public_titles(client, uncategorized=1)
+    assert _public_titles(client, access_type="vet_free") == ["Lecture"]

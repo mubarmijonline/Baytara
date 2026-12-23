@@ -114,7 +114,8 @@ def videos():
     # The platform's own promo and how-to clips: published, free to watch, and filed under
     # no specialty. `uncategorized=1` is what the home page strip asks for.
     if request.args.get("uncategorized") == "1":
-        query = query.filter(Lesson.category_id.is_(None))
+        # A vets-only lecture may have no specialty either, and has its own section.
+        query = query.filter(Lesson.category_id.is_(None), Lesson.access_type != "vet_free")
     category = request.args.get("category")
     if category:
         query = query.join(Category).filter(Category.slug == category)

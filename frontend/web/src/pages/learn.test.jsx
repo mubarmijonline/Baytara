@@ -200,3 +200,17 @@ it('says nothing on a free lesson when there is no better browser to suggest', a
   expect(await screen.findByTitle('Welcome')).toBeInTheDocument();
   expect(screen.queryByTestId('browser-nudge')).not.toBeInTheDocument();
 });
+
+it('sends an iPad to a computer, not to Chrome, though its browser calls itself a Mac', async () => {
+  localStorage.setItem('baytara_token', 'viewer-token');
+  Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
+  try {
+    mockApi({ caps: { protected: false, blocked: 'mac_needs_chrome', platform: 'mac', recommend: null } });
+    renderLesson(12);   // paid lesson
+    expect(await screen.findByTestId('browser-block')).toHaveTextContent('Microsoft Edge on a computer');
+    expect(screen.queryByText(/works in Google Chrome/)).toBeNull();
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/video/playback'))).toBe(false);
+  } finally {
+    delete navigator.maxTouchPoints;
+  }
+});
