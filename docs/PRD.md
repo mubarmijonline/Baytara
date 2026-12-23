@@ -133,6 +133,11 @@ What verification unlocks, by access tier:
   the videos whose tier is "free for verified vets", as a spotlight near the top of the home page
   (2026-12-22), in their own section at the top of the video library and on the app's home, with their own full view and a "verify to watch them free" button
   for anyone not verified. One general list for now; sections by animal can come once it grows.
+  The admin files a video there by choosing it in the section list, on both upload pages and when
+  editing an existing video, or with "add a free lecture for verified vets" in the video library,
+  which opens the form already set and published (client, 2026-12-23). The specialty is then a
+  separate optional choice. Taking a video out of the section makes it free for everyone, and the
+  form says so.
 - **Learner counts are not shown to students** (client, 2026-12-21): not on course cards, the course
   page or instructor pages. Admins and instructors see them on their dashboards.
 - **Everything is listed to everyone.** Each card says what is needed (sign in, phone,

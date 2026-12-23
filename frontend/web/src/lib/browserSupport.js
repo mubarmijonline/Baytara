@@ -11,6 +11,16 @@ import { webapi } from './api.js';
 // learner on a good browser must not be told otherwise because a request timed out.
 const OPEN = { protected: true, blocked: null, platform: 'other' };
 
+// An iPad asks for desktop sites by default, so its User-Agent says Mac and the server
+// refuses it as one, advising Chrome. Chrome on an iPad is refused too. Only touch tells the
+// two apart, and only the page can see it, so the advice is corrected here. The refusal
+// itself is the server's and is the same either way.
+function correctForIpad(caps) {
+  const touchMac = caps.platform === 'mac' && (globalThis.navigator?.maxTouchPoints || 0) > 1;
+  if (!touchMac || caps.blocked !== 'mac_needs_chrome') return caps;
+  return { ...caps, platform: 'ios', blocked: 'browser_not_supported', recommend: 'computer_edge' };
+}
+
 let cached;
 
 // The answer is per browser, so one request serves the whole visit. Tests stub a
@@ -22,7 +32,7 @@ export function resetBrowserSupport() {
 export function getCapabilities() {
   if (!cached) {
     cached = webapi.capabilities()
-      .then((r) => ({ ...OPEN, ...(r || {}) }))
+      .then((r) => correctForIpad({ ...OPEN, ...(r || {}) }))
       .catch(() => OPEN);
   }
   return cached;

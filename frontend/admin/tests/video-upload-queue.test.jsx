@@ -192,3 +192,15 @@ it('keeps the form and the queue through an upload, instead of remounting the pa
   expect(screen.getByLabelText(/Instructor/i)).toHaveValue('8');
   expect(screen.getByText('one.mp4', { exact: false })).toBeVisible();
 });
+
+it('files a whole batch under the free lectures when that section is picked', async () => {
+  renderUpload();
+  await screen.findByRole('option', { name: 'Large animals' });
+  fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'vet_free' } });
+  expect(screen.getByLabelText('Access type')).toHaveValue('vet_free');
+  fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [clip('one.mp4')] } });
+  await waitFor(() => {
+    const post = fetch.mock.calls.find(([url, options]) => String(url).endsWith('/admin/videos') && options?.method === 'POST');
+    expect(JSON.parse(post[1].body)).toMatchObject({ access_type: 'vet_free', status: 'published', category_id: null });
+  });
+});

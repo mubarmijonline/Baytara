@@ -4,8 +4,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { confirmDialog } from '../dialog.jsx';
 import { toast } from '../toast.jsx';
-import { ACCESS_TYPES, localizedCatalogValue, providerReady, orderedCategories } from '../catalog.js';
+import { ACCESS_TYPES, localizedCatalogValue, providerReady } from '../catalog.js';
 import VideoFolderTree from '../components/VideoFolderTree.jsx';
+import VideoSection, { LECTURES } from '../components/VideoSection.jsx';
 import { Field, ErrText, catalogErrorText } from '../ui.jsx';
 import { uploadForm } from '../vdocipher-upload.js';
 import { useAdminLanguage } from '../i18n.jsx';
@@ -114,7 +115,7 @@ function CatalogFields({ form, setForm, categories, instructors, courses, droppe
     <FormSection title={t('video.sectionIdentity')}>
       <div className="video-form-columns"><Field label={t('video.titleArabic')}><input value={form.title} onChange={set('title')} /></Field><Field label={t('video.titleEnglish')}><input dir="ltr" value={form.title_en} onChange={set('title_en')} /></Field></div>
       <div className="video-form-columns"><Field label={t('video.descriptionArabic')}><textarea value={form.description} onChange={set('description')} /></Field><Field label={t('video.descriptionEnglish')}><textarea dir="ltr" value={form.description_en} onChange={set('description_en')} /></Field></div>
-      <div className="video-form-columns"><Field label={t('catalog.category')}><select value={form.category_id} onChange={set('category_id')}><option value="">{t('video.chooseCategory')}</option>{orderedCategories(categories).map((category) => <option value={category.id} key={category.id}>{localizedCatalogValue(category, 'name', language)}</option>)}</select></Field><Field label={t('video.duration')}><input type="number" min="0" value={form.duration_minutes} onChange={set('duration_minutes')} /></Field></div>
+      <div className="video-form-columns"><VideoSection form={form} setForm={setForm} categories={categories} language={language} t={t} /><Field label={t('video.duration')}><input type="number" min="0" value={form.duration_minutes} onChange={set('duration_minutes')} /></Field></div>
     </FormSection>
 
     <FormSection title={t('video.sectionOwnership')}>
@@ -182,10 +183,14 @@ export default function VideoEditor({ routeParams, searchParams, setSearchParams
   const navigate = useNavigate();
   const videoId = routeParams.videoId;
   const creating = !videoId;
+  const addingLecture = creating && searchParams.get('section') === 'lectures';
   const [form, setForm] = useState(() => {
     const courseId = Number(searchParams.get('course'));
     return {
       ...emptyForm,
+      // The library's "add a free lecture" button: already in the lectures section, and
+      // published, so it shows on the site as soon as the upload finishes processing.
+      ...(addingLecture ? { access_type: LECTURES, status: 'published' } : {}),
       course_ids: Number.isInteger(courseId) && courseId > 0 ? [courseId] : [],
     };
   });
@@ -453,7 +458,7 @@ export default function VideoEditor({ routeParams, searchParams, setSearchParams
 
   return <section className="video-editor"><Link className="back-link" to="/videos"><ArrowLeft size={16} /> {t('common.back')}</Link>
     <div className="video-editor-title">
-      <h2>{creating ? t('pages.videoNew') : t('pages.videoDetails')}</h2>
+      <h2>{addingLecture ? t('video.addLecture') : creating ? t('pages.videoNew') : t('pages.videoDetails')}</h2>
       {!creating && videoId && (
         <button className="btn btn-error btn-sm" type="button" disabled={phase === 'delete'} onClick={deleteVideo}>
           <Trash2 size={15} /> {phase === 'delete' ? t('video.deleting') : t('common.delete')}
