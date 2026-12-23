@@ -1,6 +1,6 @@
 # 48 - Ultrasound calculator V7.2, and a clearer screen
 
-**Status:** built 2026-12-23. The app half ships in 1.0.6 (25).
+**Status:** website and API live 2026-12-23 (merge 8314113). The app half ships in 1.0.6 (25).
 
 The client sent his final calculator (`docs/reference/Baytara_sonar_v7_2.html`, "V7.2"): some
 formulas corrected, camels added. Omar asked for the screen to be made easier to use.
@@ -44,5 +44,6 @@ Copied exactly, as in milestone 29, and checked against his script run in Node.
 - [x] Screens looked at: website at 375 and 1280 px, Arabic and English; app at 375 px, Arabic and
   English, and with text at 150%.
 - [x] Suites: backend 1575, website 145, app 333 (analyze clean).
-- [ ] Live on the website; the numbers for a camel checked there.
+- [x] Live: a camel, a horse and a cat calculated on baytara.app from a throwaway account (since
+  deleted) give the ages the client's file gives.
 - [ ] App 1.0.6 on a phone.
