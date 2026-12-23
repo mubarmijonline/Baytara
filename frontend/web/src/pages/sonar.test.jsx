@@ -112,7 +112,15 @@ it('lists the account history with copy and WhatsApp', async () => {
   renderAt('/tools/sonar');
   expect(await screen.findByText('cow 45')).toBeVisible();
   const share = screen.getByRole('link', { name: 'Send on WhatsApp' });
-  expect(decodeURIComponent(share.getAttribute('href'))).toContain('• Case (cow 45) [Cattle] -> age: 140 days');
+  expect(decodeURIComponent(share.getAttribute('href'))).toBe([
+    'https://wa.me/?text=*Reproductive ultrasound report - Baytara:*', '',
+    '1. *Case (cow 45)* [Cattle]', '   - Measurements: CRL: 9mm | BPD: 90mm',
+    '   - Estimated age: 140 days (4 months 20 days)', '   - Expected birth: 21 Feb 2027',
+  ].join('\n'));
+
+  // the row opens onto what each measurement said
+  fireEvent.click(screen.getByRole('button', { name: /cow 45/, expanded: false }));
+  expect(screen.getByText('250 days')).toBeVisible();
 });
 
 it('measures dogs and cats on their four fields only', async () => {
@@ -129,4 +137,39 @@ it('measures dogs and cats on their four fields only', async () => {
   expect(screen.getByText('Gestational sac')).toBeVisible();
   fireEvent.click(screen.getByRole('radio', { name: 'Cattle' }));
   expect(screen.getByLabelText('Eye orbit (mm)')).toBeVisible();
+});
+
+it('offers camels, without placentomes', async () => {
+  localStorage.setItem('baytara_token', 'viewer-token');
+  mockApi(student);
+  renderAt('/tools/sonar');
+  fireEvent.click(await screen.findByRole('radio', { name: 'Camels' }));
+  expect(screen.getByLabelText('Abdominal/trunk diameter TD (mm)')).toBeVisible();
+  expect(screen.queryByLabelText('Placentomes (mm)')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Eye orbit (mm)'), { target: { value: '12' } });
+  expect(screen.getByText('1 of 6')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Calculate and save the case' }));
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0]).toMatchObject({ species: 'camelid', measures: { eye_orbit: 12 } });
+});
+
+it('reads Arabic digits, and puts a bad value under its own field', async () => {
+  localStorage.setItem('baytara_token', 'viewer-token');
+  mockApi(student);
+  renderAt('/tools/sonar');
+  const button = await screen.findByRole('button', { name: 'Calculate and save the case' });
+  const crl = screen.getByLabelText('Crown-rump length CRL (mm)');
+  const bpd = screen.getByLabelText('Biparietal diameter BPD (mm)');
+  fireEvent.change(crl, { target: { value: '٤٥٫٥' } });
+  fireEvent.change(bpd, { target: { value: '4000' } });
+  fireEvent.click(button);
+  expect(await screen.findByRole('alert')).toHaveTextContent('at most 1000 mm');
+  expect(bpd).toBeInvalid();
+  expect(bpd).toHaveFocus();
+  expect(posted).toEqual([]);
+
+  fireEvent.change(bpd, { target: { value: '۱۲,۵' } });
+  fireEvent.click(button);
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0].measures).toEqual({ crl: 45.5, bpd: 12.5 });
 });

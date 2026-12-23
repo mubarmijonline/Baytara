@@ -1,12 +1,12 @@
 // حاسبة قياسات السونار التناسلي (milestone 29).
 //
-// The client's calculator (docs/reference/Baytara_sonar_v5.html), in Baytara's brand and
+// The client's calculator (docs/reference/Baytara_sonar_v7_2.html), in Baytara's brand and
 // behind sign-in. The formulas live on the server (backend/app/services/sonar.py): this
 // page only collects measurements and shows what came back, so a visitor who is not signed
 // in has neither the tool nor its formulas. Every case is saved to the account.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, ClipboardCopy, MessageCircle, Trash2, TriangleAlert } from 'lucide-react';
+import { Activity, ChevronDown, ClipboardCopy, MessageCircle, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { Container } from '../components/Primitives.jsx';
 import PageHero from '../components/PageHero.jsx';
 import { colors } from '../theme/tokens.js';
@@ -14,32 +14,47 @@ import { auth } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useI18n } from '../lib/i18n.jsx';
 
-const SPECIES = ['bovine', 'buffalo', 'equine', 'ovine', 'caprine', 'canine_small', 'canine_large', 'feline'];
-// V6.2: dogs and cats are measured on four things only, and aged in weeks.
+const SPECIES = ['bovine', 'buffalo', 'equine', 'camelid', 'ovine', 'caprine', 'canine_small', 'canine_large', 'feline'];
+// Dogs and cats are measured on four things only, and aged in weeks.
 const SMALL = ['canine_small', 'canine_large', 'feline'];
-const usesMeasure = (species, m) => !(species === 'equine' && m === 'placentome')
-  && !(SMALL.includes(species) && ['eye_orbit', 'hl', 'placentome'].includes(m));
+const NO_PLACENTOMES = ['equine', 'camelid', ...SMALL];
+const usesMeasure = (species, m) => !(NO_PLACENTOMES.includes(species) && m === 'placentome')
+  && !(SMALL.includes(species) && ['eye_orbit', 'hl'].includes(m));
 const MEASURES = ['vesicle', 'eye_orbit', 'crl', 'bpd', 'hl', 'trunk', 'placentome'];
+const MAX_MM = 1000;
+
+// A phone set to Arabic types ٤٥٫٥, which <input type="number"> throws away without a word.
+// The client's file reads those digits and either comma, so this does too.
+export function parseMm(raw) {
+  const text = String(raw ?? '').trim()
+    .replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x0660)
+    .replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x06f0)
+    .replace(/[,،٫]/g, '.');
+  return text === '' ? null : Number(text);
+}
 
 const COPY = {
   ar: {
     breadcrumb: 'الرئيسية › الأدوات › حاسبة السونار',
     title: 'حاسبة قياسات السونار التناسلي',
     subtitle: 'احسب عمر الحمل وميعاد الولادة المتوقع من قياسات السونار، واحتفظ بسجل حالاتك في حسابك.',
-    species: { bovine: 'الأبقار', buffalo: 'الجاموس', equine: 'الخيول', ovine: 'الأغنام', caprine: 'الماعز',
-      canine_small: 'الكلاب الصغيرة', canine_large: 'الكلاب المتوسطة والكبيرة', feline: 'القطط' },
+    species: { bovine: 'الأبقار', buffalo: 'الجاموس', equine: 'الخيول', camelid: 'الإبل', ovine: 'الأغنام', caprine: 'الماعز',
+      canine_small: 'كلاب صغيرة', canine_large: 'كلاب متوسطة وكبيرة', feline: 'القطط' },
     speciesNote: { canine_small: 'أقل من 10 كجم', canine_large: 'أكبر من 10 كجم' },
     measures: {
-      vesicle: 'قطر الحويصلة / كيس الحمل GSD', eye_orbit: 'محجر العين Eye', crl: 'طول الجنين CRL',
-      bpd: 'قطر الرأس BPD', hl: 'طول الرأس HL', trunk: 'قطر الجذع Trunk', placentome: 'الفلقيات Placentomes',
+      vesicle: ['قطر الحويصلة / كيس الحمل', 'GSD'], eye_orbit: ['محجر العين', 'Eye'], crl: ['طول الجنين', 'CRL'],
+      bpd: ['قطر الرأس', 'BPD'], hl: ['طول الرأس', 'HL'], trunk: ['قطر الجذع', 'Trunk'], placentome: ['الفلقيات', 'Placentomes'],
     },
-    equineVesicle: 'الحويصلة EV',
-    smallVesicle: 'كيس الحمل الداخلي ICC', smallTrunk: 'قطر الجسم/البطن BD',
-    short: { vesicle: 'GSD', eye_orbit: 'العين', crl: 'CRL', bpd: 'BPD', hl: 'HL', trunk: 'الجذع', placentome: 'الفلقيات' },
-    equineShort: 'EV',
+    special: {
+      equine: { vesicle: ['الحويصلة', 'EV'], trunk: ['قطر البطن/الجذع', 'ABD'] },
+      camelid: { vesicle: ['الحويصلة / كيس الحمل', 'GSD'], trunk: ['قطر البطن/الجذع', 'TD'] },
+      small: { vesicle: ['كيس الحمل الداخلي', 'ICC'], trunk: ['قطر الجسم/البطن', 'BD'] },
+    },
     label: 'رقم / اسم الحالة (اختياري)', labelPh: 'مثال: بقرة رقم 45',
     examDate: 'تاريخ الفحص',
-    hint: 'أدخل قياساً واحداً على الأقل بالمليمتر. كل قياس إضافي يزيد دقة التقدير.',
+    stepSpecies: 'الفصيلة', stepMeasures: 'القياسات', stepCase: 'بيانات الحالة',
+    entered: (n, of) => `${n} من ${of}`,
+    hint: 'أدخل القياسات المتاحة لديك بالمليمتر واترك الباقي فارغاً. يكفي قياس واحد.',
     calc: 'احسب العمر وسجّل الحالة', working: 'جارٍ الحساب…',
     result: 'النتيجة', age: 'متوسط العمر التقديري',
     days: (n) => `${n} يوم`, ageLine: (m, d) => (m === 0 ? 'أقل من شهر' : `${m} شهر و ${d} يوم`),
@@ -49,24 +64,24 @@ const COPY = {
     range: (a, b) => `التقديرات بين ${a} و ${b} يوم`,
     beyond: 'أكبر من مدة الحمل كاملة: راجع هذا القياس',
     perMeasure: 'التقدير لكل قياس',
+    average: 'المتوسط', newCase: 'حالة جديدة', details: 'التفاصيل',
     copy: 'نسخ التقرير', copied: 'تم نسخ التقرير.', share: 'إرسال على واتساب',
     history: 'سجل الحالات', noHistory: 'لا توجد حالات محفوظة بعد.', more: 'عرض المزيد',
-    del: 'حذف', clear: 'مسح السجل كله', clearConfirm: 'مسح كل الحالات المحفوظة؟ لا يمكن التراجع.',
+    del: 'حذف', delConfirm: (label) => `حذف حالة "${label}"؟ لا يمكن التراجع.`, delFailed: 'تعذّر الحذف. حاول مرة أخرى.',
+    clear: 'مسح السجل كله', clearConfirm: 'مسح كل الحالات المحفوظة؟ لا يمكن التراجع.',
     noLabel: 'بدون رقم',
     reportTitle: 'تقرير فحص السونار التناسلي - منصة بيطرة',
-    reportLine: (label, sp, age, months, birth) => `• حالة (${label}) [${sp}] -> العمر: ${age} يوم (${months}) | الولادة: ${birth}`,
+    report: { case: 'حالة', measures: 'القياسات', age: 'العمر التقديري', birth: 'الولادة المتوقعة' },
     gateTitle: 'الحاسبة متاحة لأعضاء بيطرة',
     gateBody: 'سجّل الدخول أو أنشئ حساباً مجانياً لاستخدام الحاسبة وحفظ حالاتك والرجوع لها من الموقع أو التطبيق.',
     signIn: 'تسجيل الدخول', register: 'إنشاء حساب مجاني',
     disclaimer: 'النتائج تقديرية للمساعدة، ولا تغني عن تقدير الطبيب البيطري للحالة.',
-    gestation: (n) => `حمل ${n} يوم`,
     groupSac: 'الحويصلة والفلقيات', groupSacEquine: 'الحويصلة', groupSacSmall: 'كيس الحمل', groupFetus: 'قياسات الجنين',
     progress: (p) => `${p}% من مدة الحمل`,
     conception: 'الإخصاب التقريبي', examDay: 'يوم الفحص', birthDay: 'الولادة المتوقعة',
     emptyTitle: 'ستظهر النتيجة هنا',
     steps: ['اختر الفصيلة', 'أدخل قياساً واحداً أو أكثر بالمليمتر', 'احصل على العمر وميعاد الولادة. سيتم حفظ الحالة في حسابك، ويمكنك مسح السجل في أي وقت'],
     gestationRef: 'مدة الحمل المعتمدة في الحاسبة',
-    cols: { case: 'الحالة', species: 'الفصيلة', exam: 'تاريخ الفحص', age: 'العمر', birth: 'الولادة المتوقعة', measures: 'القياسات' },
     count: (n) => `${n} حالة`,
     errors: {
       no_measurements: 'أدخل قياساً واحداً على الأقل.',
@@ -79,20 +94,23 @@ const COPY = {
     breadcrumb: 'Home › Tools › Ultrasound calculator',
     title: 'Reproductive ultrasound calculator',
     subtitle: 'Estimate gestational age and the expected birth date from ultrasound measurements, and keep your cases in your account.',
-    species: { bovine: 'Cattle', buffalo: 'Buffalo', equine: 'Horses', ovine: 'Sheep', caprine: 'Goats',
+    species: { bovine: 'Cattle', buffalo: 'Buffalo', equine: 'Horses', camelid: 'Camels', ovine: 'Sheep', caprine: 'Goats',
       canine_small: 'Small dogs', canine_large: 'Medium and large dogs', feline: 'Cats' },
     speciesNote: { canine_small: 'under 10 kg', canine_large: 'over 10 kg' },
     measures: {
-      vesicle: 'Vesicle / gestational sac GSD', eye_orbit: 'Eye orbit', crl: 'Crown-rump length CRL',
-      bpd: 'Biparietal diameter BPD', hl: 'Head length HL', trunk: 'Trunk diameter', placentome: 'Placentomes',
+      vesicle: ['Vesicle / gestational sac', 'GSD'], eye_orbit: ['Eye orbit', ''], crl: ['Crown-rump length', 'CRL'],
+      bpd: ['Biparietal diameter', 'BPD'], hl: ['Head length', 'HL'], trunk: ['Trunk diameter', ''], placentome: ['Placentomes', ''],
     },
-    equineVesicle: 'Embryonic vesicle EV',
-    smallVesicle: 'Inner chorionic cavity ICC', smallTrunk: 'Body/abdominal diameter BD',
-    short: { vesicle: 'GSD', eye_orbit: 'Eye', crl: 'CRL', bpd: 'BPD', hl: 'HL', trunk: 'Trunk', placentome: 'Placentome' },
-    equineShort: 'EV',
+    special: {
+      equine: { vesicle: ['Embryonic vesicle', 'EV'], trunk: ['Abdominal/trunk diameter', 'ABD'] },
+      camelid: { trunk: ['Abdominal/trunk diameter', 'TD'] },
+      small: { vesicle: ['Inner chorionic cavity', 'ICC'], trunk: ['Body/abdominal diameter', 'BD'] },
+    },
     label: 'Case number / name (optional)', labelPh: 'e.g. cow 45',
     examDate: 'Exam date',
-    hint: 'Enter at least one measurement in millimetres. Each extra one improves the estimate.',
+    stepSpecies: 'Species', stepMeasures: 'Measurements', stepCase: 'Case details',
+    entered: (n, of) => `${n} of ${of}`,
+    hint: 'Enter the measurements you have, in millimetres, and leave the rest empty. One is enough.',
     calc: 'Calculate and save the case', working: 'Calculating…',
     result: 'Result', age: 'Estimated average age',
     days: (n) => `${n} days`, ageLine: (m, d) => (m === 0 ? 'under a month' : `${m} months ${d} days`),
@@ -102,24 +120,24 @@ const COPY = {
     range: (a, b) => `Estimates range from ${a} to ${b} days`,
     beyond: 'Longer than a full gestation: check this measurement',
     perMeasure: 'Estimate per measurement',
+    average: 'Average', newCase: 'New case', details: 'Details',
     copy: 'Copy report', copied: 'Report copied.', share: 'Send on WhatsApp',
     history: 'Case history', noHistory: 'No saved cases yet.', more: 'Show more',
-    del: 'Delete', clear: 'Clear all history', clearConfirm: 'Delete every saved case? This cannot be undone.',
+    del: 'Delete', delConfirm: (label) => `Delete the case "${label}"? This cannot be undone.`, delFailed: 'Could not delete. Try again.',
+    clear: 'Clear all history', clearConfirm: 'Delete every saved case? This cannot be undone.',
     noLabel: 'unnamed',
     reportTitle: 'Reproductive ultrasound report - Baytara',
-    reportLine: (label, sp, age, months, birth) => `• Case (${label}) [${sp}] -> age: ${age} days (${months}) | birth: ${birth}`,
+    report: { case: 'Case', measures: 'Measurements', age: 'Estimated age', birth: 'Expected birth' },
     gateTitle: 'The calculator is for Baytara members',
     gateBody: 'Sign in or create a free account to use the calculator, save your cases and open them again on the website or in the app.',
     signIn: 'Sign in', register: 'Create a free account',
     disclaimer: 'Results are estimates to assist you and do not replace a veterinarian’s judgement of the case.',
-    gestation: (n) => `${n}-day gestation`,
     groupSac: 'Vesicle and placentomes', groupSacEquine: 'Vesicle', groupSacSmall: 'Gestational sac', groupFetus: 'Fetal measurements',
     progress: (p) => `${p}% of gestation`,
     conception: 'Approx. conception', examDay: 'Exam day', birthDay: 'Expected birth',
     emptyTitle: 'Your result appears here',
     steps: ['Choose the species', 'Enter one or more measurements in mm', 'Get the age and expected birth. The case is saved to your account, and you can clear your history at any time'],
     gestationRef: 'Gestation lengths used by the calculator',
-    cols: { case: 'Case', species: 'Species', exam: 'Exam date', age: 'Age', birth: 'Expected birth', measures: 'Measurements' },
     count: (n) => `${n} case(s)`,
     errors: {
       no_measurements: 'Enter at least one measurement.',
@@ -130,9 +148,9 @@ const COPY = {
   },
 };
 
-// Gestation lengths the server uses (services/sonar.py GESTATION_DAYS), shown as reference
-// and on the species picker. Display only: every number in a result comes from the server.
-const GESTATION = { bovine: 283, buffalo: 310, equine: 340, ovine: 150, caprine: 150,
+// Gestation lengths the server uses (services/sonar.py GESTATION_DAYS), shown as reference.
+// Display only: every number in a result comes from the server.
+const GESTATION = { bovine: 283, buffalo: 310, equine: 340, camelid: 385, ovine: 150, caprine: 150,
   canine_small: 63, canine_large: 63, feline: 65 };
 const SAC = ['vesicle', 'placentome'];
 const FETUS = ['eye_orbit', 'crl', 'bpd', 'hl', 'trunk'];
@@ -148,76 +166,99 @@ function shiftDays(iso, days) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// Western digits in Arabic too: the ages and millimetres beside these dates use them.
 function formatDate(iso, lang) {
   if (!iso) return '';
-  return new Date(`${iso}T00:00:00`).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
+// The layout of the client's V7.2 report: one numbered block per case, with its measurements.
+// The asterisks are WhatsApp's bold.
 export function reportText(exams, c, lang) {
-  const lines = exams.map((e) => {
+  const cases = exams.map((e, i) => {
     const r = e.result;
+    const measures = r.per_measure.map((m) => `${measureShort(c, e.species, m.measure)}: ${m.mm}mm`).join(' | ');
     const birth = r.at_term ? c.atTerm : formatDate(r.expected_birth, lang);
-    return c.reportLine(e.label || c.noLabel, c.species[e.species], r.age_days, ageText(c, r), birth);
+    return [
+      `${i + 1}. *${c.report.case} (${e.label || c.noLabel})* [${c.species[e.species]}]`,
+      `   - ${c.report.measures}: ${measures}`,
+      `   - ${c.report.age}: ${c.days(r.age_days)} (${ageText(c, r)})`,
+      `   - ${c.report.birth}: ${birth}`,
+    ].join('\n');
   });
-  return `${c.reportTitle}:\n\n${lines.join('\n')}`;
+  return `*${c.reportTitle}:*\n\n${cases.join('\n\n')}`;
 }
+
+const whatsapp = (text) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
 // Months for the large animals, weeks for dogs and cats, as the client's file shows them.
 function ageText(c, r) {
   return r.age_unit === 'weeks' ? c.weeksLine(r.weeks, r.week_days) : c.ageLine(r.months, r.extra_days);
 }
 
-function measureName(c, species, m, short) {
-  if (m === 'vesicle' && species === 'equine') return short ? c.equineShort : c.equineVesicle;
-  if (SMALL.includes(species) && m === 'vesicle') return short ? 'ICC' : c.smallVesicle;
-  if (SMALL.includes(species) && m === 'trunk') return short ? 'BD' : c.smallTrunk;
-  return short ? c.short[m] : c.measures[m];
+// [name, abbreviation]: some measurements go by another name in horses, camels, dogs and cats.
+function measureParts(c, species, m) {
+  return c.special[SMALL.includes(species) ? 'small' : species]?.[m] || c.measures[m];
 }
+const measureLabel = (c, species, m) => measureParts(c, species, m).filter(Boolean).join(' ');
+const measureShort = (c, species, m) => {
+  const [name, code] = measureParts(c, species, m);
+  return /^[A-Z]+$/.test(code) ? code : name;
+};
 
-function MeasureChips({ exam, c }) {
+/** What each measurement said on its own, so a vet sees whether they agree. */
+function MeasureList({ exam, c }) {
+  const r = exam.result;
   return (
-    <div className="sonar-chips" aria-label={c.perMeasure}>
-      {exam.result.per_measure.map((m) => (
-        <span key={m.measure} className={`sonar-chip${m.beyond_term ? ' is-bad' : ''}`} title={m.beyond_term ? c.beyond : undefined}>
-          {m.beyond_term && <TriangleAlert size={13} aria-hidden="true" />}
-          {measureName(c, exam.species, m.measure, true)} {m.mm}mm <b>({c.days(m.age_days)})</b>
-        </span>
-      ))}
+    <div className="sonar-measures">
+      <ul aria-label={c.perMeasure}>
+        {r.per_measure.map((m) => {
+          const [name, code] = measureParts(c, exam.species, m.measure);
+          return (
+            <li key={m.measure} className={m.beyond_term ? 'is-bad' : undefined}>
+              <span>{name} {code && <bdi>{code}</bdi>}</span>
+              <span className="sonar-mm" dir="ltr">{m.mm} mm</span>
+              <b>{m.beyond_term && <TriangleAlert size={14} aria-hidden="true" />}{c.days(m.age_days)}</b>
+            </li>
+          );
+        })}
+      </ul>
+      {r.per_measure.length > 1 && <p className="sonar-range">{c.range(r.range_days[0], r.range_days[1])}</p>}
+      {r.per_measure.some((m) => m.beyond_term) && <p role="note" className="sonar-warn">{c.beyond}</p>}
     </div>
   );
 }
 
-function ResultPanel({ exam, c, lang }) {
+function ResultPanel({ exam, c, lang, onCopy, onNew }) {
   const r = exam.result;
   const pct = Math.min(100, Math.round((r.age_days / r.gestation_days) * 100));
-  const conception = shiftDays(r.exam_date, -r.age_days);
   return (
-    <div className="sonar-result" aria-live="polite">
-      <div className="sonar-result-head">
-        <span className="sonar-pill">{c.species[exam.species]}</span>
-        <strong>{exam.label || c.noLabel}</strong>
-      </div>
-      <div className="sonar-result-label">{c.age}</div>
-      <div className="sonar-result-age">
-        {c.days(r.age_days)} <span>{ageText(c, r)}</span>
+    <div className="sonar-result">
+      <div aria-live="polite">
+        <div className="sonar-result-head">
+          <span className="sonar-pill">{c.species[exam.species]}</span>
+          <strong>{exam.label || c.noLabel}</strong>
+        </div>
+        <div className="sonar-result-label">{c.age}</div>
+        <div className="sonar-result-age">{c.days(r.age_days)} <span>{ageText(c, r)}</span></div>
+        <div className="sonar-birth">
+          <span>{c.expected}</span>
+          <b>{r.at_term ? c.atTerm : formatDate(r.expected_birth, lang)}</b>
+          {!r.at_term && <small>{c.remaining(r.days_remaining, r.gestation_days)}</small>}
+        </div>
       </div>
       <div className="sonar-progress" role="img" aria-label={c.progress(pct)}>
         <div className="sonar-progress-bar" style={{ width: `${pct}%` }} />
       </div>
-      <div className="sonar-progress-text">{c.progress(pct)}</div>
-      <ol className="sonar-timeline">
-        <li><span>{c.conception}</span><b>{formatDate(conception, lang)}</b></li>
-        <li className="is-now"><span>{c.examDay}</span><b>{formatDate(r.exam_date, lang)}</b></li>
-        <li className="is-goal">
-          <span>{c.birthDay}</span>
-          <b>{r.at_term ? c.atTerm : formatDate(r.expected_birth, lang)}</b>
-          {!r.at_term && <small>{c.remaining(r.days_remaining, r.gestation_days)}</small>}
-        </li>
-      </ol>
-      <div className="sonar-result-foot">
-        {r.per_measure.length > 1 && <p className="sonar-range">{c.range(r.range_days[0], r.range_days[1])}</p>}
-        <MeasureChips exam={exam} c={c} />
-        {r.per_measure.some((m) => m.beyond_term) && <p role="note" className="sonar-warn">{c.beyond}</p>}
+      <dl className="sonar-dates">
+        <div><dt>{c.conception}</dt><dd>{formatDate(shiftDays(r.exam_date, -r.age_days), lang)}</dd></div>
+        <div><dt>{c.examDay}</dt><dd>{formatDate(r.exam_date, lang)}</dd></div>
+      </dl>
+      <div className="sonar-result-foot"><MeasureList exam={exam} c={c} /></div>
+      <div className="sonar-result-actions">
+        <a href={whatsapp(reportText([exam], c, lang))} target="_blank" rel="noopener noreferrer" className="sonar-small"><MessageCircle size={16} aria-hidden="true" /> {c.share}</a>
+        <button type="button" onClick={() => onCopy([exam])} className="sonar-small"><ClipboardCopy size={16} aria-hidden="true" /> {c.copy}</button>
+        <button type="button" onClick={onNew} className="sonar-small"><Plus size={16} aria-hidden="true" /> {c.newCase}</button>
       </div>
     </div>
   );
@@ -255,38 +296,35 @@ function SignInGate({ c }) {
   );
 }
 
-function HistoryTable({ history, c, lang, onDelete }) {
+/** One saved case: the answer on the closed row, the measurements behind it when opened. */
+function HistoryRow({ exam, c, lang, onDelete }) {
+  const [open, setOpen] = useState(false);
+  const r = exam.result;
+  const name = exam.label || c.noLabel;
   return (
-    <div className="sonar-table-wrap">
-      <table className="sonar-table">
-        <thead>
-          <tr>
-            <th>{c.cols.case}</th><th>{c.cols.species}</th><th>{c.cols.exam}</th>
-            <th>{c.cols.age}</th><th>{c.cols.birth}</th><th>{c.cols.measures}</th><th aria-label={c.del} />
-          </tr>
-        </thead>
-        <tbody>
-          {history.map((exam) => {
-            const r = exam.result;
-            return (
-              <tr key={exam.id}>
-                <td data-label={c.cols.case}><strong>{exam.label || c.noLabel}</strong></td>
-                <td data-label={c.cols.species}><span className="sonar-pill">{c.species[exam.species]}</span></td>
-                <td data-label={c.cols.exam}>{formatDate(exam.exam_date, lang)}</td>
-                <td data-label={c.cols.age}><b>{c.days(r.age_days)}</b><small>{ageText(c, r)}</small></td>
-                <td data-label={c.cols.birth}>{r.at_term ? c.atTerm : formatDate(r.expected_birth, lang)}</td>
-                <td data-label={c.cols.measures}><MeasureChips exam={exam} c={c} /></td>
-                <td>
-                  <button type="button" className="sonar-icon-btn" onClick={() => onDelete(exam)} aria-label={`${c.del} ${exam.label || c.noLabel}`}>
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <li className="sonar-case">
+      <button type="button" className="sonar-case-row" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="sonar-case-name">
+          <strong>{name}</strong>
+          <small><span className="sonar-pill">{c.species[exam.species]}</span> {formatDate(exam.exam_date, lang)}</small>
+        </span>
+        <span className="sonar-case-age"><b>{c.days(r.age_days)}</b><small>{ageText(c, r)}</small></span>
+        <span className="sonar-case-birth"><small>{c.birthDay}</small><b>{r.at_term ? c.atTerm : formatDate(r.expected_birth, lang)}</b></span>
+        <ChevronDown size={20} aria-hidden="true" className={open ? 'is-open' : undefined} />
+      </button>
+      {open && (
+        <div className="sonar-case-body">
+          <MeasureList exam={exam} c={c} />
+          <div className="sonar-actions">
+            <a href={whatsapp(reportText([exam], c, lang))} target="_blank" rel="noopener noreferrer" className="sonar-small"
+              aria-label={`${c.share} ${name}`}><MessageCircle size={16} aria-hidden="true" /> {c.share}</a>
+            <button type="button" className="sonar-small is-danger" onClick={() => onDelete(exam)} aria-label={`${c.del} ${name}`}>
+              <Trash2 size={16} aria-hidden="true" /> {c.del}
+            </button>
+          </div>
+        </div>
+      )}
+    </li>
   );
 }
 
@@ -300,6 +338,7 @@ export default function SonarCalculator() {
   const [values, setValues] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [bad, setBad] = useState({});   // {measure: error code}, shown under its own field
   const [latest, setLatest] = useState(null);
   const [history, setHistory] = useState([]);
   const [more, setMore] = useState(false);
@@ -307,6 +346,8 @@ export default function SonarCalculator() {
 
   const fields = useMemo(() => MEASURES.filter((m) => usesMeasure(species, m)), [species]);
   const resultRef = useRef(null);
+  const formRef = useRef(null);
+  const entered = fields.filter((m) => parseMm(values[m])).length;
 
   // On a phone the result sits above the form, so the doctor who just pressed the button
   // at the bottom could not see it without scrolling back up (client, 2026-10-28). Bring
@@ -324,34 +365,61 @@ export default function SonarCalculator() {
 
   if (loading) return null;
 
+  function showBad(errors) {
+    setBad(errors);
+    const first = fields.find((m) => errors[m]);
+    const input = first && formRef.current?.elements[first];
+    if (!input) return;
+    // Centred, so that neither the site header nor the button bar on a phone covers it.
+    input.scrollIntoView?.({ block: 'center' });
+    input.focus({ preventScroll: true });
+  }
+
   async function calculate(event) {
     event.preventDefault();
-    const measures = {};
-    fields.forEach((m) => { if (values[m] !== undefined && values[m] !== '') measures[m] = Number(values[m]); });
-    if (!Object.values(measures).some((v) => v > 0)) { setError(c.errors.no_measurements); return; }
-    setBusy(true); setError(''); setNotice('');
+    const measures = {}; const wrong = {};
+    fields.forEach((m) => {
+      const mm = parseMm(values[m]);
+      if (mm === null || mm === 0) return;   // empty and zero both mean "not measured"
+      if (Number.isNaN(mm)) wrong[m] = 'bad_number';
+      else if (mm < 0 || mm > MAX_MM) wrong[m] = 'out_of_range';
+      else measures[m] = mm;
+    });
+    setError(''); setNotice('');
+    showBad(wrong);
+    if (Object.keys(wrong).length) return;
+    if (!Object.keys(measures).length) { setError(c.errors.no_measurements); return; }
+    setBusy(true);
     try {
       const { exam } = await auth.sonarCalculate({ species, label, exam_date: examDate, measures });
       setLatest(exam);
       setHistory((h) => [exam, ...h]);
       setValues({}); setLabel('');
     } catch (e) {
-      const code = e?.data?.error;
-      setError(c.errors[code] || c.errors.generic);
+      const { error: code, field: where } = e?.data || {};
+      if (fields.includes(where) && c.errors[code]) showBad({ [where]: code });
+      else setError(c.errors[code] || c.errors.generic);
     } finally {
       setBusy(false);
     }
   }
 
+  function newCase() {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    formRef.current?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    formRef.current?.elements[fields[0]]?.focus({ preventScroll: true });
+  }
+
   async function remove(exam) {
-    await auth.sonarDelete(exam.id).catch(() => {});
+    if (!window.confirm(c.delConfirm(exam.label || c.noLabel))) return;
+    try { await auth.sonarDelete(exam.id); } catch { setNotice(c.delFailed); return; }
     setHistory((h) => h.filter((x) => x.id !== exam.id));
     if (latest?.id === exam.id) setLatest(null);
   }
 
   async function clearAll() {
     if (!window.confirm(c.clearConfirm)) return;
-    await auth.sonarClear().catch(() => {});
+    try { await auth.sonarClear(); } catch { setNotice(c.delFailed); return; }
     setHistory([]); setLatest(null); setMore(false);
   }
 
@@ -360,24 +428,28 @@ export default function SonarCalculator() {
     if (r) { setHistory((h) => [...h, ...(r.exams || [])]); setMore(!!r.more); }
   }
 
-  async function copyReport() {
-    try { await navigator.clipboard.writeText(reportText(history, c, lang)); setNotice(c.copied); }
+  async function copyReport(exams) {
+    try { await navigator.clipboard.writeText(reportText(exams, c, lang)); setNotice(c.copied); }
     catch { setNotice(''); }
   }
 
-  const shareUrl = `https://wa.me/?text=${encodeURIComponent(reportText(latest ? [latest] : history.slice(0, 10), c, lang))}`;
-
-  const field = (m) => (
-    <label key={m} className="sonar-field">
-      <span>{measureName(c, species, m, false)} (mm)</span>
-      <div className="sonar-input-unit">
-        <input type="number" inputMode="decimal" min="0" max="1000" step="any" dir="ltr" placeholder="0"
-          aria-label={`${measureName(c, species, m, false)} (mm)`}
-          value={values[m] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [m]: e.target.value }))} />
-        <em aria-hidden="true">mm</em>
+  const field = (m) => {
+    const [name, code] = measureParts(c, species, m);
+    return (
+      <div key={m} className={`sonar-measure${bad[m] ? ' is-bad' : ''}`}>
+        <label htmlFor={`sonar-${m}`}><b>{name}</b>{code && <small dir="ltr">{code}</small>}</label>
+        <div className="sonar-input-unit">
+          {/* Text, not number: a number field drops Arabic digits (see parseMm). */}
+          <input id={`sonar-${m}`} name={m} type="text" inputMode="decimal" autoComplete="off" dir="ltr" maxLength={8}
+            aria-label={`${measureLabel(c, species, m)} (mm)`} aria-invalid={!!bad[m]} aria-describedby={bad[m] ? `sonar-${m}-error` : undefined}
+            value={values[m] ?? ''}
+            onChange={(e) => { setValues((v) => ({ ...v, [m]: e.target.value })); setError(''); setBad((x) => ({ ...x, [m]: undefined })); }} />
+          <em aria-hidden="true">mm</em>
+        </div>
+        {bad[m] && <p id={`sonar-${m}-error`} role="alert" className="sonar-error">{c.errors[bad[m]]}</p>}
       </div>
-    </label>
-  );
+    );
+  };
 
   return (
     <div className="sonar-page">
@@ -386,52 +458,58 @@ export default function SonarCalculator() {
         {!user ? <SignInGate c={c} /> : (
           <>
             <div className="sonar-workspace">
-              <form onSubmit={calculate} className="sonar-card sonar-form" noValidate>
-                <div role="radiogroup" aria-label={c.title} className="sonar-species">
-                  {SPECIES.map((s) => (
-                    <button key={s} type="button" role="radio" aria-checked={species === s} aria-label={c.species[s]}
-                      className={`sonar-species-tile${species === s ? ' is-on' : ''}`} onClick={() => setSpecies(s)}>
-                      <b>{c.species[s]}</b>
-                      {c.speciesNote[s] && <i>{c.speciesNote[s]}</i>}
-                      <small>{c.gestation(GESTATION[s])}</small>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="sonar-row">
-                  <label className="sonar-field">
-                    <span>{c.label}</span>
-                    <input value={label} maxLength={120} onChange={(e) => setLabel(e.target.value)} placeholder={c.labelPh} />
-                  </label>
-                  <label className="sonar-field">
-                    <span>{c.examDate}</span>
-                    <input type="date" value={examDate} max={today()} onChange={(e) => { setExamDate(e.target.value || today()); setError(''); }} />
-                  </label>
-                </div>
-
-                <p className="sonar-hint">{c.hint}</p>
-
-                <fieldset className="sonar-group">
-                  {/* Horses have no placentomes, so their group is the vesicle alone; dogs and
-                      cats are measured on the inner chorionic cavity. */}
-                  <legend>{species === 'equine' ? c.groupSacEquine : SMALL.includes(species) ? c.groupSacSmall : c.groupSac}</legend>
-                  <div className="sonar-row">{SAC.filter((m) => fields.includes(m)).map(field)}</div>
-                </fieldset>
-                <fieldset className="sonar-group">
-                  <legend>{c.groupFetus}</legend>
-                  <div className="sonar-row is-three">{FETUS.filter((m) => fields.includes(m)).map(field)}</div>
+              <form ref={formRef} onSubmit={calculate} className="sonar-card sonar-form" noValidate>
+                <fieldset className="sonar-step">
+                  <legend><i aria-hidden="true">1</i>{c.stepSpecies}</legend>
+                  <div className="sonar-species">
+                    {SPECIES.map((s) => (
+                      <label key={s} className={`sonar-species-tile${species === s ? ' is-on' : ''}`}>
+                        <input type="radio" name="species" value={s} checked={species === s} aria-label={c.species[s]}
+                          onChange={() => { setSpecies(s); setError(''); setBad({}); }} />
+                        <b>{c.species[s]}</b>
+                        {c.speciesNote[s] && <small>{c.speciesNote[s]}</small>}
+                      </label>
+                    ))}
+                  </div>
                 </fieldset>
 
-                {error && <p role="alert" className="sonar-error">{error}</p>}
-                <button type="submit" disabled={busy} className="sonar-btn is-wide">{busy ? c.working : c.calc}</button>
+                <fieldset className="sonar-step">
+                  <legend><i aria-hidden="true">2</i>{c.stepMeasures}<span className="sonar-count">{c.entered(entered, fields.length)}</span></legend>
+                  <p className="sonar-hint">{c.hint}</p>
+                  {/* Horses and camels have no placentomes, so their group is the vesicle alone;
+                      dogs and cats are measured on the inner chorionic cavity. */}
+                  <h3 className="sonar-group">{SMALL.includes(species) ? c.groupSacSmall : NO_PLACENTOMES.includes(species) ? c.groupSacEquine : c.groupSac}</h3>
+                  <div className="sonar-fields">{SAC.filter((m) => fields.includes(m)).map(field)}</div>
+                  <h3 className="sonar-group">{c.groupFetus}</h3>
+                  <div className="sonar-fields">{FETUS.filter((m) => fields.includes(m)).map(field)}</div>
+                </fieldset>
+
+                <fieldset className="sonar-step">
+                  <legend><i aria-hidden="true">3</i>{c.stepCase}</legend>
+                  <div className="sonar-row">
+                    <label className="sonar-field">
+                      <span>{c.label}</span>
+                      <input value={label} maxLength={120} onChange={(e) => setLabel(e.target.value)} placeholder={c.labelPh} />
+                    </label>
+                    <label className="sonar-field">
+                      <span>{c.examDate}</span>
+                      <input type="date" value={examDate} max={today()} onChange={(e) => { setExamDate(e.target.value || today()); setError(''); }} />
+                    </label>
+                  </div>
+                </fieldset>
+
                 <p className="sonar-disclaimer">{c.disclaimer}</p>
+                <div className="sonar-submit">
+                  {error && <p role="alert" className="sonar-error">{error}</p>}
+                  <button type="submit" disabled={busy} className="sonar-btn is-wide">{busy ? c.working : c.calc}</button>
+                </div>
               </form>
 
               <aside className="sonar-side">
                 {latest ? (
                   <section ref={resultRef} className="sonar-result-section">
                     <h2 className="sonar-h2">{c.result}</h2>
-                    <ResultPanel exam={latest} c={c} lang={lang} />
+                    <ResultPanel exam={latest} c={c} lang={lang} onCopy={copyReport} onNew={newCase} />
                   </section>
                 ) : <EmptyPanel c={c} />}
               </aside>
@@ -442,15 +520,15 @@ export default function SonarCalculator() {
                 <h2 className="sonar-h2">{c.history}{history.length > 0 && <small>{c.count(history.length)}</small>}</h2>
                 {history.length > 0 && (
                   <div className="sonar-actions">
-                    <button type="button" onClick={copyReport} className="sonar-small"><ClipboardCopy size={14} aria-hidden="true" /> {c.copy}</button>
-                    <a href={shareUrl} target="_blank" rel="noopener noreferrer" className="sonar-small"><MessageCircle size={14} aria-hidden="true" /> {c.share}</a>
+                    <button type="button" onClick={() => copyReport(history)} className="sonar-small"><ClipboardCopy size={14} aria-hidden="true" /> {c.copy}</button>
+                    <a href={whatsapp(reportText(history.slice(0, 10), c, lang))} target="_blank" rel="noopener noreferrer" className="sonar-small"><MessageCircle size={14} aria-hidden="true" /> {c.share}</a>
                     <button type="button" onClick={clearAll} className="sonar-small is-danger"><Trash2 size={14} aria-hidden="true" /> {c.clear}</button>
                   </div>
                 )}
               </div>
               {notice && <p role="status" className="sonar-notice">{notice}</p>}
               {history.length
-                ? <HistoryTable history={history} c={c} lang={lang} onDelete={remove} />
+                ? <ul className="sonar-cases">{history.map((exam) => <HistoryRow key={exam.id} exam={exam} c={c} lang={lang} onDelete={remove} />)}</ul>
                 : <div className="sonar-card sonar-empty-history">{c.noHistory}</div>}
               {more && <button type="button" onClick={loadMore} className="sonar-small" style={{ marginTop: 12 }}>{c.more}</button>}
             </section>

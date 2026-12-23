@@ -2,7 +2,7 @@
 
 The formulas must agree with the client's own file to the day. The reference results in
 fixtures/sonar_vectors.json were produced by running that file's script
-(docs/reference/Baytara_sonar_v6_2.html) in Node; see fixtures/gen_sonar_vectors.js.
+(docs/reference/Baytara_sonar_v7_2.html) in Node; see fixtures/gen_sonar_vectors.js.
 """
 import json
 from datetime import date, timedelta
@@ -50,6 +50,12 @@ def test_spread_and_beyond_term_are_reported_not_hidden():
     assert r["age_days"] == js_round((by["vesicle"]["age_days"] + by["bpd"]["age_days"]) / 2)
 
 
+def test_a_camel_is_aged_in_months_over_a_385_day_gestation():
+    r = estimate("camelid", {"bpd": 30}, date(2026, 12, 1))   # 25 + 69 + 3.6 = 97.6 -> 98
+    assert (r["age_days"], r["age_unit"], r["months"], r["extra_days"]) == (98, "months", 3, 8)
+    assert r["gestation_days"] == 385 and r["days_remaining"] == 287
+
+
 def test_at_term_has_no_date():
     r = estimate("ovine", {"bpd": 90}, date(2026, 10, 1))
     assert r["at_term"] is True and r["expected_birth"] is None and r["days_remaining"] == 0
@@ -66,6 +72,7 @@ def test_at_term_has_no_date():
     ("bovine", {"crl": float("nan")}, "out_of_range"),
     # horses have no placentome reading; the source drops it, so a lone one is nothing
     ("equine", {"placentome": 20}, "no_measurements"),
+    ("camelid", {"placentome": 20}, "no_measurements"),
 ])
 def test_input_checks(species, raw, code):
     with pytest.raises(SonarInputError) as exc:
@@ -170,13 +177,13 @@ def test_today_is_accepted_just_after_midnight(app, monkeypatch):
 
 
 def test_dogs_and_cats_are_aged_in_weeks_on_their_four_measurements():
-    """V6.2: dogs and cats use ICC, CRL, BPD and BD only, and the source shows weeks."""
+    """Since V6.2 dogs and cats use ICC, CRL, BPD and BD only, and the source shows weeks."""
     r = estimate("feline", clean_measures("feline", {"crl": 30, "eye_orbit": 9, "hl": 9, "placentome": 9}),
                  date(2026, 10, 1))
     assert [m["measure"] for m in r["per_measure"]] == ["crl"]   # the rest are ignored
-    assert r["age_days"] == js_round(21.8 + 0.51 * 30) == 37
-    assert (r["age_unit"], r["weeks"], r["week_days"]) == ("weeks", 5, 2)
-    assert r["gestation_days"] == 65 and r["days_remaining"] == 28
+    assert r["age_days"] == js_round(20.0 + 0.50 * 30) == 35
+    assert (r["age_unit"], r["weeks"], r["week_days"]) == ("weeks", 5, 0)
+    assert r["gestation_days"] == 65 and r["days_remaining"] == 30
     assert estimate("canine_small", {"crl": 30})["gestation_days"] == 63
     assert estimate("bovine", {"crl": 30})["age_unit"] == "months"
     with pytest.raises(SonarInputError) as exc:

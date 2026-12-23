@@ -10,6 +10,7 @@ const sonarSpecies = [
   'bovine',
   'buffalo',
   'equine',
+  'camelid',
   'ovine',
   'caprine',
   'canine_small',
@@ -17,13 +18,19 @@ const sonarSpecies = [
   'feline',
 ];
 
-/// Dogs and cats (V6.2): measured on ICC, CRL, BPD and BD only, and aged in weeks.
+/// Dogs and cats: measured on ICC, CRL, BPD and BD only, and aged in weeks.
 const sonarSmallAnimals = ['canine_small', 'canine_large', 'feline'];
 
 bool sonarUsesMeasure(String species, String m) =>
-    !(species == 'equine' && m == 'placentome') &&
+    !(m == 'placentome' && !sonarHasPlacentomes(species)) &&
     !(sonarSmallAnimals.contains(species) &&
-        const ['eye_orbit', 'hl', 'placentome'].contains(m));
+        const ['eye_orbit', 'hl'].contains(m));
+
+bool sonarHasPlacentomes(String species) =>
+    species != 'equine' &&
+    species != 'camelid' &&
+    !sonarSmallAnimals.contains(species);
+
 const sonarMeasures = [
   'vesicle',
   'eye_orbit',
@@ -33,6 +40,25 @@ const sonarMeasures = [
   'trunk',
   'placentome',
 ];
+
+const sonarMaxMm = 1000;
+
+/// What was typed, in mm: null when empty, NaN when it is not a number. Phones set to Arabic
+/// type ٤٥٫٥, and the client's file reads those digits and either comma, so this does too.
+double? parseMm(String raw) {
+  final text = raw
+      .trim()
+      .replaceAllMapped(
+        RegExp('[٠-٩]'),
+        (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
+      )
+      .replaceAllMapped(
+        RegExp('[۰-۹]'),
+        (m) => '${m[0]!.codeUnitAt(0) - 0x06F0}',
+      )
+      .replaceAll(RegExp('[,،٫]'), '.');
+  return text.isEmpty ? null : double.tryParse(text) ?? double.nan;
+}
 
 class SonarMeasureAge {
   const SonarMeasureAge({

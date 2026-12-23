@@ -1,9 +1,9 @@
 """Gestational age from reproductive ultrasound measurements (milestone 29).
 
-The formulas are the client's, from `docs/reference/Baytara_sonar_v6_2.html` ("إصدار أمواج
-الحياة - V6.2"; V5 plus dogs and cats, the five earlier species unchanged), copied
-coefficient for coefficient. Do not "improve" them here: a change is the client's
-call, and tests/test_sonar.py checks this file against the original JavaScript.
+The formulas are the client's, from `docs/reference/Baytara_sonar_v7_2.html` ("إصدار أمواج
+الحياة - V7.2", 2026-12-23: camels added, horses, dogs and cats revised, the ruminants as in
+V6.2), copied coefficient for coefficient. Do not "improve" them here: a change is the
+client's call, and tests/test_sonar.py checks this file against the original JavaScript.
 
 Each measurement entered gives its own age in days; the estimate is the rounded mean of
 those. Everything else in this module (the spread, the impossible-estimate flag, the
@@ -12,12 +12,14 @@ exam date) is presentation added around the source and changes no number it prod
 import math
 from datetime import date, timedelta
 
-SPECIES = ("bovine", "buffalo", "equine", "ovine", "caprine", "canine_small", "canine_large", "feline")
+SPECIES = ("bovine", "buffalo", "equine", "camelid", "ovine", "caprine",
+           "canine_small", "canine_large", "feline")
 # Dogs and cats: measured on four things only (ICC, CRL, BPD, BD), and aged in weeks.
 SMALL_ANIMALS = ("canine_small", "canine_large", "feline")
 MEASURES = ("vesicle", "eye_orbit", "crl", "bpd", "hl", "trunk", "placentome")
 # Gestation length in days, as the source uses for the expected date.
-GESTATION_DAYS = {"bovine": 283, "buffalo": 310, "equine": 340, "ovine": 150, "caprine": 150,
+GESTATION_DAYS = {"bovine": 283, "buffalo": 310, "equine": 340, "camelid": 385,
+                  "ovine": 150, "caprine": 150,
                   "canine_small": 63, "canine_large": 63, "feline": 65}
 MAX_MM = 1000
 
@@ -40,12 +42,16 @@ def _lin(a, b):
     return lambda v: a + b * v
 
 
+def _pow(a, b, exponent):
+    return lambda v: a + b * math.pow(v, exponent)
+
+
 def _equine_vesicle(v):
     if v <= 24:
-        return 9 + 0.32 * v
-    if v <= 28:
-        return 17 + (v - 24) * 2.0
-    return 25 + (v - 28) * 0.52
+        return 8.6 + 0.29 * v
+    if v <= 29:
+        return 16.0 + (v - 24) * 2.2
+    return 27.0 + (v - 29) * 0.56
 
 
 FORMULAS = {
@@ -60,9 +66,14 @@ FORMULAS = {
         "trunk": _lin(30, 1.72), "placentome": _lin(45, 2.85),
     },
     "equine": {
-        "vesicle": _equine_vesicle, "eye_orbit": _quad(22, 5.3, 0.05),
-        "crl": _sqrt_lin(21, 1.6, 0.36), "bpd": _lin(25, 2.32), "hl": _lin(26, 1.35),
-        "trunk": _lin(26, 1.52),
+        "vesicle": _equine_vesicle, "eye_orbit": _lin(11.90, 8.3756),
+        "crl": _pow(15.5, 3.25, 0.64), "bpd": _lin(14.0, 3.30), "hl": _lin(24.0, 1.45),
+        "trunk": _lin(36.21, 1.222),
+    },
+    "camelid": {
+        "vesicle": _lin(16.0, 0.55), "eye_orbit": _lin(0, 9.333),
+        "crl": _pow(16.5, 3.40, 0.63), "bpd": _quad(25.0, 2.30, 0.004), "hl": _lin(28.0, 1.46),
+        "trunk": _lin(35.0, 2.0),
     },
     "ovine": {
         "vesicle": _lin(17, 0.55), "eye_orbit": _quad(20, 5.2, 0.055),
@@ -74,19 +85,19 @@ FORMULAS = {
         "crl": _sqrt_lin(19.5, 1.55, 0.32), "bpd": _lin(21.5, 2.18), "hl": _lin(22, 1.4),
         "trunk": _lin(23, 1.62), "placentome": lambda v: 19 + 2.0 * min(v, 32),
     },
-    # V6.2. For dogs and cats `vesicle` is the inner chorionic cavity (ICC) and `trunk` the
+    # For dogs and cats `vesicle` is the inner chorionic cavity (ICC) and `trunk` the
     # body/abdominal diameter (BD); eye orbit, head length and placentomes do not apply.
     "canine_small": {
-        "vesicle": _lin(18.5, 0.75), "crl": _lin(24.5, 0.48), "bpd": _lin(24.7, 1.63),
-        "trunk": _lin(23.5, 0.85),
+        "vesicle": _lin(18.11, 0.654), "crl": _lin(24.5, 0.48), "bpd": _lin(21.84, 1.639),
+        "trunk": _lin(27.0, 0.92),
     },
     "canine_large": {
-        "vesicle": _lin(19.66, 0.629), "crl": _lin(24.64, 0.454), "bpd": _lin(21.08, 1.488),
-        "trunk": _quad(22.89, 0.78, -0.0018),
+        "vesicle": _lin(18.5, 0.59), "crl": _lin(24.64, 0.454), "bpd": _lin(21.31, 1.429),
+        "trunk": _lin(26.5, 0.78),
     },
     "feline": {
-        "vesicle": _lin(14.23, 0.858), "crl": _lin(21.8, 0.51), "bpd": _lin(25.1, 1.56),
-        "trunk": _lin(22.65, 0.98),
+        "vesicle": _lin(14.23, 0.858), "crl": _lin(20.0, 0.50), "bpd": _lin(16.5, 1.90),
+        "trunk": _lin(23.5, 0.97),
     },
 }
 
@@ -104,7 +115,7 @@ def clean_measures(species, raw):
     """{measure: positive float} from untrusted input, or SonarInputError.
 
     Zero, blank and missing all mean "not measured", as in the source. A measurement the
-    species does not use (placentomes in a horse; eye orbit, head length or placentomes in
+    species does not use (placentomes in a horse or camel; eye orbit, head length or placentomes in
     a dog or cat) is ignored, as the source ignores it.
     """
     if species not in SPECIES:

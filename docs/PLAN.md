@@ -6,6 +6,11 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 48: ultrasound calculator V7.2 and its new screen
+
+See `docs/milestones/48-sonar-v7.md`: the client's final formulas, camels, and one clearer
+layout on the website and in the app. The app half ships in 1.0.6 (25).
+
 ## In flight, milestone 47: upload straight into the free lectures
 
 See `docs/milestones/47-upload-into-free-lectures.md`: the free lectures as a choice in the
