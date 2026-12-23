@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بيطرة | حاسبة قياسات السونار التناسلي</title>
+</head>
+<body style="margin: 0; background-color: #121826;">
+
+<!-- ========================================================================= -->
+<!-- بداية كود أداة بيطرة المعزولة (ينسخ المبرمج هذا الجزء فقط داخل أي صفحة بالموقع) -->
+<!-- ========================================================================= -->
+
+<style>
+    #baytara-us-app {
+        font-family: 'Cairo', 'Segoe UI', Tahoma, 'Droid Arabic Kufi', system-ui, -apple-system, sans-serif;
+        background-color: #121826;
+        color: #e2e8f0;
+        direction: rtl;
+        text-align: right;
+        margin: 0 auto;
+        padding: 20px 16px 40px 16px;
+        max-width: 480px;
+        width: 100%;
+        border-radius: 20px;
+        line-height: 1.5;
+        box-sizing: border-box;
+    }
+    #baytara-us-app *,
+    #baytara-us-app *::before,
+    #baytara-us-app *::after {
+        box-sizing: border-box;
+    }
+    #baytara-us-app h1,
+    #baytara-us-app h2,
+    #baytara-us-app h3,
+    #baytara-us-app h4,
+    #baytara-us-app p {
+        margin: 0;
+        padding: 0;
+        font-family: inherit;
+    }
+    #baytara-us-app .bt-header-card {
+        text-align: center;
+        margin-bottom: 16px;
+        background-color: #1f2937;
+        padding: 20px;
+        border-radius: 16px;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        border-bottom: 4px solid #3b82f6;
+    }
+    #baytara-us-app .bt-header-title {
+        font-size: 24px;
+        font-weight: 800;
+        color: #60a5fa;
+        margin-bottom: 4px;
+    }
+    #baytara-us-app .bt-header-subtitle {
+        font-size: 16px;
+        font-weight: 600;
+        color: #d1d5db;
+    }
+    #baytara-us-app .bt-header-version {
+        font-size: 12px;
+        color: #93c5fd;
+        margin-top: 4px;
+    }
+    #baytara-us-app .bt-mb-5 {
+        margin-bottom: 20px;
+    }
+    #baytara-us-app .bt-form-card {
+        background-color: #1f2937;
+        padding: 20px;
+        border-radius: 16px;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        margin-bottom: 24px;
+    }
+    #baytara-us-app .bt-form-group {
+        margin-bottom: 16px;
+    }
+    #baytara-us-app .bt-form-group-lg {
+        margin-bottom: 20px;
+    }
+    #baytara-us-app .bt-label-main {
+        display: block;
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #d1d5db;
+    }
+    #baytara-us-app .bt-label-sub {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 4px;
+        color: #9ca3af;
+    }
+    #baytara-us-app .bt-label-blue {
+        color: #93c5fd;
+    }
+    #baytara-us-app .bt-input-field {
+        width: 100%;
+        background-color: #111827;
+        border: 1px solid #374151;
+        color: #f3f4f6;
+        font-family: inherit;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    #baytara-us-app .bt-input-field:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5);
+    }
+    #baytara-us-app .bt-input-lg {
+        padding: 12px 16px;
+        border-radius: 12px;
+        font-size: 15px;
+    }
+    #baytara-us-app .bt-input-select {
+        padding: 12px 16px;
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: 700;
+        color: #60a5fa;
+    }
+    #baytara-us-app .bt-input-select option {
+        background-color: #1f2937;
+        color: #f3f4f6;
+    }
+    #baytara-us-app .bt-input-num {
+        padding: 8px 12px;
+        border-radius: 8px;
+        text-align: center;
+        font-size: 15px;
+    }
+    #baytara-us-app .bt-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+    #baytara-us-app .bt-grid-mb {
+        margin-bottom: 16px;
+    }
+    #baytara-us-app .bt-btn {
+        width: 100%;
+        border: none;
+        cursor: pointer;
+        font-family: inherit;
+        font-weight: 700;
+        border-radius: 12px;
+        transition: background-color 0.2s, transform 0.1s;
+    }
+    #baytara-us-app .bt-btn:active {
+        transform: scale(0.99);
+    }
+    #baytara-us-app .bt-btn-primary {
+        background-color: #2563eb;
+        color: #ffffff;
+        padding: 16px;
+        font-size: 16px;
+        margin-top: 8px;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+    }
+    #baytara-us-app .bt-btn-primary:hover {
+        background-color: #3b82f6;
+    }
+    #baytara-us-app .bt-results-toolbar {
+        background-color: #1f2937;
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid #374151;
+        margin-bottom: 16px;
+    }
+    #baytara-us-app .bt-results-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #60a5fa;
+        margin-bottom: 12px;
+        text-align: center;
+    }
+    #baytara-us-app .bt-btn-whatsapp {
+        background-color: #059669;
+        color: #ffffff;
+        padding: 12px 16px;
+        font-size: 14px;
+        margin-bottom: 10px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+    }
+    #baytara-us-app .bt-btn-whatsapp:hover {
+        background-color: #10b981;
+    }
+    #baytara-us-app .bt-btn-copy {
+        background-color: #2563eb;
+        color: #ffffff;
+        padding: 12px 16px;
+        font-size: 14px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+    }
+    #baytara-us-app .bt-btn-copy:hover {
+        background-color: #3b82f6;
+    }
+    #baytara-us-app .bt-btn-clear {
+        background-color: #7f1d1d;
+        color: #fee2e2;
+        padding: 12px 16px;
+        font-size: 14px;
+        border: 1px solid #b91c1c;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+    }
+    #baytara-us-app .bt-btn-clear:hover {
+        background-color: #991b1b;
+    }
+    #baytara-us-app .bt-records-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    #baytara-us-app .bt-instant-wrap {
+        border: 2px solid #10b981;
+        border-radius: 12px;
+        padding: 4px;
+        background-color: rgba(2, 44, 34, 0.4);
+    }
+    #baytara-us-app .bt-instant-header {
+        text-align: center;
+        font-size: 12px;
+        font-weight: 700;
+        color: #6ee7b7;
+        padding: 4px 0;
+    }
+    #baytara-us-app .bt-record-card {
+        background-color: #1f2937;
+        padding: 16px;
+        border-radius: 12px;
+        border: 1px solid #374151;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        position: relative;
+    }
+    #baytara-us-app .bt-record-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+    }
+    #baytara-us-app .bt-record-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    #baytara-us-app .bt-species-tag {
+        background-color: #1e3a8a;
+        color: #bfdbfe;
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-weight: 700;
+    }
+    #baytara-us-app .bt-time-tag {
+        font-size: 12px;
+        color: #9ca3af;
+    }
+    #baytara-us-app .bt-btn-del {
+        background: transparent;
+        border: none;
+        color: #f87171;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        padding: 2px 6px;
+        border-radius: 4px;
+    }
+    #baytara-us-app .bt-btn-del:hover {
+        background-color: rgba(239, 68, 68, 0.15);
+        color: #fecaca;
+    }
+    #baytara-us-app .bt-animal-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 8px;
+    }
+    #baytara-us-app .bt-badges-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    #baytara-us-app .bt-measure-badge {
+        font-size: 12px;
+        background-color: #374151;
+        padding: 4px 8px;
+        border-radius: 4px;
+        border: 1px solid #4b5563;
+        color: #d1d5db;
+    }
+    #baytara-us-app .bt-measure-age {
+        color: #93c5fd;
+        font-weight: 700;
+    }
+    #baytara-us-app .bt-age-box {
+        background-color: rgba(20, 83, 45, 0.3);
+        border: 1px solid #166534;
+        padding: 12px;
+        border-radius: 8px;
+        text-align: center;
+    }
+    #baytara-us-app .bt-age-label {
+        display: block;
+        font-size: 12px;
+        color: #4ade80;
+        margin-bottom: 4px;
+    }
+    #baytara-us-app .bt-age-value {
+        font-size: 20px;
+        font-weight: 700;
+        color: #86efac;
+    }
+    #baytara-us-app .bt-birth-row {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(22, 101, 52, 0.6);
+        font-size: 12px;
+        color: #e5e7eb;
+    }
+    #baytara-us-app .bt-birth-date {
+        font-weight: 700;
+        color: #ffffff;
+    }
+    #baytara-us-app .bt-copy-status {
+        display: none;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 700;
+        color: #34d399;
+        margin-top: 8px;
+    }
+</style>
+
+<div id="baytara-us-app">
+    <!-- Header -->
+    <div class="bt-header-card">
+        <h1 class="bt-header-title">منصة بيطرة</h1>
+        <h2 class="bt-header-subtitle">حاسبة قياسات السونار التناسلي</h2>
+        <p class="bt-header-version">إصدار أمواج الحياة - V7.2</p>
+    </div>
+
+    <!-- النتيجة الفورية -->
+    <div id="bt-topResultArea" style="display: none;" class="bt-mb-5"></div>
+
+    <!-- Input Form -->
+    <div class="bt-form-card">
+        <div class="bt-form-group">
+            <label class="bt-label-main" for="bt-animalId">رقم/اسم الحالة (اختياري)</label>
+            <input type="text" id="bt-animalId" class="bt-input-field bt-input-lg" placeholder="مثال: بقرة رقم 45 / فرس / ناقة">
+        </div>
+
+        <div class="bt-form-group-lg">
+            <label class="bt-label-main" for="bt-species">الفصيلة</label>
+            <select id="bt-species" onchange="BaytaraUS.checkSpecies()" oninput="BaytaraUS.checkSpecies()" class="bt-input-field bt-input-select">
+                <option value="bovine">الأبقار (Bovine)</option>
+                <option value="buffalo">الجاموس (Buffalo)</option>
+                <option value="equine">الخيول (Equine)</option>
+                <option value="camelid">الإبل (Camelids)</option>
+                <option value="ovine">الأغنام (Ovine)</option>
+                <option value="caprine">الماعز (Caprine)</option>
+                <option value="canine_small">الكلاب - سلالات صغيرة (أقل من 10 كجم)</option>
+                <option value="canine_large">الكلاب - سلالات متوسطة وكبيرة (أكبر من 10 كجم)</option>
+                <option value="feline">القطط (Feline - Cat)</option>
+            </select>
+        </div>
+
+        <div class="bt-grid-2 bt-grid-mb">
+            <div id="bt-vesicleBox" style="grid-column: span 2 / span 2;">
+                <label id="bt-vesicleLbl" class="bt-label-sub bt-label-blue" for="bt-vesicle">قطر الحويصلة / كيس الحمل GSD (mm)</label>
+                <input type="text" inputmode="decimal" id="bt-vesicle" class="bt-input-field bt-input-num" placeholder="0">
+            </div>
+            <div id="bt-eyeBox">
+                <label id="bt-eyeLbl" class="bt-label-sub" for="bt-eyeOrbit">محجر العين Eye (mm)</label>
+                <input type="text" inputmode="decimal" id="bt-eyeOrbit" class="bt-input-field bt-input-num" placeholder="0">
+            </div>
+            <div id="bt-crlBox">
+                <label class="bt-label-sub" for="bt-crl">طول الجنين CRL (mm)</label>
+                <input type="text" inputmode="decimal" id="bt-crl" class="bt-input-field bt-input-num" placeholder="0">
+            </div>
+            <div id="bt-bpdBox">
+                <label class="bt-label-sub" for="bt-bpd">قطر الرأس BPD (mm)</label>
+                <input type="text" inputmode="decimal" id="bt-bpd" class="bt-input-field bt-input-num" placeholder="0">
+            </div>
+            <div id="bt-hlBox">
+                <label class="bt-label-sub" for="bt-hl">طول الرأس HL (mm)</label>
+                <input type="text" inputmode="decimal" id="bt-hl" class="bt-input-field bt-input-num" placeholder="0">
+            </div>
+            <div id="bt-trunkBox">
+                <label id="bt-trunkLbl" class="bt-label-sub" for="bt-trunk">قطر الجذع Trunk (mm)</label>
+                <input type="text" inputmode="decimal" id="bt-trunk" class="bt-input-field bt-input-num" placeholder="0">
+            </div>
+            <div id="bt-placentomeBox">
+                <label class="bt-label-sub" for="bt-placentome">الفلقيات Placentomes (mm)</label>
+                <input type="text" inputmode="decimal" id="bt-placentome" class="bt-input-field bt-input-num" placeholder="0">
+            </div>
+        </div>
+
+        <button type="button" onclick="BaytaraUS.calculateAndSave()" class="bt-btn bt-btn-primary">
+            حساب العمر وتسجيل الحالة
+        </button>
+    </div>
+
+    <!-- Results Section -->
+    <div id="bt-resultsArea" style="display: none;">
+        <div class="bt-results-toolbar">
+            <h3 class="bt-results-title">سجل الفحوصات (<span id="bt-recordsCount">0</span>)</h3>
+            <button type="button" onclick="BaytaraUS.shareWhatsApp()" class="bt-btn bt-btn-whatsapp">
+                💬 تصدير التقرير عبر واتساب
+            </button>
+            <div class="bt-grid-2">
+                <button type="button" onclick="BaytaraUS.copyAllRecords()" class="bt-btn bt-btn-copy">
+                    📋 نسخ التقرير
+                </button>
+                <button type="button" onclick="BaytaraUS.clearRecords()" class="bt-btn bt-btn-clear">
+                    🗑️ مسح السجل
+                </button>
+            </div>
+            <div id="bt-copyStatus" class="bt-copy-status">✅ تم نسخ التقرير بنجاح!</div>
+        </div>
+        <div id="bt-recordsList" class="bt-records-list"></div>
+    </div>
+</div>
+
+<script>
+window.BaytaraUS = (function () {
+    var STORAGE_KEY = 'baytara_us_records_v72';
+    var records = [];
+
+    function byId(id) {
+        return document.getElementById(id);
+    }
+
+    function escapeHtml(str) {
+        var div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    function safeLoad() {
+        try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                var parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    records = parsed;
+                }
+            }
+        } catch (e) {}
+    }
+
+    function safeSave() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        } catch (e) {}
+    }
+
+    function parseInputNumber(id) {
+        var el = byId(id);
+        if (!el || !el.value) return 0;
+        var raw = el.value.toString().trim();
+        if (!raw) return 0;
+
+        var arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+        var persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+        for (var i = 0; i < 10; i++) {
+            raw = raw.split(arabicDigits[i]).join(i.toString());
+            raw = raw.split(persianDigits[i]).join(i.toString());
+        }
+        raw = raw.replace(/[,،٫]/g, '.');
+
+        var val = parseFloat(raw);
+        return (isNaN(val) || val <= 0) ? 0 : val;
+    }
+
+    function checkSpecies() {
+        var spEl = byId('bt-species');
+        if (!spEl) return;
+        var sp = spEl.value;
+        var pBox = byId('bt-placentomeBox');
+        var vBox = byId('bt-vesicleBox');
+        var vLbl = byId('bt-vesicleLbl');
+        var eyeBox = byId('bt-eyeBox');
+        var eyeLbl = byId('bt-eyeLbl');
+        var hlBox = byId('bt-hlBox');
+        var trunkLbl = byId('bt-trunkLbl');
+
+        if (sp === 'canine_small' || sp === 'canine_large' || sp === 'feline') {
+            byId('bt-placentome').value = '';
+            byId('bt-eyeOrbit').value = '';
+            byId('bt-hl').value = '';
+
+            pBox.style.display = 'none';
+            eyeBox.style.display = 'none';
+            hlBox.style.display = 'none';
+
+            vBox.style.gridColumn = 'span 1 / span 1';
+            vLbl.textContent = 'كيس الحمل الداخلي ICC (mm)';
+            eyeLbl.textContent = 'محجر العين Eye (mm)';
+            trunkLbl.textContent = 'قطر الجسم/البطن BD (mm)';
+        } else if (sp === 'equine') {
+            byId('bt-placentome').value = '';
+
+            pBox.style.display = 'none';
+            eyeBox.style.display = 'block';
+            hlBox.style.display = 'block';
+
+            vBox.style.gridColumn = 'span 1 / span 1';
+            vLbl.textContent = 'الحويصلة EV (mm)';
+            eyeLbl.textContent = 'محجر العين Eye (mm)';
+            trunkLbl.textContent = 'قطر البطن/الجذع ABD (mm)';
+        } else if (sp === 'camelid') {
+            byId('bt-placentome').value = '';
+
+            pBox.style.display = 'none';
+            eyeBox.style.display = 'block';
+            hlBox.style.display = 'block';
+
+            vBox.style.gridColumn = 'span 1 / span 1';
+            vLbl.textContent = 'الحويصلة / كيس الحمل GSD (mm)';
+            eyeLbl.textContent = 'محجر العين Eye (mm)';
+            trunkLbl.textContent = 'قطر البطن/الجذع TD (mm)';
+        } else {
+            pBox.style.display = 'block';
+            eyeBox.style.display = 'block';
+            hlBox.style.display = 'block';
+
+            vBox.style.gridColumn = 'span 2 / span 2';
+            vLbl.textContent = 'قطر الحويصلة / كيس الحمل GSD (mm)';
+            eyeLbl.textContent = 'محجر العين Eye (mm)';
+            trunkLbl.textContent = 'قطر الجذع Trunk (mm)';
+        }
+    }
+
+    function getSpeciesName(code) {
+        var map = {
+            bovine: 'أبقار',
+            buffalo: 'جاموس',
+            equine: 'خيول',
+            camelid: 'إبل (Camelids)',
+            ovine: 'أغنام',
+            caprine: 'ماعز',
+            canine_small: 'كلاب (سلالات صغيرة)',
+            canine_large: 'كلاب (متوسطة/كبيرة)',
+            feline: 'قطط (Feline)'
+        };
+        return map[code] || code;
+    }
+
+    function getExpectedBirth(species, ageDays) {
+        var total = 283;
+        if (species === 'buffalo') total = 310;
+        if (species === 'equine') total = 340;
+        if (species === 'camelid') total = 385;
+        if (species === 'ovine' || species === 'caprine') total = 150;
+        if (species === 'canine_small' || species === 'canine_large') total = 63;
+        if (species === 'feline') total = 65;
+
+        var rem = total - ageDays;
+        if (rem <= 0) return 'مكتمل النمو / على وشك الولادة';
+
+        var d = new Date();
+        d.setDate(d.getDate() + rem);
+        try {
+            return d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+        } catch (e) {
+            return d.toISOString().split('T')[0];
+        }
+    }
+
+    function buildCardHtml(r, showDelete) {
+        var badgesHtml = '';
+        for (var i = 0; i < r.details.length; i++) {
+            var d = r.details[i];
+            badgesHtml += '<span class="bt-measure-badge">' +
+                escapeHtml(d.label) + ': ' + d.val + 'mm <span class="bt-measure-age">(' + d.age + ' ي)</span></span>';
+        }
+
+        var delBtn = showDelete
+            ? '<button type="button" onclick="BaytaraUS.deleteRecord(' + r.id + ')" class="bt-btn-del" title="حذف الحالة">✕</button>'
+            : '';
+
+        return '<div class="bt-record-card">' +
+            '<div class="bt-record-top">' +
+                '<span class="bt-species-tag">' + escapeHtml(r.speciesName) + '</span>' +
+                '<div class="bt-record-meta">' +
+                    '<span class="bt-time-tag">' + escapeHtml(r.time) + '</span>' +
+                    delBtn +
+                '</div>' +
+            '</div>' +
+            '<h4 class="bt-animal-title">حالة: ' + escapeHtml(r.animalId) + '</h4>' +
+            '<div class="bt-badges-row">' + badgesHtml + '</div>' +
+            '<div class="bt-age-box">' +
+                '<span class="bt-age-label">متوسط العمر التقديري (AUA)</span>' +
+                '<span class="bt-age-value">' + r.averageAge + ' يوماً تقريباً (' + escapeHtml(r.monthsStr) + ')</span>' +
+                '<div class="bt-birth-row">' +
+                    'ميعاد الولادة المتوقع: <span class="bt-birth-date">' + escapeHtml(r.expectedBirth) + '</span>' +
+                '</div>' +
+            '</div>' +
+        '</div>';
+    }
+
+    function renderRecords() {
+        var resultsArea = byId('bt-resultsArea');
+        var listEl = byId('bt-recordsList');
+        var countEl = byId('bt-recordsCount');
+
+        if (records.length === 0) {
+            resultsArea.style.display = 'none';
+            listEl.innerHTML = '';
+            countEl.textContent = '0';
+            return;
+        }
+
+        resultsArea.style.display = 'block';
+        countEl.textContent = records.length.toString();
+
+        var html = '';
+        for (var i = 0; i < records.length; i++) {
+            html += buildCardHtml(records[i], true);
+        }
+        listEl.innerHTML = html;
+    }
+
+    function calculateAndSave() {
+        var animalId = byId('bt-animalId').value.trim() || 'بدون رقم';
+        var species = byId('bt-species').value;
+
+        var isSmallAnimal = (species === 'canine_small' || species === 'canine_large' || species === 'feline');
+        var hasNoPlacentomes = (species === 'equine' || species === 'camelid' || isSmallAnimal);
+
+        var vesicle = parseInputNumber('bt-vesicle');
+        var eyeOrbit = isSmallAnimal ? 0 : parseInputNumber('bt-eyeOrbit');
+        var crl = parseInputNumber('bt-crl');
+        var bpd = parseInputNumber('bt-bpd');
+        var hl = isSmallAnimal ? 0 : parseInputNumber('bt-hl');
+        var trunk = parseInputNumber('bt-trunk');
+        var placentome = hasNoPlacentomes ? 0 : parseInputNumber('bt-placentome');
+
+        if (vesicle <= 0 && eyeOrbit <= 0 && crl <= 0 && bpd <= 0 && hl <= 0 && trunk <= 0 && placentome <= 0) {
+            alert('يرجى إدخال قياس واحد موجب على الأقل ليتمكن التطبيق من حساب العمر!');
+            return;
+        }
+
+        var details = [];
+
+        if (species === 'bovine') {
+            if (vesicle > 0) details.push({ label: 'GSD', val: vesicle, age: Math.round(22.5 + (0.55 * vesicle)) });
+            if (eyeOrbit > 0) details.push({ label: 'العين', val: eyeOrbit, age: Math.round(27 + (5.2 * eyeOrbit) + (0.065 * eyeOrbit * eyeOrbit)) });
+            if (crl > 0) details.push({ label: 'CRL', val: crl, age: Math.round(21 + (2.1 * Math.sqrt(crl)) + (0.37 * crl)) });
+            if (bpd > 0) details.push({ label: 'BPD', val: bpd, age: Math.round(24.5 + (2.42 * bpd)) });
+            if (hl > 0) details.push({ label: 'HL', val: hl, age: Math.round(26 + (1.38 * hl)) });
+            if (trunk > 0) details.push({ label: 'الجذع', val: trunk, age: Math.round(28 + (1.62 * trunk)) });
+            if (placentome > 0) details.push({ label: 'الفلقيات', val: placentome, age: Math.round(42 + (2.65 * placentome)) });
+        } else if (species === 'buffalo') {
+            if (vesicle > 0) details.push({ label: 'GSD', val: vesicle, age: Math.round(24.5 + (0.58 * vesicle)) });
+            if (eyeOrbit > 0) details.push({ label: 'العين', val: eyeOrbit, age: Math.round(30 + (5.6 * eyeOrbit) + (0.07 * eyeOrbit * eyeOrbit)) });
+            if (crl > 0) details.push({ label: 'CRL', val: crl, age: Math.round(23 + (2.2 * Math.sqrt(crl)) + (0.38 * crl)) });
+            if (bpd > 0) details.push({ label: 'BPD', val: bpd, age: Math.round(27 + (2.58 * bpd)) });
+            if (hl > 0) details.push({ label: 'HL', val: hl, age: Math.round(29 + (1.48 * hl)) });
+            if (trunk > 0) details.push({ label: 'الجذع', val: trunk, age: Math.round(30 + (1.72 * trunk)) });
+            if (placentome > 0) details.push({ label: 'الفلقيات', val: placentome, age: Math.round(45 + (2.85 * placentome)) });
+        } else if (species === 'equine') {
+            // معادلات الخيول المراجعة والمعتمدة (Hartwig 2013 / Renaudin 2022 & 2025 / Ginther / Ali 2025)
+            if (vesicle > 0) {
+                var evAge = vesicle <= 24 ? Math.round(8.6 + (0.29 * vesicle)) : (vesicle <= 29 ? Math.round(16.0 + ((vesicle - 24) * 2.2)) : Math.round(27.0 + ((vesicle - 29) * 0.56)));
+                details.push({ label: 'EV', val: vesicle, age: evAge });
+            }
+            if (eyeOrbit > 0) details.push({ label: 'العين', val: eyeOrbit, age: Math.round((8.3756 * eyeOrbit) + 11.90) });
+            if (crl > 0) details.push({ label: 'CRL', val: crl, age: Math.round(15.5 + (3.25 * Math.pow(crl, 0.64))) });
+            if (bpd > 0) details.push({ label: 'BPD', val: bpd, age: Math.round(14.0 + (3.30 * bpd)) });
+            if (hl > 0) details.push({ label: 'HL', val: hl, age: Math.round(24.0 + (1.45 * hl)) });
+            if (trunk > 0) details.push({ label: 'الجذع ABD', val: trunk, age: Math.round(36.21 + (1.222 * trunk)) });
+        } else if (species === 'camelid') {
+            // معادلات الإبل المراجعة والمعتمدة (Ali et al. 2013 / Egyptian Maghrebian 2018 / Vyas 2002)
+            if (vesicle > 0) details.push({ label: 'GSD', val: vesicle, age: Math.round(16.0 + (0.55 * vesicle)) });
+            if (eyeOrbit > 0) details.push({ label: 'العين', val: eyeOrbit, age: Math.round(9.333 * eyeOrbit) });
+            if (crl > 0) details.push({ label: 'CRL', val: crl, age: Math.round(16.5 + (3.40 * Math.pow(crl, 0.63))) });
+            if (bpd > 0) details.push({ label: 'BPD', val: bpd, age: Math.round(25.0 + (2.30 * bpd) + (0.004 * bpd * bpd)) });
+            if (hl > 0) details.push({ label: 'HL', val: hl, age: Math.round(28.0 + (1.46 * hl)) });
+            if (trunk > 0) details.push({ label: 'الجذع TD', val: trunk, age: Math.round(35.0 + (2.0 * trunk)) });
+        } else if (species === 'ovine') {
+            if (vesicle > 0) details.push({ label: 'GSD', val: vesicle, age: Math.round(17 + (0.55 * vesicle)) });
+            if (eyeOrbit > 0) details.push({ label: 'العين', val: eyeOrbit, age: Math.round(20 + (5.2 * eyeOrbit) + (0.055 * eyeOrbit * eyeOrbit)) });
+            if (crl > 0) details.push({ label: 'CRL', val: crl, age: Math.round(18.5 + (1.55 * Math.sqrt(crl)) + (0.31 * crl)) });
+            if (bpd > 0) details.push({ label: 'BPD', val: bpd, age: Math.round(20.5 + (2.1 * bpd)) });
+            if (hl > 0) details.push({ label: 'HL', val: hl, age: Math.round(21 + (1.35 * hl)) });
+            if (trunk > 0) details.push({ label: 'الجذع', val: trunk, age: Math.round(22 + (1.62 * trunk)) });
+            if (placentome > 0) details.push({ label: 'الفلقيات', val: placentome, age: Math.round(18 + (1.95 * Math.min(placentome, 32))) });
+        } else if (species === 'caprine') {
+            if (vesicle > 0) details.push({ label: 'GSD', val: vesicle, age: Math.round(18 + (0.56 * vesicle)) });
+            if (eyeOrbit > 0) details.push({ label: 'العين', val: eyeOrbit, age: Math.round(22 + (5.4 * eyeOrbit) + (0.06 * eyeOrbit * eyeOrbit)) });
+            if (crl > 0) details.push({ label: 'CRL', val: crl, age: Math.round(19.5 + (1.55 * Math.sqrt(crl)) + (0.32 * crl)) });
+            if (bpd > 0) details.push({ label: 'BPD', val: bpd, age: Math.round(21.5 + (2.18 * bpd)) });
+            if (hl > 0) details.push({ label: 'HL', val: hl, age: Math.round(22 + (1.4 * hl)) });
+            if (trunk > 0) details.push({ label: 'الجذع', val: trunk, age: Math.round(23 + (1.62 * trunk)) });
+            if (placentome > 0) details.push({ label: 'الفلقيات', val: placentome, age: Math.round(19 + (2.0 * Math.min(placentome, 32))) });
+        } else if (species === 'canine_small') {
+            if (vesicle > 0) details.push({ label: 'ICC', val: vesicle, age: Math.round(18.11 + (0.654 * vesicle)) });
+            if (crl > 0) details.push({ label: 'CRL', val: crl, age: Math.round(24.5 + (0.48 * crl)) });
+            if (bpd > 0) details.push({ label: 'BPD', val: bpd, age: Math.round(21.84 + (1.639 * bpd)) });
+            if (trunk > 0) details.push({ label: 'BD', val: trunk, age: Math.round(27.0 + (0.92 * trunk)) });
+        } else if (species === 'canine_large') {
+            if (vesicle > 0) details.push({ label: 'ICC', val: vesicle, age: Math.round(18.5 + (0.59 * vesicle)) });
+            if (crl > 0) details.push({ label: 'CRL', val: crl, age: Math.round(24.64 + (0.454 * crl)) });
+            if (bpd > 0) details.push({ label: 'BPD', val: bpd, age: Math.round(21.31 + (1.429 * bpd)) });
+            if (trunk > 0) details.push({ label: 'BD', val: trunk, age: Math.round(26.5 + (0.78 * trunk)) });
+        } else if (species === 'feline') {
+            if (vesicle > 0) details.push({ label: 'ICC', val: vesicle, age: Math.round(14.23 + (0.858 * vesicle)) });
+            if (crl > 0) details.push({ label: 'CRL', val: crl, age: Math.round(20.0 + (0.50 * crl)) });
+            if (bpd > 0) details.push({ label: 'BPD', val: bpd, age: Math.round(16.5 + (1.90 * bpd)) });
+            if (trunk > 0) details.push({ label: 'BD', val: trunk, age: Math.round(23.5 + (0.97 * trunk)) });
+        }
+
+        var sum = 0;
+        for (var i = 0; i < details.length; i++) {
+            sum += details[i].age;
+        }
+        var averageAge = Math.round(sum / details.length);
+
+        var monthsStr = '';
+        if (isSmallAnimal) {
+            var totalGest = (species === 'feline') ? 65 : 63;
+            var remToBirth = totalGest - averageAge;
+            var weeks = Math.floor(averageAge / 7);
+            var remWeekDays = averageAge % 7;
+            var wText = weeks + ' أسبوع' + (remWeekDays > 0 ? ' و ' + remWeekDays + ' يوم' : '');
+            monthsStr = remToBirth > 0 ? (wText + ' | باقي ~' + remToBirth + ' يوم') : 'مكتمل النمو';
+        } else {
+            var months = Math.floor(averageAge / 30);
+            var remDays = averageAge % 30;
+            monthsStr = months === 0 ? 'أقل من شهر' : (remDays === 0 ? (months + ' شهر بالضبط') : (months + ' شهر و ' + remDays + ' يوم'));
+        }
+
+        var timeNow = '';
+        try {
+            timeNow = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+            var now = new Date();
+            timeNow = now.getHours() + ':' + (now.getMinutes() < 10 ? '0' : '') + now.getMinutes();
+        }
+
+        var newRecord = {
+            id: Date.now(),
+            animalId: animalId,
+            speciesName: getSpeciesName(species),
+            time: timeNow,
+            details: details,
+            averageAge: averageAge,
+            monthsStr: monthsStr,
+            expectedBirth: getExpectedBirth(species, averageAge)
+        };
+
+        records.unshift(newRecord);
+        safeSave();
+
+        var topArea = byId('bt-topResultArea');
+        topArea.innerHTML = '<div class="bt-instant-wrap">' +
+            '<div class="bt-instant-header">✨ النتيجة الفورية للحالة الحالية</div>' +
+            buildCardHtml(newRecord, false) + '</div>';
+        topArea.style.display = 'block';
+
+        renderRecords();
+
+        var idsToClear = ['bt-animalId', 'bt-vesicle', 'bt-eyeOrbit', 'bt-crl', 'bt-bpd', 'bt-hl', 'bt-trunk', 'bt-placentome'];
+        for (var k = 0; k < idsToClear.length; k++) {
+            byId(idsToClear[k]).value = '';
+        }
+
+        var appRoot = byId('baytara-us-app');
+        if (appRoot && appRoot.scrollIntoView) {
+            appRoot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    function deleteRecord(id) {
+        records = records.filter(function (r) { return r.id !== id; });
+        safeSave();
+        if (records.length === 0) {
+            byId('bt-topResultArea').style.display = 'none';
+        }
+        renderRecords();
+    }
+
+    function clearRecords() {
+        if (confirm('هل تريد مسح جميع سجلات الجلسة الحالية؟')) {
+            records = [];
+            try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+            byId('bt-topResultArea').style.display = 'none';
+            renderRecords();
+        }
+    }
+
+    function getFullReportText() {
+        var text = '📋 *تقرير فحص السونار التناسلي - منصة بيطرة:*\n\n';
+        for (var i = 0; i < records.length; i++) {
+            var r = records[i];
+            var mList = [];
+            for (var j = 0; j < r.details.length; j++) {
+                mList.push(r.details[j].label + ': ' + r.details[j].val + 'mm');
+            }
+            text += (i + 1) + '. *حالة (' + r.animalId + ')* [' + r.speciesName + ']\n';
+            text += '   - القياسات: ' + mList.join(' | ') + '\n';
+            text += '   - العمر التقديري: ' + r.averageAge + ' يوم (' + r.monthsStr + ')\n';
+            text += '   - الولادة المتوقعة: ' + r.expectedBirth + '\n\n';
+        }
+        return text.trim();
+    }
+
+    function shareWhatsApp() {
+        if (records.length === 0) return;
+        var url = 'https://wa.me/?text=' + encodeURIComponent(getFullReportText());
+        window.open(url, '_blank');
+    }
+
+    function showCopyConfirmation() {
+        var st = byId('bt-copyStatus');
+        if (st) {
+            st.style.display = 'block';
+            setTimeout(function () { st.style.display = 'none'; }, 2500);
+        }
+    }
+
+    function copyAllRecords() {
+        if (records.length === 0) return;
+        var txt = getFullReportText();
+        if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+            navigator.clipboard.writeText(txt).then(showCopyConfirmation).catch(function () {
+                fallbackCopy(txt);
+            });
+        } else {
+            fallbackCopy(txt);
+        }
+    }
+
+    function fallbackCopy(txt) {
+        var ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '0';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+            document.execCommand('copy');
+            showCopyConfirmation();
+        } catch (e) {
+            alert('تعذر النسخ التلقائي.');
+        }
+        document.body.removeChild(ta);
+    }
+
+    safeLoad();
+    checkSpecies();
+    renderRecords();
+
+    return {
+        checkSpecies: checkSpecies,
+        calculateAndSave: calculateAndSave,
+        deleteRecord: deleteRecord,
+        clearRecords: clearRecords,
+        shareWhatsApp: shareWhatsApp,
+        copyAllRecords: copyAllRecords
+    };
+})();
+</script>
+
+<!-- ========================================================================= -->
+<!-- نهاية كود أداة بيطرة المعزولة -->
+<!-- ========================================================================= -->
+
+</body>
+</html>

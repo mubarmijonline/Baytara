@@ -138,6 +138,11 @@ What verification unlocks, by access tier:
   which opens the form already set and published (client, 2026-12-23). The specialty is then a
   separate optional choice. Taking a video out of the section makes it free for everyone, and the
   form says so.
+- **Reproductive ultrasound calculator** (website and app, signed in): choose one of nine species
+  (cattle, buffalo, horses, camels, sheep, goats, small dogs, medium and large dogs, cats), enter
+  one or more measurements in mm, and get the estimated age, the expected birth date and what each
+  measurement said on its own. Each case is saved to the account, can be shared or copied as a
+  report, and can be deleted. The formulas are the client's and change only when he sends new ones.
 - **Learner counts are not shown to students** (client, 2026-12-21): not on course cards, the course
   page or instructor pages. Admins and instructors see them on their dashboards.
 - **Everything is listed to everyone.** Each card says what is needed (sign in, phone,
