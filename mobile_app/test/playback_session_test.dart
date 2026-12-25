@@ -123,6 +123,19 @@ void main() {
       c.dispose();
     });
 
+    test('a video that never loaded still says why, with no duration', () async {
+      PlaybackEvent event(PlaybackEventType type) => PlaybackEvent(
+            type: type,
+            positionSeconds: 0,
+            durationSeconds: 0,
+            watchedSeconds: 0,
+            coveredSeconds: 0,
+            errorCode: '1203',
+          );
+      expect(event(PlaybackEventType.playerError).isSendable, isTrue);
+      expect(event(PlaybackEventType.play).isSendable, isFalse);
+    });
+
     test('seconds fields are clamped to the accepted range', () {
       final e = PlaybackEvent(
         type: PlaybackEventType.heartbeat,

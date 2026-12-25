@@ -340,3 +340,34 @@ def test_ended_event_completes_session_and_closed_sessions_reject_updates(monito
         "cccccccc-cccc-4ccc-8ccc-cccccccccccc", "download",
     )
     assert invalid.status_code in {404, 422}
+
+
+def test_a_load_failure_without_a_duration_is_recorded_and_can_be_retried(monitoring_app):
+    """The app's paid lessons failed for days and the server only ever saw `otp_issued`
+    (client, 2026-12-24): a video that never loads has no duration to report."""
+    email, session_id = _event_session(monitoring_app)
+    client = monitoring_app.test_client()
+    headers = _event_headers(client, email)
+    failed = client.post(
+        f"/api/v1/video/playback-sessions/{session_id}/events", headers=headers,
+        json={
+            "event_id": "aaaaaaaa-1111-4111-8111-111111111111", "type": "player_error",
+            "position_seconds": 0, "duration_seconds": 0, "watched_seconds": 0,
+            "covered_seconds": 0,
+            "metadata": {"error_code": "1203", "message": "Unexpected Media3 version"},
+        },
+    )
+    assert failed.status_code == 200
+    with monitoring_app.app_context():
+        event = VideoPlaybackEvent.query.filter_by(event_type="player_error").one()
+        assert event.details["error_code"] == "1203"
+        assert event.session.status == "issued"
+        assert event.session.reason == "player_error"
+
+    # Any other event still needs a real duration.
+    refused = _post_event(client, session_id, headers,
+                          "bbbbbbbb-1111-4111-8111-111111111111", "play", duration=0)
+    assert refused.status_code == 422
+    retried = _post_event(client, session_id, headers,
+                          "cccccccc-1111-4111-8111-111111111111", "play")
+    assert retried.status_code == 200
