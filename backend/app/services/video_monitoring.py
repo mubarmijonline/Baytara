@@ -199,10 +199,24 @@ def record_playback_event(session, user, device_id, payload, now=None):
     watched = _seconds(payload, "watched_seconds")
     covered = _seconds(payload, "covered_seconds")
     duration = _seconds(payload, "duration_seconds", locked.duration_seconds or 0)
-    if duration <= 0:
-        raise PlaybackEventError("invalid_event_measurement")
-
     now = now or _now()
+    if duration <= 0:
+        if event_type != "player_error":
+            raise PlaybackEventError("invalid_event_measurement")
+        # The video failed before it loaded, so it has no duration to report. Keep the
+        # reason, and leave the session open: the player offers a retry on the same session.
+        locked.reason = "player_error"
+        db.session.add(VideoPlaybackEvent(
+            session=locked,
+            client_event_id=event_id,
+            event_type=event_type,
+            position_seconds=0,
+            watched_seconds=0,
+            covered_seconds=0,
+            details=_event_details(payload),
+            created_at=now,
+        ))
+        return locked
     duration = max(
         duration,
         locked.duration_seconds or 0,

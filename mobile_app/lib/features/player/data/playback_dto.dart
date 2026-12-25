@@ -224,5 +224,9 @@ class PlaybackEvent {
 
   /// True when this event may be sent at all. The duration rule is the one that bites:
   /// a player reports 0 until its first frame is decoded.
-  bool get isSendable => durationSeconds > 0;
+  ///
+  /// A player error is the exception, on both sides. A video that fails to load never gets a
+  /// duration, so the rule used to drop exactly the report that says why nothing played.
+  bool get isSendable =>
+      durationSeconds > 0 || type == PlaybackEventType.playerError;
 }
