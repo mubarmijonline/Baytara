@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import {
   ACCESS_TYPES, CATALOG_STATUSES, LEVELS, catalogErrorCodes, localizedCatalogValue, orderedCategories,
+  usdPayload,
 } from '../catalog.js';
 import CourseGrantDialog from '../components/CourseGrantDialog.jsx';
 import { confirmDialog } from '../dialog.jsx';
@@ -15,7 +16,8 @@ const COPY = {
   ar: {
     courses: 'الدورات', newCourse: 'دورة جديدة', editCourse: 'تعديل الدورة', search: 'بحث في الدورات',
     allStatuses: 'كل الحالات', title: 'العنوان', instructor: 'المدرّب', category: 'الفئة', access: 'الوصول',
-    price: 'السعر', enrolled: 'المسجّلون', actions: 'الإجراءات', noCourses: 'لا توجد دورات.', loading: 'جارٍ التحميل…',
+    price: 'السعر', priceEgypt: 'السعر داخل مصر (بالجنيه)', priceAbroad: 'السعر خارج مصر (بالدولار)',
+    priceAbroadHint: 'اختياري. لو سبته فاضي، اللي بره مصر هيشوف السعر بالجنيه.', enrolled: 'المسجّلون', actions: 'الإجراءات', noCourses: 'لا توجد دورات.', loading: 'جارٍ التحميل…',
     payLink: 'لينك الدفع', payLinkCopied: 'اتنسخ لينك الدفع — ابعته للطالب على واتساب.',
     payLinkFailed: 'تعذّر النسخ. اللينك:', grant: 'منح وصول مجاني',
     content: 'المحتوى', edit: 'تعديل', publish: 'نشر', unpublish: 'إخفاء', delete: 'حذف',
@@ -23,7 +25,7 @@ const COPY = {
     coverRemove: 'إزالة الصورة', coverError: 'تعذّر رفع الصورة.',
     arabicTitle: 'العنوان العربي', englishTitle: 'العنوان الإنجليزي', arabicDescription: 'الوصف العربي',
     englishDescription: 'الوصف الإنجليزي', chooseInstructor: 'اختر المدرّب', chooseCategory: 'اختر الفئة',
-    status: 'الحالة', accessType: 'نوع الوصول', currency: 'العملة', accessDays: 'مدة الوصول بالأيام',
+    status: 'الحالة', accessType: 'نوع الوصول', accessDays: 'مدة الوصول بالأيام',
     lifetime: 'مدى الحياة', save: 'حفظ الدورة', cancel: 'إلغاء', titleRequired: 'العنوان العربي مطلوب.',
     inactive: 'غير نشط', instructorRequired: 'اختر مدرّباً.', categoryPublished: 'الفئة مطلوبة قبل نشر الدورة.',
     deleteConfirm: 'حذف هذه الدورة؟', loadError: 'تعذّر تحميل بيانات الدورة.',
@@ -33,7 +35,8 @@ const COPY = {
   en: {
     courses: 'Courses', newCourse: 'New course', editCourse: 'Edit course', search: 'Search courses',
     allStatuses: 'All statuses', title: 'Title', instructor: 'Instructor', category: 'Category', access: 'Access',
-    price: 'Price', enrolled: 'Enrolled', actions: 'Actions', noCourses: 'No courses found.', loading: 'Loading…',
+    price: 'Price', priceEgypt: 'Price in Egypt (EGP)', priceAbroad: 'Price outside Egypt (USD)',
+    priceAbroadHint: 'Optional. Left blank, buyers abroad see the EGP price.', enrolled: 'Enrolled', actions: 'Actions', noCourses: 'No courses found.', loading: 'Loading…',
     payLink: 'Payment link', payLinkCopied: 'Payment link copied. Send it to the student on WhatsApp.',
     payLinkFailed: 'Could not copy. The link is:', grant: 'Free access',
     content: 'Content', edit: 'Edit', publish: 'Publish', unpublish: 'Unpublish', delete: 'Delete',
@@ -41,7 +44,7 @@ const COPY = {
     coverRemove: 'Remove image', coverError: 'Could not upload the image.',
     arabicTitle: 'Arabic title', englishTitle: 'English title', arabicDescription: 'Arabic description',
     englishDescription: 'English description', chooseInstructor: 'Choose instructor', chooseCategory: 'Choose category',
-    status: 'Status', accessType: 'Access type', currency: 'Currency', accessDays: 'Access duration in days',
+    status: 'Status', accessType: 'Access type', accessDays: 'Access duration in days',
     lifetime: 'Lifetime', save: 'Save course', cancel: 'Cancel', titleRequired: 'Arabic title is required.',
     inactive: 'inactive', instructorRequired: 'Choose an instructor.', categoryPublished: 'Choose a category before publishing.',
     deleteConfirm: 'Delete this course?', loadError: 'Unable to load course details.',
@@ -52,7 +55,7 @@ const COPY = {
 
 const emptyCourse = {
   title: '', title_en: '', description: '', description_en: '', instructor_id: '', category_id: '',
-  access_type: 'general', price: '0', currency: 'EGP', access_days: '', status: 'draft',
+  access_type: 'general', price: '0', price_usd: '', currency: 'EGP', access_days: '', status: 'draft',
   level: 'beginner', has_certificate: false, objectives: '', objectives_en: '',
   image: '',
 };
@@ -66,6 +69,7 @@ function courseForm(course) {
     instructor_id: course.instructor?.id || '', category_id: course.category?.id || '',
     image: course.image || '',
     access_type: course.access_type || 'general', price: String(course.price ?? 0),
+    price_usd: course.price_usd ?? '',
     currency: course.currency || 'EGP', access_days: course.access_days ?? '', status: course.status || 'draft',
     level: course.level || 'beginner', has_certificate: !!course.has_certificate,
     // One bullet per line is the cheapest editor that round-trips a list.
@@ -80,6 +84,7 @@ function payload(form) {
     instructor_id: Number(form.instructor_id),
     category_id: form.category_id ? Number(form.category_id) : null,
     price: Number(form.price || 0),
+    price_usd: usdPayload(form.price_usd),
     access_days: form.access_days === '' ? null : Number(form.access_days),
     objectives: form.objectives.split('\n'),
     objectives_en: form.objectives_en.split('\n'),
@@ -99,6 +104,7 @@ function errorMessage(error, language) {
     title_required: language === 'en' ? 'Arabic title is required.' : 'العنوان العربي مطلوب.',
     valid_instructor_required: language === 'en' ? 'Choose a valid instructor.' : 'اختر مدرّباً صحيحاً.',
     category_required: language === 'en' ? 'Choose a category before publishing.' : 'اختر الفئة قبل النشر.',
+    invalid_price_usd: language === 'en' ? 'The dollar price must be between 1 and 10000.' : 'السعر بالدولار لازم يكون من 1 لـ 10000.',
     positive_price_required: language === 'en' ? 'Paid access requires a positive price.' : 'الوصول المدفوع يتطلب سعراً أكبر من صفر.',
   };
   return catalogErrorCodes(error).map((code) => labels[code] || code).join(' ');
@@ -208,8 +214,8 @@ export function CourseEditor({ routeParams = {} }) {
           <Field label={c.category}><select value={form.category_id} onChange={set('category_id')}><option value="">{c.chooseCategory}</option>{categories.map((category) => <option key={category.id} value={category.id}>{localizedCatalogValue(category, 'name', language)}</option>)}</select></Field>
           <Field label={c.accessType}><select value={form.access_type} onChange={set('access_type')}>{ACCESS_TYPES.map((access) => <option key={access} value={access}>{t(`catalog.access.${access}`)}</option>)}</select></Field>
           <Field label={c.status}><select value={form.status} onChange={set('status')}>{CATALOG_STATUSES.map((status) => <option key={status} value={status}>{t(`catalog.status.${status}`)}</option>)}</select></Field>
-          <Field label={c.price}><input type="number" min="0" value={form.price} disabled={!['baytarian', 'general'].includes(form.access_type)} onChange={set('price')} /></Field>
-          <Field label={c.currency}><input dir="ltr" maxLength="3" value={form.currency} onChange={set('currency')} /></Field>
+          <Field label={c.priceEgypt}><input type="number" min="0" value={form.price} disabled={!['baytarian', 'general'].includes(form.access_type)} onChange={set('price')} /></Field>
+          <Field label={c.priceAbroad} hint={c.priceAbroadHint}><input type="number" min="1" step="0.01" data-testid="price-usd" value={form.price_usd} disabled={!['baytarian', 'general'].includes(form.access_type)} onChange={set('price_usd')} /></Field>
           <Field label={c.accessDays}><input type="number" min="1" placeholder={c.lifetime} value={form.access_days} onChange={set('access_days')} /></Field>
           <Field label={c.level}><select value={form.level} onChange={set('level')}>{LEVELS.map((level) => <option key={level} value={level}>{t(`level.${level}`)}</option>)}</select></Field>
           <Field label={c.certificate}>
@@ -286,7 +292,7 @@ function CourseList({ initialStatus = '' }) {
         <td><strong>{localizedCatalogValue(course, 'title', language)}</strong><br /><span className={`chip chip-${course.status}`}>{t(`catalog.status.${course.status}`)}</span></td>
         <td>{localizedCatalogValue(course.category, 'name', language) || '—'}</td>
         <td>{t(`catalog.access.${course.access_type}`)}</td>
-        <td>{course.is_paid ? `${course.price} ${course.currency}` : '—'}</td>
+        <td>{course.is_paid ? <>{course.price} {course.currency}{course.price_usd ? <><br /><span dir="ltr">${course.price_usd}</span></> : null}</> : '—'}</td>
         <td>{course.instructor?.name || '—'}</td><td>{course.enrolled_count ?? 0}</td>
         <td className="actions">
           {/* The direct payment link, for WhatsApp. `?go=1` sends the student straight to

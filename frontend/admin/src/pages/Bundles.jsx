@@ -2,7 +2,7 @@ import { ArrowLeft, Eye, EyeOff, Pencil, Plus, Save, Trash2 } from 'lucide-react
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
-import { ACCESS_TYPES, CATALOG_STATUSES, catalogErrorCodes, localizedCatalogValue } from '../catalog.js';
+import { ACCESS_TYPES, CATALOG_STATUSES, catalogErrorCodes, localizedCatalogValue, usdPayload } from '../catalog.js';
 import { confirmDialog } from '../dialog.jsx';
 import { useAdminLanguage } from '../i18n.jsx';
 import { toast } from '../toast.jsx';
@@ -15,7 +15,8 @@ const COPY = {
     courses: 'الدورات', videos: 'الفيديوهات المستقلة', noBundles: 'لا توجد حزم.', edit: 'تعديل', publish: 'نشر',
     unpublish: 'إخفاء', delete: 'حذف', arabicTitle: 'العنوان العربي', englishTitle: 'العنوان الإنجليزي',
     arabicDescription: 'الوصف العربي', englishDescription: 'الوصف الإنجليزي', accessType: 'نوع الوصول',
-    packagePrice: 'سعر الحزمة', currency: 'العملة', accessDays: 'مدة الوصول بالأيام', lifetime: 'مدى الحياة',
+    packagePrice: 'سعر الحزمة داخل مصر (بالجنيه)', priceAbroad: 'سعر الحزمة خارج مصر (بالدولار)',
+    priceAbroadHint: 'اختياري. لو سبته فاضي، اللي بره مصر هيشوف السعر بالجنيه.', invalidPriceUsd: 'السعر بالدولار لازم يكون من 1 لـ 10000.', accessDays: 'مدة الوصول بالأيام', lifetime: 'مدى الحياة',
     listTotal: 'إجمالي أسعار المحتوى', save: 'حفظ الحزمة', cancel: 'إلغاء', searchCourses: 'البحث في الدورات',
     searchVideos: 'البحث في الفيديوهات', selectContent: 'اختر دورة أو فيديو واحداً على الأقل.',
     titleRequired: 'العنوان العربي مطلوب.', duplicate: '{video} مضمن بالفعل من خلال {course}.',
@@ -28,7 +29,8 @@ const COPY = {
     status: 'Status', access: 'Access', price: 'Package price', contents: 'Contents', actions: 'Actions', courses: 'Courses',
     videos: 'Standalone videos', noBundles: 'No bundles found.', edit: 'Edit', publish: 'Publish', unpublish: 'Unpublish',
     delete: 'Delete', arabicTitle: 'Arabic title', englishTitle: 'English title', arabicDescription: 'Arabic description',
-    englishDescription: 'English description', accessType: 'Access type', packagePrice: 'Package price', currency: 'Currency',
+    englishDescription: 'English description', accessType: 'Access type', packagePrice: 'Package price in Egypt (EGP)', priceAbroad: 'Package price outside Egypt (USD)',
+    priceAbroadHint: 'Optional. Left blank, buyers abroad see the EGP price.', invalidPriceUsd: 'The dollar price must be between 1 and 10000.',
     accessDays: 'Access duration in days', lifetime: 'Lifetime', listTotal: 'Total list price', save: 'Save bundle',
     cancel: 'Cancel', searchCourses: 'Search courses', searchVideos: 'Search videos',
     selectContent: 'Choose at least one course or standalone video.', titleRequired: 'Arabic title is required.',
@@ -42,7 +44,7 @@ const COPY = {
 
 const emptyBundle = {
   title: '', title_en: '', description: '', description_en: '', access_type: 'general', price: '0',
-  currency: 'EGP', access_days: '', status: 'draft', course_ids: [], video_ids: [],
+  price_usd: '', currency: 'EGP', access_days: '', status: 'draft', course_ids: [], video_ids: [],
 };
 
 const MAX_OPTION_PAGES = 25;
@@ -76,7 +78,7 @@ function bundleForm(bundle) {
     ...emptyBundle,
     title: bundle.title || '', title_en: bundle.title_en || '', description: bundle.description || '',
     description_en: bundle.description_en || '', access_type: bundle.access_type || 'general',
-    price: String(bundle.price ?? 0), currency: bundle.currency || 'EGP', access_days: bundle.access_days ?? '',
+    price: String(bundle.price ?? 0), price_usd: bundle.price_usd ?? '', currency: bundle.currency || 'EGP', access_days: bundle.access_days ?? '',
     status: bundle.status || 'draft', course_ids: (bundle.courses || []).map((item) => item.id),
     video_ids: (bundle.videos || []).map((item) => item.id),
   };
@@ -86,6 +88,7 @@ function payload(form) {
   return {
     ...form,
     price: Number(form.price || 0),
+    price_usd: usdPayload(form.price_usd),
     access_days: form.access_days === '' ? null : Number(form.access_days),
   };
 }
@@ -100,6 +103,7 @@ function bundleError(error, copy) {
     bundle_video_access_mismatch: copy.videoMismatch,
     bundle_content_required: copy.contentRequired,
     positive_price_required: copy.positivePrice,
+    invalid_price_usd: copy.invalidPriceUsd,
   };
   return catalogErrorCodes(error).map((code) => labels[code] || code).join(' ');
 }
@@ -178,7 +182,7 @@ export function BundleEditor({ routeParams = {} }) {
         <Field label={c.accessType}><select value={form.access_type} onChange={set('access_type')}>{ACCESS_TYPES.map((access) => <option key={access} value={access}>{t(`catalog.access.${access}`)}</option>)}</select></Field>
         <Field label={c.status}><select value={form.status} onChange={set('status')}>{CATALOG_STATUSES.map((status) => <option key={status} value={status}>{t(`catalog.status.${status}`)}</option>)}</select></Field>
         <Field label={c.packagePrice}><input type="number" min="0" value={form.price} disabled={!['baytarian', 'general'].includes(form.access_type)} onChange={set('price')} /></Field>
-        <Field label={c.currency}><input dir="ltr" maxLength="3" value={form.currency} onChange={set('currency')} /></Field>
+        <Field label={c.priceAbroad} hint={c.priceAbroadHint}><input type="number" min="1" step="0.01" data-testid="price-usd" value={form.price_usd} disabled={!['baytarian', 'general'].includes(form.access_type)} onChange={set('price_usd')} /></Field>
         <Field label={c.accessDays}><input type="number" min="1" placeholder={c.lifetime} value={form.access_days} onChange={set('access_days')} /></Field>
       </div></section>
       <div className="bundle-content-grid">

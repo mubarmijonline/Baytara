@@ -54,6 +54,11 @@ class Payment(db.Model):
     promo_code_id = db.Column(db.Integer, db.ForeignKey("promo_codes.id"), index=True)
     discount = db.Column(db.Numeric(10, 2), nullable=False, default=0, server_default="0")
 
+    # Set only when the buyer was shown a dollar price (outside Egypt): what they agreed to
+    # in dollars, and the pounds-per-dollar rate that turned it into `amount`.
+    usd_amount = db.Column(db.Numeric(10, 2))
+    usd_rate = db.Column(db.Numeric(10, 4))
+
     promo = db.relationship("PromoCode")
     course = db.relationship("Course")
     bundle = db.relationship("Bundle")
@@ -65,6 +70,7 @@ class Payment(db.Model):
             "video_id": self.video_id,
             "amount": float(self.amount) if self.amount is not None else None,
             "currency": self.currency, "status": self.status,
+            "usd_amount": float(self.usd_amount) if self.usd_amount is not None else None,
             "payment_method": self.payment_method, "reference_number": self.reference_number,
             "invoice_id": self.invoice_id,
             "refunded_amount": float(self.refunded_amount or 0),
@@ -74,7 +80,8 @@ class Payment(db.Model):
             "paid_at": self.paid_at.isoformat() if self.paid_at else None,
         }
         if admin:
-            d.update(user_id=self.user_id, invoice_key=self.invoice_key, gateway=self.gateway)
+            d.update(user_id=self.user_id, invoice_key=self.invoice_key, gateway=self.gateway,
+                     usd_rate=float(self.usd_rate) if self.usd_rate is not None else None)
         return d
 
 

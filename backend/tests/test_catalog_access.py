@@ -376,6 +376,7 @@ def test_video_serializer_includes_commerce_and_assignment_metadata(catalog_app)
             "poster": None,
             "price": 125.0,
             "currency": "EGP",
+            "price_usd": None,
             "access_days": 30,
             "access_type": "general",
             "is_paid": True,

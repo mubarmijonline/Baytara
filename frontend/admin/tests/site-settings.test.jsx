@@ -156,3 +156,19 @@ it('shows an Arabic loading state before settings arrive', () => {
 
   expect(screen.getByText('جارٍ التحميل…')).toBeVisible();
 });
+
+it('shows the daily dollar rate and lets the admin replace it', async () => {
+  const user = userEvent.setup();
+  const defaultFetch = fetch.getMockImplementation();
+  fetch.mockImplementation((input, options = {}) => (String(input).endsWith('/admin/settings') && options.method !== 'PUT'
+    ? response({ settings: { ...settings, usd_rate_auto: { rate: 53.8894 } } }) : defaultFetch(input, options)));
+  renderSettings();
+  await user.click(await screen.findByRole('tab', { name: 'Integrations' }).catch(() => screen.getByRole('button', { name: 'Integrations' })));
+  expect(screen.getByText('53.8894')).toBeVisible();
+  await user.type(screen.getByTestId('usd-rate'), '54.5');
+  await user.click(screen.getAllByRole('button', { name: /save/i })[0]);
+  await waitFor(() => {
+    const call = fetch.mock.calls.find(([, options]) => options?.method === 'PUT');
+    expect(JSON.parse(call[1].body)).toMatchObject({ usd_rate_manual: '54.5' });
+  });
+});

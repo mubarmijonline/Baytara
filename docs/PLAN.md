@@ -6,6 +6,11 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 50: a price outside Egypt
+
+See `docs/milestones/50-outside-egypt-price.md`: an optional dollar price per item, shown by the
+visitor's country and charged in pounds.
+
 ## In flight, milestone 49: paid lessons in the Android app
 
 See `docs/milestones/49-paid-lessons-android.md`: one Media3 version for both players, and player

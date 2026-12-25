@@ -97,10 +97,11 @@ def _hmac(message):
     return hmac.new((_api_key() or "").encode(), message.encode(), hashlib.sha256).hexdigest()
 
 
-def checkout_url(amount, currency, order_id, redirect_url, webhook_url, language="ar"):
+def checkout_url(amount, currency, order_id, redirect_url, webhook_url, language="ar", card_only=False):
     """The hosted-checkout link. Signed here; nothing is sent to Kashier until the buyer
     opens it. The amount is formatted once and used for both the hash and the query, which
-    is the only way to keep the two byte-identical."""
+    is the only way to keep the two byte-identical. `card_only` leaves out the mobile
+    wallets, which only work with an Egyptian line."""
     if not configured():
         raise KashierError("not_configured")
     amount_str = f"{float(amount):.2f}"
@@ -113,7 +114,7 @@ def checkout_url(amount, currency, order_id, redirect_url, webhook_url, language
         "mode": mode(),
         "merchantRedirect": redirect_url,
         "serverWebhook": webhook_url,
-        "allowedMethods": "card,wallet",
+        "allowedMethods": "card" if card_only else "card,wallet",
         "display": "ar" if language == "ar" else "en",
     }
     # "/?" rather than "?": WhatsApp's link detector on iOS cut a host-only URL at the

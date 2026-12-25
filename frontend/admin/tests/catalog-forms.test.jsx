@@ -94,8 +94,9 @@ it('creates a localized course with category and all catalog criteria on its ded
   await user.selectOptions(screen.getByLabelText('Instructor'), '8');
   await user.selectOptions(screen.getByLabelText('Category'), '2');
   await user.selectOptions(screen.getByLabelText('Access type'), 'baytarian');
-  await user.clear(screen.getByLabelText('Price'));
-  await user.type(screen.getByLabelText('Price'), '150');
+  await user.clear(screen.getByLabelText('Price in Egypt (EGP)'));
+  await user.type(screen.getByLabelText('Price in Egypt (EGP)'), '150');
+  await user.type(screen.getByLabelText('Price outside Egypt (USD)'), '12.5');
   await user.selectOptions(screen.getByLabelText('Status'), 'published');
   await user.click(screen.getByRole('button', { name: 'Save course' }));
 
@@ -105,7 +106,7 @@ it('creates a localized course with category and all catalog criteria on its ded
   const call = fetch.mock.calls.find(([input, options]) => String(input).endsWith('/admin/courses') && options.method === 'POST');
   expect(requestBody(call)).toMatchObject({
     title: 'جراحة الخيول', title_en: 'Equine surgery', instructor_id: 8,
-    category_id: 2, access_type: 'baytarian', price: 150, currency: 'EGP', status: 'published',
+    category_id: 2, access_type: 'baytarian', price: 150, price_usd: 12.5, currency: 'EGP', status: 'published',
   });
   await waitFor(() => expect(window.location.pathname).toBe('/admin/courses/17/content'));
 });
@@ -303,8 +304,8 @@ it('loads bounded second pages for course and video bundle selectors and submits
   await user.type(await screen.findByLabelText('Arabic title'), 'حزمة كبيرة');
   await user.click(await screen.findByRole('checkbox', { name: /Second-page English course/ }));
   await user.click(await screen.findByRole('checkbox', { name: /Second-page English video/ }));
-  await user.clear(screen.getByLabelText('Package price'));
-  await user.type(screen.getByLabelText('Package price'), '100');
+  await user.clear(screen.getByLabelText('Package price in Egypt (EGP)'));
+  await user.type(screen.getByLabelText('Package price in Egypt (EGP)'), '100');
   await user.click(screen.getByRole('button', { name: 'Save bundle' }));
 
   const call = fetch.mock.calls.find(([input, options]) => String(input).endsWith('/admin/bundles') && options.method === 'POST');
@@ -332,15 +333,15 @@ it('builds a mixed package, totals list prices, warns about duplicate coverage, 
   await user.click(await screen.findByRole('checkbox', { name: /Equine course/ }));
   await user.click(screen.getByRole('checkbox', { name: /Equine exam/ }));
   await user.selectOptions(screen.getByLabelText('Access type'), 'baytarian');
-  await user.clear(screen.getByLabelText('Package price'));
-  await user.type(screen.getByLabelText('Package price'), '250');
+  await user.clear(screen.getByLabelText('Package price in Egypt (EGP)'));
+  await user.type(screen.getByLabelText('Package price in Egypt (EGP)'), '250');
 
   expect(screen.getByText(/300 EGP/)).toBeVisible();
   expect(screen.getByText(/already included through Equine course/)).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Save bundle' }));
 
   const call = fetch.mock.calls.find(([input, options]) => String(input).endsWith('/admin/bundles') && options.method === 'POST');
-  expect(requestBody(call)).toMatchObject({ course_ids: [3], video_ids: [9], access_type: 'baytarian', price: 250 });
+  expect(requestBody(call)).toMatchObject({ course_ids: [3], video_ids: [9], access_type: 'baytarian', price: 250, price_usd: null });
   expect(await screen.findByText('A selected course is not compatible with this package audience.')).toBeVisible();
 });
 

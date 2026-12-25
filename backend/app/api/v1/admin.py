@@ -24,7 +24,7 @@ from ...services.catalog_access import (
 )
 from ...utils import slugify
 from flask_jwt_extended import get_jwt_identity
-from ...services import device_swaps, exam_authoring, promo as promo_service, vdocipher_admin, vet_verification
+from ...services import device_swaps, exam_authoring, promo as promo_service, usd_rate, vdocipher_admin, vet_verification
 from ...services.vdocipher_admin import VdoCipherAdminError
 
 bp = Blueprint("admin", __name__)
@@ -580,6 +580,7 @@ def course_create():
             "status": status,
             "access_type": d.get("access_type", "general"),
             "price": d.get("price", 0),
+            "price_usd": d.get("price_usd"),
             "currency": d.get("currency", "EGP"),
             "category_id": d.get("category_id"),
             "access_days": d.get("access_days"),
@@ -593,7 +594,7 @@ def course_create():
         description=d.get("description", ""),
         description_en=d.get("description_en"),
         image=d.get("image"),
-        price=catalog["price"],
+        price=catalog["price"], price_usd=catalog["price_usd"],
         currency=catalog["currency"],
         instructor_id=instr_id,
         category_id=catalog["category_id"],
@@ -626,15 +627,15 @@ def course_update(cid):
         return jsonify(error="valid_instructor_required"), 422
     try:
         catalog = validate_catalog_item({
-            key: d[key] for key in ("status", "access_type", "price", "currency", "category_id", "access_days") if key in d
+            key: d[key] for key in ("status", "access_type", "price", "price_usd", "currency", "category_id", "access_days") if key in d
         }, current=c)
         validate_course_bundle_compatibility(c, catalog["access_type"])
     except CatalogValidationError as exc:
         return jsonify(error="catalog_validation_failed", errors=list(exc.errors)), 422
-    for f in ("title", "title_en", "description", "description_en", "image", "price", "currency",
+    for f in ("title", "title_en", "description", "description_en", "image", "price", "price_usd", "currency",
               "instructor_id", "category_id", "duration_minutes", "access_days", "access_type", "status",
               "level"):
-        if f in d or f in ("price", "currency", "category_id", "access_days", "access_type", "status"):
+        if f in d or f in ("price", "price_usd", "currency", "category_id", "access_days", "access_type", "status"):
             setattr(c, f, catalog[f] if f in catalog else d[f])
     for f in ("objectives", "objectives_en"):
         if f in d:
@@ -1288,6 +1289,7 @@ def _bundle_catalog_fields(data, current=None):
         "status": current.status if current else "draft",
         "access_type": current.access_type if current else "general",
         "price": current.price if current else 0,
+        "price_usd": current.price_usd if current else None,
         "currency": current.currency if current else "EGP",
         "access_days": current.access_days if current else None,
         # Packages have no category of their own. This sentinel lets them share
@@ -1296,7 +1298,7 @@ def _bundle_catalog_fields(data, current=None):
     }
     base.update({
         key: data[key]
-        for key in ("status", "access_type", "price", "currency", "access_days")
+        for key in ("status", "access_type", "price", "price_usd", "currency", "access_days")
         if key in data
     })
     return validate_catalog_item(base)
@@ -1366,7 +1368,7 @@ def bundle_create():
         title=d["title"], title_en=d.get("title_en"),
         slug=slugify(d.get("slug") or d["title"], lambda s: Bundle.query.filter_by(slug=s).first() is not None),
         description=d.get("description", ""), description_en=d.get("description_en"),
-        image=d.get("image"), price=catalog["price"], currency=catalog["currency"],
+        image=d.get("image"), price=catalog["price"], price_usd=catalog["price_usd"], currency=catalog["currency"],
         access_days=catalog["access_days"], access_type=catalog["access_type"], status=catalog["status"],
         courses=courses, videos=videos,
     )
@@ -1391,7 +1393,7 @@ def bundle_update(bid):
     for f in ("title", "title_en", "description", "description_en", "image"):
         if f in d:
             setattr(b, f, d[f])
-    for f in ("price", "currency", "access_days", "access_type", "status"):
+    for f in ("price", "price_usd", "currency", "access_days", "access_type", "status"):
         setattr(b, f, catalog[f])
     b.courses = courses
     b.videos = videos
@@ -1647,12 +1649,13 @@ def _catalog_video_fields(data, current=None):
             "status": data.get("status", "draft"),
             "access_type": data.get("access_type", "free"),
             "price": data.get("price", 0),
+            "price_usd": data.get("price_usd"),
             "currency": data.get("currency", "EGP"),
             "category_id": data.get("category_id"),
             "access_days": data.get("access_days"),
         } if current is None else {
             key: data[key]
-            for key in ("status", "access_type", "price", "currency", "category_id", "access_days")
+            for key in ("status", "access_type", "price", "price_usd", "currency", "category_id", "access_days")
             if key in data
         }, current=current, require_category=False)
     except CatalogValidationError as exc:
@@ -1923,7 +1926,7 @@ def video_create():
         title=d["title"], title_en=d.get("title_en"),
         description=d.get("description", ""), description_en=d.get("description_en"),
         category_id=catalog["category_id"], instructor_id=catalog["instructor_id"],
-        price=catalog["price"], currency=catalog["currency"],
+        price=catalog["price"], price_usd=catalog["price_usd"], currency=catalog["currency"],
         access_days=catalog["access_days"], access_type=catalog["access_type"], status=catalog["status"],
         duration_minutes=d.get("duration_minutes"),
         poster=d.get("poster") or None,
@@ -1967,7 +1970,7 @@ def video_update(vid):
     for f in ("title", "title_en", "description", "description_en", "duration_minutes", "poster", "vdocipher_video_id", "is_protected"):
         if f in d:
             setattr(l, f, (d[f] or None) if f == "vdocipher_video_id" else d[f])
-    for f in ("price", "currency", "category_id", "instructor_id", "access_days", "access_type", "status"):
+    for f in ("price", "price_usd", "currency", "category_id", "instructor_id", "access_days", "access_type", "status"):
         setattr(l, f, catalog[f])
     course_ids = d.get("course_ids")
     if course_ids is None and "course_id" in d:
@@ -2297,7 +2300,7 @@ def vdocipher_import():
     if existing:
         try:
             validate_video_bundle_compatibility(existing, access_type=catalog["access_type"])
-            for field in ("category_id", "price", "currency", "access_days", "access_type", "status"):
+            for field in ("category_id", "price", "price_usd", "currency", "access_days", "access_type", "status"):
                 setattr(existing, field, catalog[field])
             for field in ("title", "title_en", "description", "description_en", "duration_minutes", "poster"):
                 if field in d:
@@ -2328,7 +2331,7 @@ def vdocipher_import():
         title_en=d.get("title_en"),
         description=d.get("description", ""), description_en=d.get("description_en"),
         category_id=catalog["category_id"], instructor_id=catalog["instructor_id"],
-        price=catalog["price"], currency=catalog["currency"],
+        price=catalog["price"], price_usd=catalog["price_usd"], currency=catalog["currency"],
         access_days=catalog["access_days"], access_type=catalog["access_type"], status=catalog["status"],
         duration_minutes=d.get("duration_minutes"),
         poster=d.get("poster") or None,
@@ -2357,6 +2360,7 @@ from ...site_settings import admin_settings, validate_settings_payload
 @bp.get("/settings")
 @require_role("admin")
 def settings_get():
+    usd_rate.automatic()  # so the page shows today's rate beside the box that replaces it
     rows = {setting.key: setting.value for setting in Setting.query.all()}
     return jsonify(settings=admin_settings(rows))
 
@@ -2368,6 +2372,9 @@ def settings_put():
     data, errors = validate_settings_payload(request.get_json(silent=True))
     if errors:
         return jsonify(error="validation", errors=errors), 422
+    # The daily rate is the server's own record. The settings page sends every key back, and
+    # an old page would otherwise overwrite today's rate with the one it loaded.
+    data.pop(usd_rate.AUTO_KEY, None)
     for key, value in data.items():
         # A blank secret means "unchanged" (the password fields come back empty), except the
         # payment-tester list, which is plain text an admin must be able to clear.

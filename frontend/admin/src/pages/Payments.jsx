@@ -46,7 +46,7 @@ export default function Payments({ onLogout, searchParams }) {
                 <td>{p.id}</td>
                 <td>{copy.kinds[p.kind] || p.kind}</td>
                 <td style={{ fontSize: 12, color: 'var(--muted)' }}>{p.course_id ? `${copy.course} ${p.course_id}` : p.bundle_id ? `${copy.bundle} ${p.bundle_id}` : '—'}</td>
-                <td>{p.amount} {p.currency}</td>
+                <td>{p.amount} {p.currency}{p.usd_amount ? <><br /><small dir="ltr">${p.usd_amount}{p.usd_rate ? ` × ${p.usd_rate}` : ''}</small></> : null}</td>
                 <td>{p.payment_method || '—'}</td>
                 <td style={{ fontSize: 12, direction: 'ltr' }}>{p.reference_number || '—'}</td>
                 <td><span className={`chip chip-${statusChip(p.status)}`}>{copy.statuses[p.status] || p.status}</span></td>

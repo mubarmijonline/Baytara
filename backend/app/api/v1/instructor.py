@@ -137,6 +137,7 @@ def course_create():
             "status": status,
             "access_type": d.get("access_type", "general"),
             "price": d.get("price", 0),
+            "price_usd": d.get("price_usd"),
             "currency": d.get("currency", "EGP"),
             "category_id": d.get("category_id"),
             "access_days": d.get("access_days"),
@@ -148,7 +149,7 @@ def course_create():
         slug=slugify(d.get("slug") or d["title"], lambda s: Course.query.filter_by(slug=s).first() is not None),
         description=d.get("description", ""),
         image=d.get("image"),
-        price=catalog["price"],
+        price=catalog["price"], price_usd=catalog["price_usd"],
         currency=catalog["currency"],
         instructor_id=_uid(),  # forced to self — cannot create for another instructor
         category_id=catalog["category_id"],
@@ -173,13 +174,13 @@ def course_update(cid):
         return jsonify(error="bad_status"), 422
     try:
         catalog = validate_catalog_item({
-            key: d[key] for key in ("status", "access_type", "price", "currency", "category_id", "access_days") if key in d
+            key: d[key] for key in ("status", "access_type", "price", "price_usd", "currency", "category_id", "access_days") if key in d
         }, current=c)
         validate_course_bundle_compatibility(c, catalog["access_type"])
     except CatalogValidationError as exc:
         return jsonify(error="catalog_validation_failed", errors=list(exc.errors)), 422
-    for f in ("title", "description", "image", "price", "currency", "category_id", "duration_minutes", "access_days", "access_type", "status"):
-        if f in d or f in ("price", "currency", "category_id", "access_days", "access_type", "status"):
+    for f in ("title", "description", "image", "price", "price_usd", "currency", "category_id", "duration_minutes", "access_days", "access_type", "status"):
+        if f in d or f in ("price", "price_usd", "currency", "category_id", "access_days", "access_type", "status"):
             setattr(c, f, catalog[f] if f in catalog else d[f])  # instructor_id intentionally not settable
     db.session.commit()
     return jsonify(course=c.to_dict())

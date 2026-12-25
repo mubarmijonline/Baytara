@@ -22,6 +22,7 @@ const course = {
 };
 let progress;
 let paymentStatus;
+let quote;
 
 function renderAt(path) {
   window.history.replaceState({}, '', path);
@@ -36,11 +37,13 @@ beforeEach(() => {
   window.scrollTo = vi.fn();
   progress = { enrolled: false, lessons: {}, percent: 0 };
   paymentStatus = 'paid';
+  quote = () => json({ kind: 'enroll', expected_amount: 590, final_amount: 590, discount: 0, currency: 'EGP', charge_amount: 590 });
   vi.stubGlobal('fetch', vi.fn((input) => {
     const url = String(input);
     if (url.includes('/settings')) return json({ settings: {} });
     if (url.includes('/auth/me')) return json({ user: { id: 5, name: 'Marwan', email: 'm@x.test', phone: '+201000000000', role: 'student', is_baytarian: true } });
     if (url.includes('/progress')) return json(progress);
+    if (url.includes('/payment/quote')) return quote();
     if (url.includes('/payment/1')) return json({ payment: { id: 1, status: paymentStatus } });
     if (url.includes('/courses/ovine/reviews')) return json({ reviews: [] });
     if (url.includes('/courses/ovine')) return json({ course });
@@ -77,4 +80,24 @@ it('says failed when the record failed', async () => {
   paymentStatus = 'failed';
   renderAt('/payment/callback?status=fail&pid=1');
   expect(await screen.findByText('لم تكتمل عملية الدفع')).toBeVisible();
+});
+
+it('tells a buyer abroad the dollar price and the pounds that will be charged', async () => {
+  quote = () => json({ kind: 'enroll', expected_amount: 30, final_amount: 30, discount: 0, currency: 'USD', charge_amount: 1616.68 });
+  renderAt('/buy/ovine');
+  expect(await screen.findByText(/· 30 USD$/)).toBeVisible();
+  expect(screen.getByTestId('charged-in-egp')).toHaveTextContent('1,616.68 EGP');
+  expect(screen.queryByText(/mobile wallet/)).not.toBeInTheDocument();
+});
+
+it('shows only pounds to a buyer in Egypt', async () => {
+  renderAt('/buy/ovine');
+  expect(await screen.findByText(/· 590 EGP$/)).toBeVisible();
+  expect(screen.queryByTestId('charged-in-egp')).not.toBeInTheDocument();
+});
+
+it('says so when there is no exchange rate to charge a dollar price with', async () => {
+  quote = () => json({ error: 'rate_unavailable' }, 503);
+  renderAt('/buy/ovine');
+  expect(await screen.findByText(/exchange rate is not available/)).toBeVisible();
 });
