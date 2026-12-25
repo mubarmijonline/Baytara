@@ -1,6 +1,6 @@
 # 50 - A price outside Egypt
 
-**Status:** in progress.
+**Status:** live 2026-12-25 (merge 21a082f). Prices set: courses 13, 11 and 12 at 50 USD, 14 at 30 USD.
 
 The client wants buyers outside Egypt to pay a different price (2026-12-25), entered in dollars when
 a course is added: bovine ultrasonography 50 USD, sheep and goats 30 USD, and 50 USD for the two
@@ -38,5 +38,6 @@ courses not recorded yet.
 ## Acceptance check
 
 - [x] Suites: backend 1588, website 148, admin 120.
-- [ ] Live: a visitor in Egypt sees pounds, one abroad sees dollars and the pounds to be charged.
+- [x] Live: an Egyptian address gets pounds, a foreign one gets dollars and the pounds to be charged
+  (50 USD = 2694.47 EGP at 53.8894), and faking the address headers changes nothing.
 - [ ] A real foreign card, once Kashier is live.
