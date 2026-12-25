@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { confirmDialog } from '../dialog.jsx';
 import { toast } from '../toast.jsx';
-import { ACCESS_TYPES, localizedCatalogValue, providerReady } from '../catalog.js';
+import { ACCESS_TYPES, localizedCatalogValue, providerReady, usdPayload } from '../catalog.js';
 import VideoFolderTree from '../components/VideoFolderTree.jsx';
 import VideoSection, { LECTURES } from '../components/VideoSection.jsx';
 import { Field, ErrText, catalogErrorText } from '../ui.jsx';
@@ -14,7 +14,7 @@ import { useAdminLanguage } from '../i18n.jsx';
 const emptyForm = {
   title: '', title_en: '', description: '', description_en: '', duration_minutes: '', category_id: '', instructor_id: '',
   // Free by default: a paid default sent every video nobody changed to VdoCipher (client, 2026-12-21).
-  price: '0', currency: 'EGP', access_days: '', access_type: 'free', status: 'draft', course_ids: [],
+  price: '0', price_usd: '', currency: 'EGP', access_days: '', access_type: 'free', status: 'draft', course_ids: [],
   is_protected: false,
 };
 
@@ -26,6 +26,7 @@ function payload(form, includeCourses = false) {
     category_id: form.category_id ? Number(form.category_id) : null,
     instructor_id: form.instructor_id ? Number(form.instructor_id) : null,
     price: Number(form.price || 0),
+    price_usd: usdPayload(form.price_usd),
     access_days: form.access_days === '' ? null : Number(form.access_days),
     duration_minutes: form.duration_minutes === '' ? null : Number(form.duration_minutes),
   };
@@ -137,7 +138,7 @@ function CatalogFields({ form, setForm, categories, instructors, courses, droppe
 
     <FormSection title={t('video.sectionAccess')}>
       <div className="video-form-columns"><Field label={t('catalog.accessType')}><select value={form.access_type} onChange={set('access_type')}>{ACCESS_TYPES.map((access) => <option value={access} key={access}>{t(`catalog.access.${access}`)}</option>)}</select></Field><Field label={t('catalog.status')}><select value={form.status} onChange={set('status')}>{['draft', 'published', 'unpublished'].map((status) => <option value={status} key={status}>{t(`catalog.status.${status}`)}</option>)}</select></Field></div>
-      <div className="video-form-columns"><Field label={t('catalog.price')}><input type="number" min="0" value={form.price} onChange={set('price')} /></Field><Field label={t('catalog.currency')}><input dir="ltr" maxLength="3" value={form.currency} onChange={set('currency')} /></Field><Field label={t('catalog.accessDays')}><input type="number" min="1" value={form.access_days} onChange={set('access_days')} /></Field></div>
+      <div className="video-form-columns"><Field label={t('catalog.priceEgypt')}><input type="number" min="0" value={form.price} onChange={set('price')} /></Field><Field label={t('catalog.priceAbroad')} hint={t('catalog.priceAbroadHint')}><input type="number" min="1" step="0.01" data-testid="price-usd" value={form.price_usd} onChange={set('price_usd')} /></Field><Field label={t('catalog.accessDays')}><input type="number" min="1" value={form.access_days} onChange={set('access_days')} /></Field></div>
       {form.id && (
         // Where this video plays from, said outright (client, 2026-12-21: videos were ending
         // up on VdoCipher, on this server, or both, without the page saying which).
@@ -328,7 +329,7 @@ export default function VideoEditor({ routeParams, searchParams, setSearchParams
       try {
         const result = await api.video(videoId);
         const video = result.video;
-        set(() => setForm({ ...emptyForm, ...video, category_id: video.category?.id || '', instructor_id: video.instructor?.id || video.instructor_id || '', price: String(video.price ?? 0), access_days: video.access_days ?? '', duration_minutes: video.duration_minutes ?? '', course_ids: (video.courses || []).map((course) => course.id) }));
+        set(() => setForm({ ...emptyForm, ...video, category_id: video.category?.id || '', instructor_id: video.instructor?.id || video.instructor_id || '', price: String(video.price ?? 0), price_usd: video.price_usd ?? '', access_days: video.access_days ?? '', duration_minutes: video.duration_minutes ?? '', course_ids: (video.courses || []).map((course) => course.id) }));
         if (video.vdocipher_video_id) await loadProvider(video.vdocipher_video_id, video);
       } catch (error) {
         if (error.status !== 404) { set(() => setLocalError(error.message)); return; }

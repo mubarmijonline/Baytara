@@ -65,7 +65,7 @@ def validate_catalog_item(data, current=None, require_category=True):
     if not isinstance(current, dict):
         current = {
             key: getattr(current, key, None)
-            for key in ("access_type", "currency", "price", "access_days", "status", "category_id")
+            for key in ("access_type", "currency", "price", "price_usd", "access_days", "status", "category_id")
         }
     normalized = dict(current)
     normalized.update(data)
@@ -90,6 +90,19 @@ def validate_catalog_item(data, current=None, require_category=True):
         elif access_type in PAID_ACCESS and price <= 0:
             errors.append("positive_price_required")
 
+    # The dollar price outside Egypt. Optional: blank means the pound price everywhere.
+    price_usd = normalized.get("price_usd")
+    if price_usd in (None, "") or access_type in FREE_ACCESS:
+        price_usd = None
+    else:
+        try:
+            price_usd = Decimal(str(price_usd))
+        except (InvalidOperation, TypeError, ValueError):
+            errors.append("invalid_price_usd")
+        else:
+            if not price_usd.is_finite() or not Decimal("1") <= price_usd <= Decimal("10000"):
+                errors.append("invalid_price_usd")
+
     access_days = normalized.get("access_days")
     if access_days is not None and (isinstance(access_days, bool) or not isinstance(access_days, int) or access_days <= 0):
         errors.append("positive_access_days_required")
@@ -113,6 +126,7 @@ def validate_catalog_item(data, current=None, require_category=True):
     normalized["access_type"] = access_type
     normalized["currency"] = currency
     normalized["price"] = price
+    normalized["price_usd"] = price_usd
     normalized["access_days"] = access_days
     normalized["status"] = status
     return normalized

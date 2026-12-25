@@ -13,10 +13,12 @@ from ...models.payment import PAYMENT_KINDS
 from ...models.learning import merge_access_expiry
 from ...security import require_role
 from ...services.catalog_access import access_is_paid, audience_error, video_is_standalone
-from ...services import fawaterk, kashier, promo as promo_service
+from ...services import fawaterk, kashier, promo as promo_service, usd_rate
 from ...services.fawaterk import FawaterkError
 from ...services.kashier import KashierError
-from ...utils import renewal_percent
+from ...services.regional_price import applies_abroad
+from ...services.visitor_country import visitor_is_abroad
+from ...utils import baytara_app, renewal_percent
 
 bp = Blueprint("payment", __name__)
 
@@ -31,7 +33,27 @@ def _now():
 
 # ----------------------------- target resolution + grant -----------------------------
 
+def _price(item, percent=100):
+    """What this buyer owes for `item`: `expected` in pounds, which is what the gateway
+    charges, plus the dollar price it came from when the buyer is outside Egypt."""
+    usd = applies_abroad(item)
+    if not usd:
+        return {"expected": round(float(item.price) * percent / 100.0, 2), "usd": None, "rate": None}
+    usd = round(usd * percent / 100.0, 2)
+    rate = usd_rate.current()
+    return {"expected": round(usd * rate, 2) if rate else None, "usd": usd, "rate": rate}
+
+
 def _resolve_target(kind, course_id, bundle_id, video_id, uid):
+    """The purchase target with its price, or an error. A dollar price with no usable
+    exchange rate cannot be charged, so it is refused rather than guessed."""
+    ctx, err = _purchase_target(kind, course_id, bundle_id, video_id, uid)
+    if not err and ctx["expected"] is None:
+        return None, (jsonify(error="rate_unavailable"), 503)
+    return ctx, err
+
+
+def _purchase_target(kind, course_id, bundle_id, video_id, uid):
     """Validate the purchase target and compute the expected amount.
     Returns (ctx, error_tuple). ctx includes exactly one purchase target."""
     if kind not in PAYMENT_KINDS:
@@ -56,7 +78,7 @@ def _resolve_target(kind, course_id, bundle_id, video_id, uid):
             return None, (jsonify(error="already_entitled"), 409)
         return {
             "kind": "video", "course": None, "bundle": None, "video": video,
-            "expected": float(video.price), "title": video.title,
+            **_price(video), "title": video.title,
         }, None
 
     if kind == "bundle":
@@ -89,7 +111,7 @@ def _resolve_target(kind, course_id, bundle_id, video_id, uid):
         if (cids or vids) and courses_covered and videos_covered:
             return None, (jsonify(error="already_entitled"), 409)
         return {"kind": "bundle", "course": None, "bundle": bundle, "video": None,
-                "expected": float(bundle.price), "title": bundle.title}, None
+                **_price(bundle), "title": bundle.title}, None
 
     course = Course.query.filter_by(id=course_id, status="published").first() if course_id else None
     if not course:
@@ -107,14 +129,13 @@ def _resolve_target(kind, course_id, bundle_id, video_id, uid):
             return None, (jsonify(error="not_enrolled"), 409)
         if not course.access_days:
             return None, (jsonify(error="course_is_lifetime"), 409)
-        expected = round(float(course.price) * renewal_percent() / 100.0, 2)
         return {"kind": "renewal", "course": course, "bundle": None, "video": None,
-                "expected": expected, "title": course.title}, None
+                **_price(course, renewal_percent()), "title": course.title}, None
 
     if enr and not enr.is_expired():
         return None, (jsonify(error="already_enrolled"), 409)
     return {"kind": "enroll", "course": course, "bundle": None, "video": None,
-            "expected": float(course.price), "title": course.title}, None
+            **_price(course), "title": course.title}, None
 
 
 def _enroll_course(uid, course, access_days):
@@ -211,9 +232,16 @@ def payment_quote():
     if err:
         body, code = err
         return body, code
-    body = dict(kind=ctx["kind"], expected_amount=ctx["expected"], title=ctx["title"],
+    # The app prints "EGP" after a quote itself, so it is answered in pounds: the amount
+    # that will be charged, rather than "50 EGP" for a fifty-dollar course.
+    usd, rate = (None if baytara_app() else ctx["usd"]), ctx["rate"]
+    shown = usd or ctx["expected"]
+    # `expected_amount`, `discount` and `final_amount` are in `currency`, the one the buyer
+    # was shown. `charge_amount` is always pounds: what the gateway will actually take.
+    body = dict(kind=ctx["kind"], expected_amount=shown, title=ctx["title"],
+                currency="USD" if usd else "EGP", charge_amount=ctx["expected"],
                 renewal_percent=renewal_percent() if kind == "renewal" else None,
-                discount=0, final_amount=ctx["expected"], promo=None, promo_error=None)
+                discount=0, final_amount=shown, promo=None, promo_error=None)
 
     # A code on the quote is a preview, so a bad one is reported rather than raised: the
     # buyer should still see the price they would pay without it, with a line saying why
@@ -224,10 +252,18 @@ def payment_quote():
         if error:
             body["promo_error"] = error
         else:
-            body.update(discount=float(discount), final_amount=final_amount,
+            shown_final = _in_dollars(final_amount, rate) if usd else final_amount
+            body.update(discount=round(shown - shown_final, 2), final_amount=shown_final,
+                        charge_amount=final_amount,
                         promo={"code": applied.code, "kind": applied.kind,
                                "value": float(applied.value)})
     return jsonify(**body)
+
+
+def _in_dollars(pounds, rate):
+    """Codes are worked out in pounds, where a fixed discount is defined; this is only for
+    showing the result to someone who was quoted in dollars."""
+    return round(float(pounds) / rate, 2)
 
 
 # Accounts an admin lets pay in Kashier's test mode besides the admins themselves: the
@@ -319,7 +355,9 @@ def checkout():
                 video_id=ctx["video"].id if ctx["video"] else None,
                 promo_code_id=applied.id if applied else None,
                 discount=discount or 0,
-                amount=charge, currency="EGP", status="pending", gateway=gateway)
+                amount=charge, currency="EGP", status="pending", gateway=gateway,
+                usd_amount=_in_dollars(charge, ctx["rate"]) if ctx["usd"] else None,
+                usd_rate=ctx["rate"])
     db.session.add(p)
     db.session.flush()  # assign p.id, which is the order reference both gateways echo back
 
@@ -334,6 +372,7 @@ def checkout():
                 redirect_url=f"{site}/api/v1/payment/kashier/return",
                 webhook_url=f"{site}/api/v1/payment/kashier/webhook",
                 language=user.locale or "ar",
+                card_only=visitor_is_abroad(),
             )
         except KashierError as e:
             db.session.rollback()

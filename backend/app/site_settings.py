@@ -2,6 +2,8 @@
 
 from copy import deepcopy
 
+from .services.usd_rate import parse as parse_usd_rate
+
 
 def _text(ar, en):
     return {"ar": ar, "en": en}
@@ -295,6 +297,11 @@ def validate_settings_payload(payload):
             continue
         if key.startswith("secret_") and value is not None and not isinstance(value, str):
             errors.append(f"invalid_{key}")
+        elif key == "usd_rate_manual":
+            # Blank means "use the daily rate". Anything else has to be a rate, because it
+            # is what a buyer outside Egypt is charged by.
+            if value not in (None, "") and parse_usd_rate(value) is None:
+                errors.append("invalid_usd_rate_manual")
         elif key in VALIDATION_SCHEMAS:
             _validate_against(value, VALIDATION_SCHEMAS[key], key, errors)
         _validate_nested_secrets(value, key, errors)

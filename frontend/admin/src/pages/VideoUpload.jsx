@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Upload } from 'lucide-react';
 import { api } from '../api.js';
-import { ACCESS_TYPES } from '../catalog.js';
+import { ACCESS_TYPES, usdPayload } from '../catalog.js';
 import VideoSection from '../components/VideoSection.jsx';
 import { Field, ErrText, catalogErrorText } from '../ui.jsx';
 import { useAdminLanguage } from '../i18n.jsx';
@@ -19,7 +19,7 @@ const SETTLED = new Set(['ready', 'failed', 'interrupted']);
 
 const empty = {
   category_id: '', instructor_id: '', access_type: 'free', status: 'published',
-  is_protected: false, price: '0', currency: 'EGP',
+  is_protected: false, price: '0', price_usd: '', currency: 'EGP',
 };
 
 const megabytes = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -150,6 +150,7 @@ export default function VideoUpload() {
           category_id: form.category_id ? Number(form.category_id) : null,
           instructor_id: form.instructor_id ? Number(form.instructor_id) : null,
           price: Number(form.price || 0),
+          price_usd: usdPayload(form.price_usd),
         }, { silent: true });
         id = (res.video || res).id;
         patch(item.key, { id });
@@ -244,11 +245,11 @@ export default function VideoUpload() {
         </div>
         {(form.access_type === 'baytarian' || form.access_type === 'general') && (
           <div className="upload-form-row">
-            <Field label={`${t('catalog.price')} *`} hint={t('videoUpload.priceHint')}>
+            <Field label={`${t('catalog.priceEgypt')} *`} hint={t('videoUpload.priceHint')}>
               <input type="number" min="1" value={form.price} onChange={set('price')} />
             </Field>
-            <Field label={t('catalog.currency')}>
-              <input dir="ltr" maxLength="3" value={form.currency} onChange={set('currency')} />
+            <Field label={t('catalog.priceAbroad')} hint={t('catalog.priceAbroadHint')}>
+              <input type="number" min="1" step="0.01" data-testid="price-usd" value={form.price_usd} onChange={set('price_usd')} />
             </Field>
           </div>
         )}

@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 
 from ..extensions import db
 from ..services.catalog_access import ACCESS_TYPES, PAID_ACCESS, access_is_paid, audience_error
+from ..services.regional_price import applies_abroad, price_fields
 
 COURSE_STATUSES = ("draft", "published", "unpublished")
 # Shared by Course and LearningPath; the visible labels live in the frontend DICT.
@@ -56,6 +57,7 @@ class Course(db.Model):
     image = db.Column(db.String(500))
     price = db.Column(db.Numeric(10, 2), nullable=False, default=0)
     currency = db.Column(db.String(3), nullable=False, default="EGP")
+    price_usd = db.Column(db.Numeric(10, 2))  # outside Egypt; NULL = `price` everywhere
     instructor_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
     category_id = db.Column(db.Integer, db.ForeignKey("categories.id"), index=True)
     duration_minutes = db.Column(db.Integer)
@@ -192,8 +194,7 @@ class Course(db.Model):
             "description": loc(self.description, self.description_en, lang),
             "description_en": self.description_en,
             "image": self.image,
-            "price": float(self.price),
-            "currency": self.currency,
+            **price_fields(self),
             # duration_minutes: what admins typed; video_minutes/lessons_count are the
             # real figures computed from the videos actually attached to the course.
             "duration_minutes": self.duration_minutes,
@@ -300,6 +301,7 @@ class Lesson(db.Model):
     category_id = db.Column(db.Integer, db.ForeignKey("categories.id"), index=True)
     price = db.Column(db.Numeric(10, 2), nullable=False, default=0)
     currency = db.Column(db.String(3), nullable=False, default="EGP")
+    price_usd = db.Column(db.Numeric(10, 2))  # outside Egypt; NULL = `price` everywhere
     access_days = db.Column(db.Integer)
     access_type = db.Column(db.String(20), nullable=False, default="general", server_default="general", index=True)
     status = db.Column(db.String(20), nullable=False, default="draft", index=True)
@@ -355,8 +357,7 @@ class Lesson(db.Model):
             "position": self.position,
             "duration_minutes": self.duration_minutes,
             "poster": self.poster,
-            "price": float(self.price),
-            "currency": self.currency,
+            **price_fields(self),
             "access_days": self.access_days,
             "access_type": self.access_type,
             "is_paid": access_is_paid(self.access_type),
@@ -543,6 +544,7 @@ class Bundle(db.Model):
     image = db.Column(db.String(500))
     price = db.Column(db.Numeric(10, 2), nullable=False, default=0)  # custom discounted price
     currency = db.Column(db.String(3), nullable=False, default="EGP")
+    price_usd = db.Column(db.Numeric(10, 2))  # outside Egypt; NULL = `price` everywhere
     access_days = db.Column(db.Integer)  # NULL = lifetime; applies to every course in the bundle
     access_type = db.Column(db.String(20), nullable=False, default="general", server_default="general", index=True)
     status = db.Column(db.String(20), nullable=False, default="draft", index=True)
@@ -552,6 +554,11 @@ class Bundle(db.Model):
     videos = db.relationship("Lesson", secondary=bundle_videos, lazy="selectin")
 
     def courses_total(self):
+        """What the courses cost one by one, in the currency this visitor sees the bundle
+        in. Zero (no saving shown) when that sum would mix two currencies."""
+        if applies_abroad(self):
+            prices = [c.price_usd for c in self.courses]
+            return float(sum(prices)) if prices and all(prices) else 0.0
         return float(sum((c.price for c in self.courses), 0))
 
     def to_dict(self, with_courses=True, lang="ar", user=None):
@@ -563,8 +570,7 @@ class Bundle(db.Model):
             "description": loc(self.description, self.description_en, lang),
             "description_en": self.description_en,
             "image": self.image,
-            "price": float(self.price),
-            "currency": self.currency,
+            **price_fields(self),
             "access_days": self.access_days,
             "access_type": self.access_type,
             "is_paid": access_is_paid(self.access_type),

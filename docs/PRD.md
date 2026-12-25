@@ -355,7 +355,16 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
   cannot be renamed. A used code cannot be deleted, only deactivated.
 - **Refunds** follow the published policy (within 7 days and under 20% watched) and are paid back by
   hand; the platform records the decision and removes access.
-- Prices are in Egyptian pounds with no added fees.
+- **Two prices.** Every paid course, bundle and standalone video has a pound price, and may have a
+  dollar price for buyers outside Egypt. A visitor sees one of them, decided by the server from the
+  country they are connecting from. With no dollar price, everyone sees pounds. Admins and
+  instructors always see both.
+- **Charged in pounds.** Kashier takes and settles Egyptian pounds, so a dollar price is charged as
+  its value in pounds. The buyer sees that figure before paying. The rate is the daily market rate,
+  or one the admin sets. With no usable rate, a dollar price cannot be bought until there is one.
+- Codes and renewal percentages apply to a dollar price too; a fixed-amount code is in pounds.
+- Buyers outside Egypt are offered cards only, not Egyptian mobile wallets.
+- No added fees on our side.
 
 ### 4.4 Video protection
 - No public video addresses. Each play gets a short-lived token, issued only after every check:

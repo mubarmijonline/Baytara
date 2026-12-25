@@ -51,6 +51,21 @@ def register_cli(app):
         db.session.commit()
         click.echo(f"Seeded {added} categories ({len(FIXED_CATEGORIES) - added} already present).")
 
+    @app.cli.command("refresh-egypt-networks")
+    @click.argument("registry_file", type=click.Path(exists=True, dir_okay=False))
+    def refresh_egypt_networks(registry_file):
+        """Rebuild app/data/egypt_networks.txt from AfriNIC's delegated-extended file."""
+        from .services.visitor_country import DATA_FILE, egypt_networks_from_registry
+
+        with open(registry_file) as handle:
+            networks = egypt_networks_from_registry(handle.read())
+        # A truncated download would quietly turn Egyptian buyers into foreign ones.
+        if len(networks) < 100:
+            raise click.ClickException(f"only {len(networks)} Egyptian ranges found; file kept as it was")
+        header = [line for line in DATA_FILE.read_text().splitlines() if line.startswith("#")]
+        DATA_FILE.write_text("\n".join([*header, *map(str, networks)]) + "\n")
+        click.echo(f"{len(networks)} ranges written. Update the date in the header, then restart the API.")
+
     @app.cli.command("cleanup-business-data")
     @click.option("--confirm", required=True, help="Required destructive-operation confirmation phrase.")
     def cleanup_business_data(confirm):

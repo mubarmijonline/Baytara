@@ -29,6 +29,9 @@ export default function Buy() {
   const [item, setItem] = useState(null);       // display item (course or bundle)
   const [target, setTarget] = useState(null);   // {kind, course_id|bundle_id}
   const [price, setPrice] = useState(null);      // server-quoted amount
+  // Outside Egypt the price is in dollars and Kashier takes its value in pounds, so the
+  // buyer is told both before paying: the pounds are what the bank statement will say.
+  const [money, setMoney] = useState({ currency: '', charge: null });
   // The code is a string the server judges. Nothing here computes a discount: the figures
   // below are whatever /payment/quote answered, and checkout recomputes them again.
   const [code, setCode] = useState('');
@@ -59,15 +62,23 @@ export default function Buy() {
       : webapi.course(slug).then((r) => { setItem(r.course); return { kind, course_id: r.course.id }; });
     load.then((tg) => {
       setTarget(tg);
-      return auth.quote(tg).then((q) => setPrice(q.expected_amount)).catch((e) => {
+      return auth.quote(tg).then(applyQuote).catch((e) => {
         const er = e.data && e.data.error;
         if (er === 'needs_baytarian') { toast.error(t('lock.needs_baytarian')); navigate('/pricing'); }
         else if (er === 'already_enrolled') { setState('done'); setMsg('أنت مشترك بالفعل.'); }
+        else if (er === 'rate_unavailable') { setState('error'); setMsg(t('pay.rateUnavailable')); }
       });
     }).catch(() => setMsg(isBundle ? 'الحزمة غير موجودة.' : 'الدورة غير موجودة.'));
   }, [slug, user, loading, navigate, isBundle, kind, auto, t]);
 
   const isPaid = item ? (isBundle ? true : (item.is_paid ?? Number(item.price) > 0)) : false;
+
+  // Every figure on this page comes from here. final_amount is the list price when there is
+  // no code, so one reader serves the plain quote and the discounted one.
+  function applyQuote(q) {
+    setPrice(q.final_amount ?? q.expected_amount);
+    setMoney({ currency: q.currency || '', charge: q.charge_amount ?? null });
+  }
 
   async function enrollFree() {
     setState('working'); setMsg('');
@@ -90,7 +101,7 @@ export default function Buy() {
         setPromoError(t(`promo.err.${r.promo_error}`));
       } else {
         setPromo(r.promo); setDiscount(Number(r.discount) || 0);
-        setPrice(r.final_amount);
+        applyQuote(r);
         toast.success(t('promo.applied'));
       }
     } catch {
@@ -100,7 +111,7 @@ export default function Buy() {
 
   function clearCode() {
     setCode(''); setPromo(null); setDiscount(0); setPromoError('');
-    if (target) auth.quote(target).then((r) => setPrice(r.expected_amount)).catch(() => {});
+    if (target) auth.quote(target).then(applyQuote).catch(() => {});
   }
 
   async function payNow() {
@@ -115,6 +126,7 @@ export default function Buy() {
         : er === 'gateway_not_configured' ? 'الدفع غير مُفعّل حالياً — تواصل مع الدعم.'
         : er === 'already_enrolled' ? 'أنت مشترك بالفعل.'
         : (er || '').startsWith('promo_') ? t(`promo.err.${er}`)
+        : er === 'rate_unavailable' ? t('pay.rateUnavailable')
         : er === 'gateway_error' ? 'تعذّر بدء الدفع، حاول مجدداً.'
         : 'تعذّر بدء الدفع.');
       if (er === 'needs_baytarian') navigate('/pricing');
@@ -136,6 +148,8 @@ export default function Buy() {
   const card = { background: '#fff', border: `1px solid ${colors.line}`, borderRadius: 18, padding: 26, boxShadow: '0 8px 30px rgba(30,42,94,.05)' };
   const btn = { background: colors.accent, border: 'none', borderRadius: 12, color: '#fff', fontSize: 16, fontWeight: 800, padding: '14px 28px', cursor: 'pointer' };
   const shown = price != null ? price : Number(item.price || 0);
+  const currency = money.currency || item.currency || t('common.egp');
+  const abroad = currency === 'USD';
 
   return (
     <div style={{ background: colors.surfaceMuted, minHeight: '70vh' }}>
@@ -147,7 +161,7 @@ export default function Buy() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <h1 style={{ fontSize: 26, fontWeight: 900, margin: 0 }}>{item.title}</h1>
             <div style={{ background: 'rgba(255,255,255,.12)', borderRadius: 12, padding: '8px 18px', fontSize: 18, fontWeight: 900, color: '#F5D877' }}>
-              {isPaid ? `${shown} ${item.currency || t('common.egp')}` : t('access.free')}
+              {isPaid ? `${shown} ${currency}` : t('access.free')}
             </div>
           </div>
         </Container>
@@ -171,7 +185,7 @@ export default function Buy() {
           ) : (
             <>
               <p style={{ fontSize: 15, color: colors.ink2, marginTop: 0, lineHeight: 1.8 }}>
-                {kind === 'renewal' ? 'جدّد اشتراكك وواصل الوصول للمحتوى.' : 'ادفع بأمان عبر فواتيرك — فيزا/ماستركارد، ميزة، محافظ الموبايل، أو فوري.'}
+                {kind === 'renewal' ? 'جدّد اشتراكك وواصل الوصول للمحتوى.' : t(abroad ? 'pay.introAbroad' : 'pay.intro')}
               </p>
               {/* The code box sits above the pay button, because a buyer who has one wants
                   to see the new total before committing, not after. */}
@@ -180,7 +194,7 @@ export default function Buy() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
                     background: '#eef7f1', border: '1px solid #bfe3ce', borderRadius: 10, padding: '10px 14px' }}>
                     <span style={{ fontWeight: 800, color: '#1a7f4b', fontSize: 14 }}>
-                      {promo.code} · −{discount} {item.currency || t('common.egp')}
+                      {promo.code} · −{discount} {currency}
                     </span>
                     <button type="button" onClick={clearCode}
                       style={{ background: 'transparent', border: 0, color: colors.muted,
@@ -213,8 +227,13 @@ export default function Buy() {
               </div>
 
               <button onClick={payNow} disabled={state === 'working'} style={{ ...btn, width: '100%' }}>
-                {state === 'working' ? '⏳ جارٍ التحويل للدفع…' : `${t('renew.pay') && kind === 'renewal' ? t('renew.pay') : 'ادفع الآن'} · ${shown} ${item.currency || t('common.egp')}`}
+                {state === 'working' ? '⏳ جارٍ التحويل للدفع…' : `${t('renew.pay') && kind === 'renewal' ? t('renew.pay') : 'ادفع الآن'} · ${shown} ${currency}`}
               </button>
+              {abroad && money.charge != null && (
+                <p data-testid="charged-in-egp" style={{ fontSize: 13.5, color: colors.ink2, margin: '12px 0 0', textAlign: 'center', lineHeight: 1.8 }}>
+                  {t('pay.chargedInEgp').replace('{amount}', Number(money.charge).toLocaleString('en-US', { minimumFractionDigits: 2 }))}
+                </p>
+              )}
               <p style={{ fontSize: 12, color: colors.muted, margin: '14px 0 0', textAlign: 'center' }}>
                 سيتم تحويلك لصفحة الدفع الآمنة، ويُفعّل اشتراكك تلقائياً بعد نجاح العملية.
               </p>

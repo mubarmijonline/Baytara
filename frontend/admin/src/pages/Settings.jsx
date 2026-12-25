@@ -220,6 +220,14 @@ export default function Settings() {
               <Field label={copy.integrations.kashierSecret}><input type="password" dir="ltr" value={draft.secret_kashier_secret || ''} onChange={(event) => setKey('secret_kashier_secret', event.target.value)} /></Field>
               <Field label={copy.integrations.kashierApiKey}><input type="password" dir="ltr" value={draft.secret_kashier_api_key || ''} onChange={(event) => setKey('secret_kashier_api_key', event.target.value)} /></Field>
               <Field label={copy.integrations.mode}><select value={draft.kashier_mode || 'test'} onChange={(event) => setKey('kashier_mode', event.target.value)}><option value="test">{copy.integrations.test}</option><option value="live">{copy.integrations.live}</option></select></Field>
+              <Field label={copy.integrations.usdRate}>
+                <input type="number" min="10" max="500" step="0.01" data-testid="usd-rate" placeholder={draft.usd_rate_auto?.rate ? String(draft.usd_rate_auto.rate) : ''}
+                  value={draft.usd_rate_manual || ''} onChange={(event) => setKey('usd_rate_manual', event.target.value)} />
+                <span style={{ display: 'block', fontSize: 12.5, color: 'var(--muted, #6b6b80)', marginTop: 4 }}>
+                  {copy.integrations.usdRateHint}
+                  {draft.usd_rate_auto?.rate ? <> {copy.integrations.usdRateToday} <b dir="ltr">{draft.usd_rate_auto.rate}</b></> : null}
+                </span>
+              </Field>
               {/* Who may pay with Kashier's test cards besides the admins (client, 2026-12-21): an
                   admin never sees the buy button, so buying has to be tried as a student. */}
               {(draft.kashier_mode || 'test') === 'test' && (

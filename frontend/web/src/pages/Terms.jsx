@@ -71,7 +71,8 @@ const DOC = {
     {
       title: '٦ · الدفع والأسعار',
       items: [
-        'جميع الأسعار المعروضة بالجنيه المصري (EGP) وشاملة لقيمة الخدمة، ولا توجد رسوم خفية تُضاف عند الدفع.',
+        'تُعرض الأسعار داخل مصر بالجنيه المصري (EGP)، وقد تُعرض خارج مصر بالدولار الأمريكي (USD) بسعر مختلف. الأسعار شاملة لقيمة الخدمة، ولا نضيف رسوماً خفية عند الدفع.',
+        'يتم الخصم دائماً بالجنيه المصري. السعر المعروض بالدولار يُخصم بما يعادله بالجنيه بسعر الصرف الموضّح قبل الدفع، وقد يطبّق البنك المُصدر لبطاقتك سعر صرف أو رسوماً خاصة به.',
         'تتم عمليات الدفع بالبطاقة عبر بوابة Kashier على صفحة دفع آمنة، ولا تستقبل «بَيْطَرَة» ولا تخزّن بيانات بطاقتك.',
         'تحتفظ المنصة بحق تعديل أسعار الدورات مستقبلاً، دون أن يؤثر ذلك على اشتراك تم شراؤه بالفعل.',
       ],
@@ -153,7 +154,8 @@ const DOC = {
     {
       title: '6 · Payment and pricing',
       items: [
-        'All prices are shown in Egyptian Pounds (EGP) and are the full cost of the service. No hidden fees are added at checkout.',
+        'Prices are shown in Egyptian Pounds (EGP) inside Egypt and may be shown in US dollars (USD), at a different price, outside it. They are the full cost of the service. We add no hidden fees at checkout.',
+        'Payment is always taken in Egyptian Pounds. A dollar price is charged as its value in pounds, shown before you pay, and your card issuer may apply its own exchange rate or fees.',
         'Card payments are processed by the Kashier gateway on a secure payment page. Baytara neither receives nor stores your card details.',
         'Prices may change in future; a change does not affect access already purchased.',
       ],

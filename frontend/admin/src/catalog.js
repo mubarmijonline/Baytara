@@ -27,6 +27,12 @@ export function localizedCatalogValue(item, field, language) {
   return item?.[field] || item?.[`${field}_en`] || '';
 }
 
+// The dollar price is optional: blank goes up as null, which means "the pound price
+// everywhere", and never as 0.
+export function usdPayload(value) {
+  return value === '' || value == null ? null : Number(value);
+}
+
 export function catalogErrorCodes(error) {
   if (Array.isArray(error?.data?.errors) && error.data.errors.length) return error.data.errors;
   return [error?.data?.error || error?.message || 'error'];
