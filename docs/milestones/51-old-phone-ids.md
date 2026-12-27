@@ -1,6 +1,6 @@
 # 51 - A phone stored in the old format is the same phone
 
-**Status:** in progress.
+**Status:** done; live 2026-12-28.
 
 ## Why
 
@@ -28,4 +28,5 @@ size, still counts as two machines.
 
 - [x] Tests: the reported case (old phone row, Chrome, Edge, phone browser, app) is two
   devices; an unlisted timezone matches by the sent hash; a different phone is refused.
-- [ ] Live: the same sequence on baytara.app with a throwaway account.
+- [x] Live: the same sequence on baytara.app took two devices, and a different phone was refused
+  (throwaway account, deleted).
