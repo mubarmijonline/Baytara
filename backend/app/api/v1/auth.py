@@ -70,9 +70,46 @@ def _same_phone(group, screen):
             and abs(int(match.group(3)) - screen[2]) <= SCREEN_TOLERANCE)
 
 
+# Before 2026-12-10 a phone's browser was stored as a hash of its screen and timezone
+# ("android-e8c7b82c"). A sign-in names the same phone "android:360x804", so an old row never
+# matched and one phone held two slots: the next device was refused (client, 2026-12-26).
+# The hash cannot be reversed, but it can be recomputed for the screen now in hand.
+_LEGACY_PHONE = re.compile(r"^(android|ios)-[0-9a-f]{1,8}$")
+_LEGACY_TIMEZONES = (
+    "Africa/Cairo", "Asia/Riyadh", "Asia/Dubai", "Asia/Kuwait", "Asia/Qatar", "Asia/Bahrain",
+    "Asia/Muscat", "Asia/Amman", "Asia/Beirut", "Asia/Damascus", "Asia/Baghdad", "Asia/Gaza",
+    "Asia/Hebron", "Asia/Aden", "Africa/Tripoli", "Africa/Tunis", "Africa/Algiers",
+    "Africa/Casablanca", "Africa/Khartoum", "Africa/Nouakchott", "Africa/Mogadishu",
+    "Africa/Djibouti", "Europe/Istanbul", "Asia/Tehran", "UTC", "",
+)
+
+
+def _fnv1a(text):
+    """The website's getDeviceGroup() hash (frontend/web/src/lib/api.js)."""
+    value = 0x811C9DC5
+    for char in text:
+        value = ((value ^ ord(char)) * 0x01000193) & 0xFFFFFFFF
+    return f"{value:x}"
+
+
+def _legacy_phone_groups(screen):
+    """Every old-format group this phone could have been stored under."""
+    platform, short, long = screen
+    near = range(-SCREEN_TOLERANCE, SCREEN_TOLERANCE + 1)
+    sizes = [size for a in near for b in near
+             for size in (f"{short + a}x{long + b}", f"{long + b}x{short + a}")]
+    groups = {f"{platform}-{_fnv1a(f'{platform}|{size}|{zone}')}"
+              for size in sizes for zone in _LEGACY_TIMEZONES}
+    # A phone's browser still sends its own hash, which settles any other timezone.
+    sent = _device_group()
+    if sent and _LEGACY_PHONE.match(sent) and sent.startswith(platform):
+        groups.add(sent)
+    return groups
+
+
 def _phone_group(user, device_id):
     """The group a phone joins: the one this account already has for this screen, or a new
-    one named after the screen.
+    one named after the screen. Rows of the same phone in the old format are moved to it.
 
     The app and the browser on one phone cannot share storage any more than two browsers
     can, so each has its own device id; the screen is what they have in common. The same
@@ -85,10 +122,15 @@ def _phone_group(user, device_id):
         return None
     rows = UserDevice.query.filter(UserDevice.user_id == user.id,
                                    UserDevice.device_id != device_id).all()
-    for row in rows:
-        if _same_phone(row.group, screen):
-            return row.group
-    return f"{screen[0]}:{screen[1]}x{screen[2]}"
+    group = next((row.group for row in rows if _same_phone(row.group, screen)),
+                 f"{screen[0]}:{screen[1]}x{screen[2]}")
+    old = [row for row in rows if _LEGACY_PHONE.match(row.device_group or "")]
+    if old:
+        same = _legacy_phone_groups(screen)
+        for row in old:
+            if row.device_group in same:
+                row.device_group = group
+    return group
 
 
 def _register_device(user, device_id, label, group=None):

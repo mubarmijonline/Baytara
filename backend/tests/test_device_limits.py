@@ -143,6 +143,41 @@ def test_a_different_phone_is_still_a_device(app):
     assert phone_login(client, "iphone", "ios 412x892").status_code == 403
 
 
+def old_phone_row(app, device_id, group):
+    with app.app_context():
+        user = User.query.filter_by(email=EMAIL).one()
+        db.session.add(UserDevice(user_id=user.id, device_id=device_id, device_group=group))
+        db.session.commit()
+
+
+def test_a_phone_stored_in_the_old_format_is_still_the_same_phone(app):
+    """The refusal of 2026-12-26: a laptop with Chrome and Edge, and one phone whose row was
+    written before the screen format. android-e8c7b82c is android|360x804|Africa/Cairo."""
+    client = app.test_client()
+    old_phone_row(app, "facebook-browser", "android-e8c7b82c")
+    assert login(client, "chrome", group="windows-94ba3825").status_code == 200
+    assert login(client, "edge", group="windows-94ba3825").status_code == 200
+    # Chrome on that phone, then the app, which sends no hash of its own.
+    assert phone_login(client, "phone-chrome", "android 360x804").status_code == 200
+    assert phone_login(client, "phone-app", "android 361x804").status_code == 200
+    assert groups(app) == {"windows-94ba3825", "android:360x804"}
+
+
+def test_an_old_row_in_an_unlisted_timezone_matches_by_the_hash_the_browser_sends(app):
+    client = app.test_client()
+    old_phone_row(app, "old", "android-1234abcd")
+    assert login(client, "laptop", group="laptop").status_code == 200
+    assert phone_login(client, "chrome", "android 360x804", group="android-1234abcd").status_code == 200
+    assert len(groups(app)) == 2
+
+
+def test_another_phone_in_the_old_format_keeps_its_slot(app):
+    client = app.test_client()
+    old_phone_row(app, "old", "android-e8c7b82c")
+    assert login(client, "laptop", group="laptop").status_code == 200
+    assert phone_login(client, "other-phone", "android 412x915").status_code == 403
+
+
 def test_a_malformed_screen_header_changes_nothing(app):
     client = app.test_client()
     assert phone_login(client, "m1", "windows 1920x1080", group="win").status_code == 200
