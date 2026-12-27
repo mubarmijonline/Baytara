@@ -8,8 +8,8 @@
 // A question is edited as one unit -- text and all four options together -- because that
 // is how the person writing it thinks about it, and because replacing the options
 // wholesale is what the server does anyway.
-import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Check, FileUp, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { confirmDialog } from '../dialog.jsx';
 import { ErrText, Field } from '../ui.jsx';
@@ -71,6 +71,85 @@ function QuestionForm({ initial, copy, onCancel, onSave, saving }) {
           onClick={() => onSave(draft)}><Check size={14} /> {copy.save}</button>
         <button className="btn btn-tonal btn-sm" type="button" onClick={onCancel}>{copy.cancel}</button>
       </div>
+    </div>
+  );
+}
+
+/** Questions from a spreadsheet: choose a file, see what it holds (or which rows are wrong),
+ *  then add them after the current questions or replace them all. Nothing is saved until
+ *  the author confirms, and never while any row is invalid. */
+function ImportPanel({ courseId, copy, hasQuestions, onDone }) {
+  const input = useRef(null);
+  const [file, setFile] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [rowErrors, setRowErrors] = useState([]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const reset = () => { setFile(null); setPreview(null); setRowErrors([]); setError(''); if (input.current) input.current.value = ''; };
+
+  const choose = async (picked) => {
+    if (!picked) return;
+    setFile(picked); setPreview(null); setRowErrors([]); setError(''); setBusy(true);
+    try { setPreview(await api.examImport(courseId, picked, { dryRun: true })); }
+    catch (failure) {
+      const data = failure?.data || {};
+      if (data.error === 'invalid_rows') setRowErrors(data.errors || []);
+      else setError(copy.importErrors[data.error] || copy.importFailed);
+    } finally { setBusy(false); }
+  };
+
+  const commit = async (mode) => {
+    if (mode === 'replace' && !await confirmDialog(copy.importReplaceConfirm)) return;
+    setBusy(true); setError('');
+    try { await api.examImport(courseId, file, { mode }); reset(); await onDone(); }
+    catch (failure) { setError(copy.importErrors[failure?.data?.error] || copy.importFailed); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <div style={{ border: '1px dashed var(--border, #d8dbe6)', borderRadius: 12, padding: 14, margin: '0 0 16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <button className="btn btn-tonal" type="button" disabled={busy} onClick={() => input.current?.click()}>
+          <FileUp size={16} /> {copy.importButton}
+        </button>
+        <span style={{ fontSize: 12.5, color: 'var(--muted, #6b6b80)' }}>{copy.importHint}</span>
+        <input ref={input} type="file" accept=".csv,.xlsx,text/csv" hidden
+          onChange={(event) => choose(event.target.files?.[0])} />
+      </div>
+      {busy && <p style={{ margin: '10px 0 0', fontSize: 13 }}>{copy.importReading}</p>}
+      {rowErrors.length > 0 && (
+        <div role="alert" style={{ marginTop: 10, fontSize: 13 }}>
+          <b>{copy.importBadRows}</b>
+          <ul style={{ margin: '6px 0 0', paddingInlineStart: 18 }}>
+            {rowErrors.slice(0, 12).map((e) => (
+              <li key={e.row}>{copy.importRow.replace('{row}', e.row)}: {copy.importErrors[e.error] || e.error}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {preview && (
+        <div style={{ marginTop: 10, fontSize: 13 }}>
+          <b>{copy.importReady.replace('{n}', preview.valid)}</b>
+          <ol style={{ margin: '6px 0 10px', paddingInlineStart: 18, color: 'var(--muted, #6b6b80)' }}>
+            {(preview.preview || []).map((q, i) => (
+              <li key={i} dir="auto">{q.text} <span style={{ color: '#1f7a3a' }}>({copy.importCorrect} {q.correct})</span></li>
+            ))}
+          </ol>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="btn btn-filled btn-sm" type="button" disabled={busy} onClick={() => commit('append')}>
+              <Check size={14} /> {hasQuestions ? copy.importAppend : copy.importAdd}
+            </button>
+            {hasQuestions && (
+              <button className="btn btn-tonal btn-sm" type="button" disabled={busy} onClick={() => commit('replace')}>
+                {copy.importReplace}
+              </button>
+            )}
+            <button className="btn btn-tonal btn-sm" type="button" disabled={busy} onClick={reset}>{copy.cancel}</button>
+          </div>
+        </div>
+      )}
+      <ErrText>{error}</ErrText>
     </div>
   );
 }
@@ -179,6 +258,8 @@ export default function CourseExamEditor({ courseId, copy, t }) {
               </div>
             )
           ))}
+
+          <ImportPanel courseId={courseId} copy={copy} hasQuestions={questions.length > 0} onDone={load} />
 
           {adding ? (
             <QuestionForm initial={BLANK} copy={copy} saving={saving}

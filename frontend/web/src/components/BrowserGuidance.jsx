@@ -50,6 +50,7 @@ export default function BrowserGuidance({ caps, mode }) {
   }
 
   if (!caps.blocked) return null;
+  if (caps.blocked === 'gpu_off') return <GpuOff caps={caps} t={t} />;
   return (
     <div role="alert" data-testid="browser-block" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: 24, color: '#fff', textAlign: 'center', background: 'rgba(13,20,48,.96)' }}>
       <div style={{ maxWidth: 460 }}>
@@ -60,6 +61,29 @@ export default function BrowserGuidance({ caps, mode }) {
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
           <CopyLink t={t} />
           <Link to="/app" style={{ background: '#c9a227', color: '#1a1a1a', padding: '9px 16px', borderRadius: 9, fontWeight: 800, textDecoration: 'none' }}>{t('common.getApp')}</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Graphics acceleration is off: say where the switch is in this browser, and offer a reload
+ *  once it is on (the browser must restart for the setting to take effect). */
+function GpuOff({ caps, t }) {
+  const where = caps.gpuBrowser === 'edge' ? t('browser.gpuEdge')
+    : caps.gpuBrowser === 'chrome' ? t('browser.gpuChrome') : t('browser.gpuOther');
+  return (
+    <div role="alert" data-testid="browser-block" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: 24, color: '#fff', textAlign: 'center', background: 'rgba(13,20,48,.96)' }}>
+      <div style={{ maxWidth: 480 }}>
+        <h2 style={{ margin: '0 0 10px', fontSize: 20 }}>{t('browser.gpuTitle')}</h2>
+        <p style={{ margin: '0 0 8px', color: '#cfcfe0', lineHeight: 1.8, fontSize: 14.5 }}>{t('browser.gpuBody')}</p>
+        <p dir="ltr" style={{ margin: '0 0 18px', fontWeight: 700, lineHeight: 1.8 }}>{where}</p>
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => window.location.reload()}
+            style={{ background: '#c9a227', color: '#1a1a1a', padding: '9px 16px', borderRadius: 9, fontWeight: 800, border: 'none', cursor: 'pointer', minHeight: 40 }}>
+            {t('common.retry')}
+          </button>
+          <Link to="/app" style={{ background: 'transparent', color: '#fff', border: '1px solid rgba(255,255,255,.5)', padding: '9px 16px', borderRadius: 9, fontWeight: 800, textDecoration: 'none' }}>{t('common.getApp')}</Link>
         </div>
       </div>
     </div>

@@ -3,6 +3,14 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+// The test browser has no WebGL, which reads as graphics acceleration off and would block
+// every paid lesson on a computer. These tests are about the course page, not that check
+// (src/lib/gpuCheck.test.js covers it), so the computer here has a graphics card.
+vi.mock('../lib/gpuCheck.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  isHardwareAccelerationEnabled: () => true,
+}));
 import { BrowserRouter } from 'react-router-dom';
 import App from '../App.jsx';
 import { AuthProvider } from '../lib/auth.jsx';

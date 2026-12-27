@@ -24,7 +24,7 @@ from ...services.catalog_access import (
 )
 from ...utils import slugify
 from flask_jwt_extended import get_jwt_identity
-from ...services import device_swaps, exam_authoring, promo as promo_service, usd_rate, vdocipher_admin, vet_verification
+from ...services import device_swaps, exam_authoring, exam_import, promo as promo_service, usd_rate, vdocipher_admin, vet_verification
 from ...services.vdocipher_admin import VdoCipherAdminError
 
 bp = Blueprint("admin", __name__)
@@ -728,6 +728,40 @@ def admin_exam_question_create(cid):
         return _exam_error(exc)
     db.session.commit()
     return jsonify(question=question.to_dict(with_answers=True)), 201
+
+
+@bp.post("/courses/<int:cid>/exam/import")
+@require_role("admin")
+def admin_exam_import(cid):
+    """Questions from a CSV or Excel sheet, all at once (services/exam_import.py).
+
+    multipart: file, mode=append|replace, dry_run=1 to preview without saving. Nothing is
+    saved unless every row is valid; the response lists each bad row by its sheet row number.
+    """
+    if not db.session.get(Course, cid):
+        return jsonify(error="course_not_found"), 404
+    upload = request.files.get("file")
+    if not upload:
+        return jsonify(error="file_required"), 422
+    try:
+        questions, errors = exam_import.parse(upload.read(), upload.filename or "")
+    except exam_import.ImportError_ as exc:
+        return jsonify(error=exc.code), 422
+    preview = [{"text": q["text"], "options": [o["text"] for o in q["options"]],
+                "correct": next(i for i, o in enumerate(q["options"]) if o["is_correct"]) + 1,
+                "explanation": q["explanation"]} for q in questions[:3]]
+    if errors:
+        return jsonify(error="invalid_rows", errors=errors, valid=len(questions), preview=preview), 422
+    if request.form.get("dry_run") in ("1", "true"):
+        return jsonify(valid=len(questions), preview=preview, dry_run=True)
+    exam = exam_authoring.get_or_create(cid)
+    try:
+        exam_import.import_into(exam, questions, replace=request.form.get("mode") == "replace")
+    except exam_authoring.ExamValidationError as exc:
+        db.session.rollback()
+        return _exam_error(exc)
+    db.session.commit()
+    return jsonify(imported=len(questions), exam=exam.to_dict(with_answers=True))
 
 
 @bp.patch("/exam-questions/<int:qid>")

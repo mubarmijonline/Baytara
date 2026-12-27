@@ -190,6 +190,22 @@ export const api = {
   examQuestionCreate: (cid, body) => req(`/admin/courses/${cid}/exam/questions`, { method: 'POST', body: JSON.stringify(body) }),
   examQuestionUpdate: (qid, body) => req(`/admin/exam-questions/${qid}`, { method: 'PATCH', body: JSON.stringify(body) }),
   examQuestionDelete: (qid) => req(`/admin/exam-questions/${qid}`, { method: 'DELETE' }),
+  // questions from a CSV or Excel sheet; dry_run previews without saving
+  examImport: (cid, file, { mode = 'append', dryRun = false } = {}) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('mode', mode);
+    if (dryRun) fd.append('dry_run', '1');
+    return fetch(BASE + `/admin/courses/${cid}/exam/import`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: fd,
+    }).then(async (r) => {
+      const data = (r.headers.get('content-type') || '').includes('json') ? await r.json() : null;
+      if (!r.ok) throw Object.assign(new Error((data && data.error) || 'error'), { status: r.status, data });
+      return data;
+    });
+  },
   catalogVideos: (params) => req('/admin/videos' + qs(params)),
   videoLibrary: (params, { signal } = {}) => req('/admin/video-library' + qs(params), { signal }),
   video: (id) => req(`/admin/videos/${id}`),

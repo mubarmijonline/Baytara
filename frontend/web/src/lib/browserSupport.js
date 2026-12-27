@@ -6,6 +6,7 @@
 // refuses the OTP on its own, so a spoofed answer here changes nothing that matters.
 import { useEffect, useState } from 'react';
 import { webapi } from './api.js';
+import { DESKTOP_PLATFORMS, gpuSettingsBrowser, isHardwareAccelerationEnabled } from './gpuCheck.js';
 
 // Fail open. If the check itself cannot be reached the mint still enforces policy, and a
 // learner on a good browser must not be told otherwise because a request timed out.
@@ -29,10 +30,18 @@ export function resetBrowserSupport() {
   cached = undefined;
 }
 
-export function getCapabilities() {
+// A computer whose browser has graphics acceleration off would let a screen recorder see a
+// paid lesson (lib/gpuCheck.js). Only the page can tell, so it is added to the server's answer
+// here, after the server's own refusals, which take precedence.
+function checkGraphics(caps, gpuOn) {
+  if (caps.blocked || !DESKTOP_PLATFORMS.has(caps.platform) || gpuOn()) return caps;
+  return { ...caps, blocked: 'gpu_off', gpuBrowser: gpuSettingsBrowser() };
+}
+
+export function getCapabilities({ gpuOn = isHardwareAccelerationEnabled } = {}) {
   if (!cached) {
     cached = webapi.capabilities()
-      .then((r) => correctForIpad({ ...OPEN, ...(r || {}) }))
+      .then((r) => checkGraphics(correctForIpad({ ...OPEN, ...(r || {}) }), gpuOn))
       .catch(() => OPEN);
   }
   return cached;

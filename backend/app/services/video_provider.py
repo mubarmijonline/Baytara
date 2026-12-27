@@ -86,6 +86,11 @@ class VdoCipherProvider:
 provider = VdoCipherProvider()
 
 
+# Watermark ink: one dark, one light, so one line always reads (white slides, dark slides).
+WATERMARK_DARK = "0x222222"
+WATERMARK_LIGHT = "0xFFFFFF"
+
+
 def watermark_for(user, ip_address="", session_ref=""):
     """Dynamic watermark annotation carrying viewer identity (anti-piracy).
     Contract البند2: email + phone floating over the video. The phone is optional (App
@@ -99,10 +104,14 @@ def watermark_for(user, ip_address="", session_ref=""):
     session_label = session_ref[:8] if session_ref else "-"
     # The account id is the one field that survives a name change, an email change and a
     # new phone number. A leaked recording must still point at exactly one row.
+    #
+    # One line dark and one light (client, 2026-12-27): two white lines all but vanished on
+    # white slides. Each line alone identifies the account, so whatever the slide behind it,
+    # at least one readable line names the viewer.
     return [
-        {"type": "rtext", "text": f"{user.name} · {user.email}", "alpha": "0.58",
-         "color": "0xFFFFFF", "size": "15", "interval": "5000"},
+        {"type": "rtext", "text": f"{user.name} · {user.email} · ID {user.id}", "alpha": "0.55",
+         "color": WATERMARK_DARK, "size": "15", "interval": "5000"},
         {"type": "rtext",
          "text": " · ".join(filter(None, [user.phone, f"ID {user.id}", ip_address, f"Session {session_label}"])),
-         "alpha": "0.52", "color": "0xFFFFFF", "size": "13", "interval": "7000"},
+         "alpha": "0.6", "color": WATERMARK_LIGHT, "size": "14", "interval": "7000"},
     ]
