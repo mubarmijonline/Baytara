@@ -133,6 +133,54 @@ def _phone_group(user, device_id):
     return group
 
 
+_COMPUTER = re.compile(r"^(windows|macos|linux)-[0-9a-f]{1,8}$")
+_HARDWARE = re.compile(r"^hw-[0-9a-f]{1,8}$")
+
+
+def _hardware():
+    """The computer's hardware id from X-Baytara-Device-Hardware, or None."""
+    value = (request.headers.get("X-Baytara-Device-Hardware") or "").strip()
+    return value if _HARDWARE.match(value) else None
+
+
+def _computer_group(user, device_id):
+    """The group a computer already has on this account, or None if it is new here.
+
+    Its signature is made from its screen, so a laptop on an external monitor used to look
+    like a second machine. The hardware id does not change with the monitor and decides
+    first; the screen signature, stored or as the group, still matches as it always did.
+    This only ever finds more matches than the signature alone, so it cannot lock out
+    anyone it did not lock out before. Two laptops of one model count once, as they already
+    did when their screens agreed.
+    """
+    sent = _device_group()
+    if not sent or not _COMPUTER.match(sent):
+        return None
+    platform = sent.split("-")[0] + "-"
+    rows = [row for row in UserDevice.query.filter(
+                UserDevice.user_id == user.id, UserDevice.device_id != device_id,
+            ).order_by(UserDevice.id).all()
+            if (row.device_group or "").startswith(platform)]
+    hardware = _hardware()
+    same = [row for row in rows if hardware and row.device_hardware == hardware]
+    if same:
+        # Browsers that signed in before this was known may sit in two groups: join them.
+        for row in same:
+            row.device_group = same[0].device_group
+        return same[0].device_group
+    return next((row.device_group for row in rows
+                 if sent in (row.device_group, row.device_signature)), None)
+
+
+def _note_computer(device):
+    """Remember what this browser says about its computer."""
+    sent, hardware = _device_group(), _hardware()
+    if sent and _COMPUTER.match(sent):
+        device.device_signature = sent
+        if hardware:
+            device.device_hardware = hardware
+
+
 def _register_device(user, device_id, label, group=None):
     """Device Limit (contract البند2): two devices, counted per machine.
 
@@ -142,7 +190,8 @@ def _register_device(user, device_id, label, group=None):
     """
     if not device_id:
         return True
-    group = group or _phone_group(user, device_id) or _device_group() or device_id
+    group = (group or _phone_group(user, device_id) or _computer_group(user, device_id)
+             or _device_group() or device_id)
     now = datetime.now(timezone.utc)
     dev = UserDevice.query.filter_by(user_id=user.id, device_id=device_id).first()
     if dev:
@@ -152,13 +201,16 @@ def _register_device(user, device_id, label, group=None):
         # An existing row may predate the signature, or the machine may have changed
         # (a new screen). Keep the latest reading rather than a stale one.
         dev.device_group = group
+        _note_computer(dev)
         db.session.commit()
         return True
     known = UserDevice.groups_for(user.id)
     if group not in known and len(known) >= UserDevice.limit_for(user):
         return False
-    db.session.add(UserDevice(user_id=user.id, device_id=device_id, device_group=group,
-                              label=(label or "")[:160]))
+    dev = UserDevice(user_id=user.id, device_id=device_id, device_group=group,
+                     label=(label or "")[:160])
+    _note_computer(dev)
+    db.session.add(dev)
     db.session.commit()
     return True
 
@@ -369,6 +421,10 @@ def refresh():
         if not device:
             return jsonify(error="device_not_registered"), 403
         device.last_seen = datetime.now(timezone.utc)
+        # Browsers already signed in report their hardware here, without signing in again.
+        if _hardware() and device.device_hardware != _hardware():
+            _note_computer(device)
+            device.device_group = _computer_group(user, device_id) or device.device_group
         claims["device_id"] = device_id
         db.session.commit()
     return jsonify(access_token=create_access_token(identity=str(user.id), additional_claims=claims))

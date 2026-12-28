@@ -214,6 +214,11 @@ class UserDevice(db.Model):
     # its own device_id; they share a group when they report the same machine, and the
     # limit counts groups. NULL for rows that predate it, which then stand alone.
     device_group = db.Column(db.String(64))
+    # Computers only. The graphics card and processor count, hashed, which do not change with
+    # the monitor; and the screen signature this browser itself reported, which can differ
+    # from the group it was put in. Either one finds the same machine again.
+    device_hardware = db.Column(db.String(32))
+    device_signature = db.Column(db.String(64))
     label = db.Column(db.String(160))  # user-agent snippet for the user to recognize it
     created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     last_seen = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))

@@ -1,6 +1,6 @@
 /* @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { gpuSettingsBrowser, isHardwareAccelerationEnabled } from './gpuCheck.js';
+import { gpuSettingsBrowser, graphicsCardName, isHardwareAccelerationEnabled } from './gpuCheck.js';
 import { getCapabilities, resetBrowserSupport } from './browserSupport.js';
 import { webapi } from './api.js';
 
@@ -43,5 +43,24 @@ describe('graphics acceleration', () => {
     resetBrowserSupport();
     vi.spyOn(webapi, 'capabilities').mockResolvedValue({ blocked: null, platform: 'windows' });
     expect((await getCapabilities({ gpuOn: () => true })).blocked).toBeNull();
+  });
+});
+
+describe('the graphics card as part of what a computer is', () => {
+  const name = (renderer) => graphicsCardName(fakeDoc(fakeGl(renderer)));
+
+  it('reads the same card the same way across browser versions', () => {
+    const card = 'intel(r) uhd graphics 620';
+    expect(name('ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe(card);
+    expect(name('ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11-27.20.100.8681)')).toBe(card);
+    expect(name('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x2504) Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe('nvidia geforce rtx 3060');
+    expect(name('ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)')).toBe('angle metal renderer: apple m1');
+  });
+
+  it('says nothing when the browser hides the card or draws in software', () => {
+    expect(name('Apple GPU')).toBe('');
+    expect(name('ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar')).toBe('');
+    expect(name('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)')).toBe('');
+    expect(name(null)).toBe('');
   });
 });

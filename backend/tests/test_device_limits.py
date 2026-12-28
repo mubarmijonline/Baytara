@@ -178,6 +178,51 @@ def test_another_phone_in_the_old_format_keeps_its_slot(app):
     assert phone_login(client, "other-phone", "android 412x915").status_code == 403
 
 
+OWN_SCREEN, MONITOR = "windows-aaaa1111", "windows-bbbb2222"
+
+
+def computer_login(client, device_id, signature, hardware=None):
+    hdrs = {"X-Baytara-Device-Group": signature}
+    if hardware:
+        hdrs["X-Baytara-Device-Hardware"] = hardware
+    return client.post("/api/v1/auth/login",
+                       json={"email": EMAIL, "password": PASSWORD, "device_id": device_id}, headers=hdrs)
+
+
+def test_one_laptop_on_its_own_screen_and_on_a_monitor_is_one_device(app):
+    client = app.test_client()
+    assert login(client, "phone", group="phone").status_code == 200
+    assert computer_login(client, "chrome", OWN_SCREEN, "hw-1f").status_code == 200
+    assert computer_login(client, "edge", MONITOR, "hw-1f").status_code == 200
+    # A third browser on the monitor that does not name its graphics card.
+    assert computer_login(client, "firefox", MONITOR).status_code == 200
+    assert groups(app) == {"phone", OWN_SCREEN}
+
+
+def test_another_laptop_is_still_a_device(app):
+    client = app.test_client()
+    assert login(client, "phone", group="phone").status_code == 200
+    assert computer_login(client, "chrome", OWN_SCREEN, "hw-1f").status_code == 200
+    assert computer_login(client, "other-laptop", MONITOR, "hw-2e").status_code == 403
+    assert computer_login(client, "mac", "macos-cccc3333", "hw-1f").status_code == 403
+    assert computer_login(client, "forged", MONITOR, "anything").status_code == 403
+
+
+def test_browsers_already_signed_in_join_up_when_their_session_refreshes(app):
+    """Rows from before the hardware id: one laptop holding both slots gives one back
+    without anyone signing in again."""
+    client = app.test_client()
+    chrome = computer_login(client, "chrome", OWN_SCREEN).get_json()["refresh_token"]
+    edge = computer_login(client, "edge", MONITOR).get_json()["refresh_token"]
+    assert login(client, "phone", group="phone").status_code == 403
+    for token, signature in ((chrome, OWN_SCREEN), (edge, MONITOR)):
+        assert client.post("/api/v1/auth/refresh", headers={
+            "Authorization": f"Bearer {token}", "X-Baytara-Device-Group": signature,
+            "X-Baytara-Device-Hardware": "hw-1f"}).status_code == 200
+    assert groups(app) == {OWN_SCREEN}
+    assert login(client, "phone", group="phone").status_code == 200
+
+
 def test_a_malformed_screen_header_changes_nothing(app):
     client = app.test_client()
     assert phone_login(client, "m1", "windows 1920x1080", group="win").status_code == 200

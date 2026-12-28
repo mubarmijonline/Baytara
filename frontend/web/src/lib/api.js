@@ -1,5 +1,6 @@
 // Main-website API client (same origin: /api/v1). Read-only public endpoints.
 import { useEffect, useState } from 'react';
+import { graphicsCardName } from './gpuCheck.js';
 import { thumbGradients } from '../theme/tokens.js';
 
 const BASE = '/api/v1';
@@ -52,6 +53,30 @@ function platformClass() {
   return 'other';
 }
 
+// FNV-1a: this identifies a machine to our own server, it is not a secret.
+function fnv1a(raw) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < raw.length; i += 1) {
+    hash ^= raw.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16);
+}
+
+// A computer's hardware, which stays the same on any monitor: the signature above is made
+// from the screen, so one laptop docked and undocked looked like two (client, 2026-12-28).
+// '' on a phone, or when the browser does not name its graphics card; the server then goes
+// by the signature alone. Read once per page load.
+let hardware;
+export function getDeviceHardware() {
+  if (hardware === undefined) {
+    const desktop = ['windows', 'macos', 'linux'].includes(platformClass());
+    const card = desktop ? graphicsCardName() : '';
+    hardware = card ? `hw-${fnv1a(`${card}|${navigator.hardwareConcurrency || 0}`)}` : '';
+  }
+  return hardware;
+}
+
 export function getDeviceGroup() {
   let cached = '';
   try { cached = localStorage.getItem(GROUP_KEY) || ''; } catch { /* private mode */ }
@@ -59,14 +84,7 @@ export function getDeviceGroup() {
   let timezone = '';
   try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* older browser */ }
   const parts = [platformClass(), `${window.screen?.width || 0}x${window.screen?.height || 0}`, timezone];
-  // FNV-1a: this identifies a machine to our own server, it is not a secret.
-  let hash = 0x811c9dc5;
-  const raw = parts.join('|');
-  for (let i = 0; i < raw.length; i += 1) {
-    hash ^= raw.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  const signature = `${parts[0]}-${hash.toString(16)}`;
+  const signature = `${parts[0]}-${fnv1a(parts.join('|'))}`;
   try { localStorage.setItem(GROUP_KEY, signature); } catch { /* fine, recomputed next time */ }
   return signature;
 }
@@ -168,6 +186,7 @@ async function refreshAccessToken() {
         Authorization: `Bearer ${refreshToken}`,
         'X-Baytara-Device-ID': getDeviceId(),
         'X-Baytara-Device-Group': getDeviceGroup(),
+        ...(getDeviceHardware() ? { 'X-Baytara-Device-Hardware': getDeviceHardware() } : {}),
       },
     }).then(async (r) => {
       if (!r.ok) { logout(); return ''; }
@@ -188,6 +207,7 @@ async function authFetch(path, opts = {}, retried = false) {
       'Content-Type': 'application/json',
       'X-Baytara-Device-ID': getDeviceId(),
       'X-Baytara-Device-Group': getDeviceGroup(),
+      ...(getDeviceHardware() ? { 'X-Baytara-Device-Hardware': getDeviceHardware() } : {}),
       ...(getDeviceScreen() ? { 'X-Baytara-Device-Screen': getDeviceScreen() } : {}),
       ...(opts.headers || {}),
       ...(t ? { Authorization: `Bearer ${t}` } : {}),

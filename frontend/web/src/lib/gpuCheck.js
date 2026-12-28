@@ -36,3 +36,28 @@ export function gpuSettingsBrowser(ua = globalThis.navigator?.userAgent || '') {
 
 /** Computers only: phones and tablets play paid lessons in the app or under hardware DRM. */
 export const DESKTOP_PLATFORMS = new Set(['windows', 'mac', 'linux']);
+
+/**
+ * The graphics card's name, trimmed to what Chrome and Edge on one computer both report:
+ * no vendor wrapper, device id, driver or Direct3D version. '' when the browser hides it or
+ * draws in software, since then it says nothing about the machine.
+ */
+export function graphicsCardName(doc = globalThis.document) {
+  try {
+    const gl = doc.createElement('canvas').getContext('webgl');
+    const info = gl?.getExtension('WEBGL_debug_renderer_info');
+    if (!info) return '';
+    const raw = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) || '').toLowerCase();
+    gl.getExtension('WEBGL_lose_context')?.loseContext?.();
+    if (SOFTWARE_RENDERERS.some((name) => raw.includes(name))) return '';
+    // "or similar" is Firefox rounding the card to a family; "apple gpu" is Safari hiding it.
+    if (/or similar|^apple gpu$|generic|^webkit webgl$/.test(raw)) return '';
+    return raw
+      .replace(/^angle \([^,]*,\s*/, '')
+      .replace(/\s*\(0x[0-9a-f]+\)/, '')
+      .replace(/\s*(direct3d|vs_\d|, opengl|, unspecified|, d3d|, vulkan).*$/, '')
+      .trim();
+  } catch {
+    return '';
+  }
+}
