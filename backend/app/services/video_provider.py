@@ -11,6 +11,7 @@ import urllib.request
 import urllib.error
 
 OTP_URL = "https://dev.vdocipher.com/api/videos/%s/otp"
+VIDEO_URL = "https://dev.vdocipher.com/api/videos/%s"
 
 
 class VideoProviderError(Exception):
@@ -80,6 +81,27 @@ class VdoCipherProvider:
         if not data.get("otp") or not data.get("playbackInfo"):
             raise VideoProviderError("vdocipher_bad_response")
         return {"otp": data["otp"], "playbackInfo": data["playbackInfo"]}
+
+
+    def aspect_ratio(self, video_id):
+        """Width over height of a video, or None when it cannot be learned.
+
+        The API gives no video size, but its posters are frames of the video, so the largest
+        one has its shape (720x1280 for a lecture filmed upright).
+        """
+        if not self.secret or not video_id:
+            return None
+        req = urllib.request.Request(VIDEO_URL % video_id)
+        req.add_header("Authorization", "Apisecret " + self.secret)
+        req.add_header("Accept", "application/json")
+        try:
+            with urllib.request.urlopen(req, timeout=4) as r:
+                posters = json.load(r).get("posters") or []
+            width, height = max(((int(p["width"]), int(p["height"])) for p in posters
+                                 if p.get("width") and p.get("height")), key=lambda s: s[0] * s[1])
+            return round(width / height, 4)
+        except Exception:
+            return None  # the shape only improves the picture; playback never waits on it
 
 
 # module-level provider — reassign to swap DRM vendor

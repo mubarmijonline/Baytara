@@ -150,6 +150,15 @@ def register_cli(app):
                 else:
                     click.echo(f"  #{l.id} kept: VdoCipher status is '{status or 'unknown'}', not ready")
 
+    @app.cli.command("count-watched-lessons")
+    def count_watched_lessons():
+        """Mark lectures already watched as finished (services/lesson_completion.py)."""
+        from .services.lesson_completion import backfill
+
+        changed = backfill()
+        db.session.commit()
+        click.echo(f"{changed} lectures counted")
+
     @app.cli.command("retain-users")
     @click.option("--admin", "admin_email", required=True)
     @click.option("--instructor", "instructor_email", required=True)

@@ -54,6 +54,7 @@ class PlaybackSessionController {
   String? get sessionPlaybackInfo => _session.playbackInfo;
   String? get sessionUrl => _session.url;
   String? get sessionWatermark => _session.watermark;
+  double? get sessionAspectRatio => _session.aspectRatio;
 
   Timer? _timer;
   bool _started = false;

@@ -18,6 +18,7 @@ import '../../../core/store/store_rules.dart';
 import '../../../core/design/whole_image.dart';
 import '../../../core/theme/tokens.dart';
 import '../../auth/domain/session.dart';
+import '../../exam/ui/exam_notice.dart';
 import '../../learning/application/learning_providers.dart';
 import '../../payments/data/purchase_availability.dart';
 import '../application/catalogue_providers.dart';
@@ -67,14 +68,16 @@ class _Content extends ConsumerWidget {
     // available" at someone who is enrolled. Only fetched when signed in: /enrollments is
     // an authenticated call, and a 401 from it would go through the refresh path.
     bool? entitled = false;
+    final enrollments = session is SessionSignedIn ? ref.watch(enrollmentsProvider) : null;
+    final enrollment = (enrollments?.value ?? const [])
+        .where((e) => e.course?.id == course.id && !e.isExpired)
+        .firstOrNull;
     if (openOnIos) {
       entitled = true;
-    } else if (session is SessionSignedIn) {
-      final enrollments = ref.watch(enrollmentsProvider);
+    } else if (enrollments != null) {
       entitled = !enrollments.hasValue && enrollments.isLoading
           ? null
-          : (enrollments.value ?? const []).any(
-              (e) => e.course?.id == course.id && !e.isExpired);
+          : enrollment != null;
     }
 
     final access = AccessState.resolve(
@@ -202,6 +205,14 @@ class _Content extends ConsumerWidget {
                 const SizedBox(height: 26),
                 _Heading(l.courseContent),
                 const SizedBox(height: 10),
+                if (course.hasExam) ...[
+                  ExamNotice(
+                    slug: course.slug,
+                    hasCertificate: course.hasCertificate,
+                    progress: enrollment?.progress,
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 for (final v in course.videos)
                   VideoCard(video: v, onTap: () => context.push('/videos/${v.id}')),
               ],

@@ -43,6 +43,7 @@ class LocalPlayerView extends StatefulWidget {
     this.paused = false,
     this.fullscreen = false,
     this.onToggleFullscreen,
+    this.onShape,
   });
 
   /// Absolute master playlist URL, token already in the query.
@@ -68,6 +69,9 @@ class LocalPlayerView extends StatefulWidget {
 
   /// The full-screen button. Hidden when null.
   final VoidCallback? onToggleFullscreen;
+
+  /// Width over height, told once the video is open.
+  final ValueChanged<double>? onShape;
 
   @override
   State<LocalPlayerView> createState() => _LocalPlayerViewState();
@@ -124,6 +128,7 @@ class _LocalPlayerViewState extends State<LocalPlayerView> with WidgetsBindingOb
       await controller.setPlaybackSpeed(_lastSpeed);
       if (!mounted || _controller != controller) return;
       setState(() => _ready = true);
+      if (controller.value.aspectRatio > 0) widget.onShape?.call(controller.value.aspectRatio);
       // Opening a lesson is the viewer asking to watch it. Waiting for a second press on
       // play is what made students press it twice (client, 2026-12-15). The resume seek is
       // done and awaited first, so nothing interrupts the start.

@@ -142,6 +142,7 @@ class Course {
     this.rating,
     this.reviewsCount = 0,
     this.hasCertificate = false,
+    this.hasExam = false,
     this.objectives = const [],
     this.category,
     this.instructor,
@@ -173,6 +174,7 @@ class Course {
         rating: (j['rating'] as num?)?.toDouble(),
         reviewsCount: (j['reviews_count'] as num?)?.toInt() ?? 0,
         hasCertificate: j['has_certificate'] as bool? ?? false,
+        hasExam: j['has_exam'] as bool? ?? false,
         objectives: [
           for (final o in (j['objectives'] as List? ?? const [])) o.toString(),
         ],
@@ -208,6 +210,9 @@ class Course {
   final double? rating;
   final int reviewsCount;
   final bool hasCertificate;
+
+  /// Sent by the detail endpoint only: a live exam ends this course.
+  final bool hasExam;
   final List<String> objectives;
   final Category? category;
   final InstructorRef? instructor;

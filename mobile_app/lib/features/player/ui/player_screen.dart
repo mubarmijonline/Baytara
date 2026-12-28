@@ -33,6 +33,7 @@ import '../../payments/data/purchase_availability.dart';
 import '../application/playback_guard.dart';
 import '../application/playback_session_controller.dart';
 import '../application/telemetry_bridge.dart';
+import '../application/video_shape.dart';
 import '../data/playback_dto.dart';
 import '../data/playback_repository.dart';
 import 'local_player_view.dart';
@@ -67,6 +68,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   /// without asking (client, 2026-12-15).
   bool _fullscreenRequested = false;
   bool? _systemUiFullscreen;
+
+  /// Width over height of the video, once known (video_shape.dart).
+  double? _aspect;
   Timer? _orientationRelease;
 
   bool _loading = true;
@@ -134,6 +138,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         _telemetry = PlaybackTelemetryBridge(controller);
         _loading = false;
       });
+      _onShape(session.aspectRatio);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -226,7 +231,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final container = _container;
     Timer(const Duration(milliseconds: 900), () {
       try {
-        container.invalidate(videoProgressProvider);
+        container
+          ..invalidate(videoProgressProvider)
+          // A finished lecture moves the course on, and may have opened its exam.
+          ..invalidate(enrollmentsProvider);
       } on StateError {
         // The app itself closed in the meantime.
       }
@@ -238,8 +246,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     super.dispose();
   }
 
-  /// The button: sideways and full screen, or back to upright. After leaving, the phone is
-  /// held upright for a moment and then free again, so turning it still works.
+  /// The shape is known: an upright video holds the phone upright from here on.
+  void _onShape(double? aspect) {
+    if (!mounted || aspect == null || aspect == _aspect) return;
+    setState(() => _aspect = aspect);
+    if (isUpright(aspect)) SystemChrome.setPreferredOrientations(restingOrientations(aspect));
+  }
+
+  /// The button: full screen the way the video was filmed, or back. After leaving, the phone
+  /// is held upright for a moment and then free again, so turning it still works.
   void _toggleFullscreen(bool fullscreen) {
     _orientationRelease?.cancel();
     if (fullscreen) {
@@ -247,15 +262,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
       _orientationRelease = Timer(const Duration(seconds: 3), () {
         if (mounted && !_fullscreenRequested) {
-          SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+          SystemChrome.setPreferredOrientations(restingOrientations(_aspect));
         }
       });
     } else {
       setState(() => _fullscreenRequested = true);
-      SystemChrome.setPreferredOrientations([
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
+      SystemChrome.setPreferredOrientations(fullscreenOrientations(_aspect));
     }
   }
 
@@ -273,7 +285,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final playing = !_loading && _refusal == null;
     final landscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
-    final fullscreen = playing && (_fullscreenRequested || landscape);
+    // Turning the phone is full screen for a wide video only.
+    final fullscreen =
+        playing && (_fullscreenRequested || (landscape && !isUpright(_aspect)));
     _applySystemUi(fullscreen);
 
     return PopScope(
@@ -343,7 +357,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         Center(
           child: switch (controller.kind) {
             PlaybackKind.vdocipher => AspectRatio(
-              aspectRatio: 16 / 9,
+              aspectRatio: playerBoxAspect(controller.sessionAspectRatio),
               child: _vdoPlayer(controller, telemetry, fullscreen),
             ),
             PlaybackKind.local => LocalPlayerView(
@@ -353,6 +367,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               paused: _blockedByCapture,
               fullscreen: fullscreen,
               onToggleFullscreen: () => _toggleFullscreen(fullscreen),
+              onShape: _onShape,
               onSnapshot: (snap) => _onSnapshot(telemetry, snap),
               onError: (code, message) =>
                   controller.reportPlayerError(code, message: message),
@@ -389,6 +404,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     bool fullscreen,
   ) {
     return VdoPlayer(
+      aspectRatio: playerBoxAspect(controller.sessionAspectRatio),
       // VdoCipher draws its own full-screen button and leaves the resizing to the app.
       onFullscreenChange: (wanted) {
         if (wanted != fullscreen) _toggleFullscreen(fullscreen);

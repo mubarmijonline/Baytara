@@ -42,6 +42,7 @@ class PlaybackSession {
     this.url,
     this.watermark,
     this.audioMark,
+    this.aspectRatio,
   });
 
   /// DRM delivery: the provider's player is handed an OTP and playbackInfo, and the
@@ -52,8 +53,10 @@ class PlaybackSession {
     required String sessionId,
     required int resumePositionSeconds,
     int? audioMark,
+    double? aspectRatio,
   }) : this._(
           kind: PlaybackKind.vdocipher,
+          aspectRatio: aspectRatio,
           otp: otp,
           playbackInfo: playbackInfo,
           sessionId: sessionId,
@@ -112,6 +115,7 @@ class PlaybackSession {
       sessionId: sessionId,
       resumePositionSeconds: resume,
       audioMark: audioMark,
+      aspectRatio: (j['aspect_ratio'] as num?)?.toDouble(),
     );
   }
 
@@ -134,6 +138,10 @@ class PlaybackSession {
   /// Seek here before the first frame when greater than zero.
   final int resumePositionSeconds;
   final int? audioMark;
+
+  /// VdoCipher only: width over height, or null when the server does not know. A
+  /// self-hosted video tells its own player.
+  final double? aspectRatio;
 }
 
 /// The event types the server accepts. Anything else is `invalid_event_type`.

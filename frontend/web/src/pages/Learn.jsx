@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import ExamNotice from '../components/ExamNotice.jsx';
 import CurriculumAccordion from '../components/CurriculumAccordion.jsx';
 import LibraryBrowser from '../components/LibraryBrowser.jsx';
 import SecureVdoPlayer from '../components/SecureVdoPlayer.jsx';
@@ -325,6 +326,8 @@ export default function Learn() {
 
           <div style={{ padding: '12px 16px 24px' }}>
             {tab === 'course' ? (
+              <>
+              <ExamNotice course={course} progress={progress} style={{ marginBottom: 14 }} />
               <CurriculumAccordion
                 dense
                 modules={course.modules || []}
@@ -332,6 +335,7 @@ export default function Learn() {
                 doneIds={doneIds}
                 onSelect={openLesson}
               />
+              </>
             ) : (
               <LibraryBrowser defaultCategory={course.category?.slug || ''} />
             )}

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Check, Play } from 'lucide-react';
 import { Container } from '../components/Primitives.jsx';
 import Avatar from '../components/Avatar.jsx';
+import ExamNotice from '../components/ExamNotice.jsx';
 import CurriculumAccordion from '../components/CurriculumAccordion.jsx';
 import ReviewList from '../components/ReviewList.jsx';
 import NotFound from './NotFound.jsx';
@@ -316,6 +317,7 @@ export default function CourseDetail() {
                 </div>
               )}
             </div>
+            <ExamNotice course={course} progress={ownership} style={{ marginBottom: 16 }} />
             {modules.length ? (
               <CurriculumAccordion modules={modules} onSelect={(video) => navigate(`/learn/${slug}/${video.id}`)} />
             ) : (

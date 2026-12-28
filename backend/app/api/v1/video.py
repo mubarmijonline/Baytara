@@ -9,6 +9,7 @@ from ...models import (Category, Lesson, User, UserDevice, VideoPlaybackEvent,
                        VideoPlaybackSession, push_notification)
 from ...services.catalog_access import (audience_error, capture_protected, parse_access_types,
                                         video_access)
+from ...services.lesson_completion import WATCHED_SHARE, complete_if_watched
 from ...services.reader_catalogue import reader_mode, video_visible, visible_videos
 from ...services.video_provider import provider, watermark_for, VideoProviderError
 from .local_hls import issue_token
@@ -464,6 +465,8 @@ def playback():
     return jsonify(
         otp=res["otp"],
         playbackInfo=res["playbackInfo"],
+        # Width over height, or null. The app opens an upright video upright (milestone 53).
+        aspect_ratio=_video_aspect(lesson),
         capture_protected=capture_protected(lesson),
         session_id=session.public_id,
         resume_position_seconds=resume_position_seconds,
@@ -472,6 +475,26 @@ def playback():
         # names the account afterwards. It cannot stop the recording.
         audio_mark=user.id,
     )
+
+
+# Lessons whose shape could not be learned, and when to ask again, so a provider hiccup does
+# not add its timeout to every play.
+_ASPECT_RETRY = {}
+
+
+def _video_aspect(lesson):
+    """The lesson's shape, asked of the provider once and kept on the lesson."""
+    if lesson.video_aspect is None:
+        ask = getattr(provider, "aspect_ratio", None)
+        now = datetime.now(timezone.utc)
+        if ask and _ASPECT_RETRY.get(lesson.vdocipher_video_id, now) <= now:
+            aspect = ask(lesson.vdocipher_video_id)
+            if aspect:
+                lesson.video_aspect = aspect
+                db.session.commit()
+            else:
+                _ASPECT_RETRY[lesson.vdocipher_video_id] = now + timedelta(minutes=30)
+    return lesson.video_aspect
 
 
 @bp.post("/video/playback-sessions/<session_id>/events")
@@ -500,5 +523,10 @@ def playback_event(session_id):
         db.session.rollback()
         return jsonify(error=exc.code), exc.status
     device.last_seen = session.last_event_at
+    # Near the end is the only time a lecture can become finished, so the check costs
+    # nothing for the rest of it.
+    duration = session.duration_seconds or 0
+    if duration and session.max_position_seconds >= duration * WATCHED_SHARE:
+        complete_if_watched(user.id, session.video_id)
     db.session.commit()
     return jsonify(session=playback_session_state(session))

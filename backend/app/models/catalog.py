@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+from sqlalchemy.orm import validates
+
 from ..extensions import db
 from ..services.catalog_access import ACCESS_TYPES, PAID_ACCESS, access_is_paid, audience_error
 from ..services.regional_price import applies_abroad, price_fields
@@ -314,6 +316,8 @@ class Lesson(db.Model):
     duration_minutes = db.Column(db.Integer)
     poster = db.Column(db.String(1000))
     vdocipher_video_id = db.Column(db.String(120))
+    # Width over height of that video, learned from the provider on first play. NULL: unknown.
+    video_aspect = db.Column(db.Float)
     # Whether the screen-capture rule is enforced. Paid tiers are forced on by
     # capture_protected() whatever this says, so the default only decides free content --
     # and the rule there is that it plays in any browser unless an admin ticks the box.
@@ -338,6 +342,13 @@ class Lesson(db.Model):
     courses = db.relationship(
         "Course", secondary="course_videos", back_populates="ordered_videos", viewonly=True, lazy="selectin",
     )
+
+    @validates("vdocipher_video_id")
+    def _another_video(self, _key, value):
+        """A different video may have a different shape."""
+        if value != self.vdocipher_video_id:
+            self.video_aspect = None
+        return value
 
     def resolve_course_id(self):
         """Course this video belongs to: direct course_id, else via its legacy module."""
