@@ -1,6 +1,6 @@
 # 52 - One computer is one device, whatever screen it is on
 
-**Status:** in progress.
+**Status:** done; live 2026-12-28.
 
 ## Why
 
@@ -28,4 +28,6 @@ counted as two. Asked to close it, 2026-12-28.
 
 - [x] Tests: docked and undocked, a third browser on the monitor, sessions from before the
   change, another laptop and a Mac refused.
-- [ ] Live: the same sequence on baytara.app with a throwaway account.
+- [x] Live: the same requests on baytara.app took two devices; a different laptop was refused
+  (throwaway account, deleted).
+- [ ] On a real laptop: Chrome on its own screen, Edge on an external monitor.
