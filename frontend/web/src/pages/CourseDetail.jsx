@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Check, Play } from 'lucide-react';
 import { Container } from '../components/Primitives.jsx';
 import Avatar from '../components/Avatar.jsx';
+import { viewContent } from '../lib/metaPixel.js';
 import ExamNotice from '../components/ExamNotice.jsx';
 import CurriculumAccordion from '../components/CurriculumAccordion.jsx';
 import ReviewList from '../components/ReviewList.jsx';
@@ -183,6 +184,7 @@ export default function CourseDetail() {
   const compactLayout = useCompactLayout();
   const { data, error, loading } = useFetch(() => webapi.course(slug), [slug]);
   const course = data?.course;
+  useEffect(() => { if (course?.id) viewContent(course); }, [course?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Whether this viewer already holds the course, so the button never sells it twice.
   const { data: ownership } = useFetch(
     () => (isAuthed() && course?.slug ? auth.progressGet(course.slug).catch(() => null) : Promise.resolve(null)),

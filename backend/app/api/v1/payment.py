@@ -13,7 +13,7 @@ from ...models.payment import PAYMENT_KINDS
 from ...models.learning import merge_access_expiry
 from ...security import require_role
 from ...services.catalog_access import access_is_paid, audience_error, video_is_standalone
-from ...services import fawaterk, kashier, promo as promo_service, usd_rate
+from ...services import fawaterk, kashier, meta_events, promo as promo_service, usd_rate
 from ...services.fawaterk import FawaterkError
 from ...services.kashier import KashierError
 from ...services.regional_price import applies_abroad
@@ -177,9 +177,10 @@ def _grant_video(uid, video, access_days, source):
 
 def _apply_paid(p):
     """Grant access for a paid payment. Caller wraps this in one atomic commit
-    (البند2 SQL-Transaction). Idempotent: a re-delivered 'paid' webhook is a no-op."""
+    (البند2 SQL-Transaction). Idempotent: a re-delivered 'paid' webhook is a no-op.
+    True only for the call that actually made it paid."""
     if p.status == "paid":
-        return
+        return False
     # Claim before granting. The browser's return and Kashier's webhook can arrive
     # together in two workers; only the one whose UPDATE flips the row from not-paid to
     # paid grants anything, and the other finds nothing to claim.
@@ -187,7 +188,7 @@ def _apply_paid(p):
                .update({"status": "paid", "paid_at": _now()}, synchronize_session=False))
     if not claimed:
         db.session.refresh(p)
-        return
+        return False
     p.status = "paid"
     p.paid_at = _now()
     if p.kind == "renewal":
@@ -216,6 +217,7 @@ def _apply_paid(p):
         _enroll_course(p.user_id, course, course.access_days)
         push_notification(p.user_id, "payment_approved", "تم قبول دفعتك ✅",
                           f"تم تفعيل اشتراكك في «{course.title}». ابدأ التعلّم الآن.")
+    return True
 
 
 # ----------------------------- student -----------------------------
@@ -380,8 +382,9 @@ def checkout():
         p.invoice_id = order_id
         p.invoice_key = kashier.mode()   # the mode the link was signed in, for the record
         p.pay_url = url
+        started = meta_events.checkout_started(p, user)
         db.session.commit()
-        return jsonify(url=url, payment_id=p.id, gateway=gateway), 201
+        return jsonify(url=url, payment_id=p.id, gateway=gateway, **meta_events.track(started)), 201
 
     parts = (user.name or "").strip().split(" ", 1)
     customer = {"first_name": parts[0] or "Baytara", "last_name": (parts[1] if len(parts) > 1 else "."),
@@ -402,8 +405,9 @@ def checkout():
     p.invoice_id = r["invoice_id"]
     p.invoice_key = r["invoice_key"]
     p.pay_url = r["url"]
+    started = meta_events.checkout_started(p, user)
     db.session.commit()
-    return jsonify(url=r["url"], payment_id=p.id, gateway=gateway), 201
+    return jsonify(url=r["url"], payment_id=p.id, gateway=gateway, **meta_events.track(started)), 201
 
 
 @bp.get("/payment/mine")
@@ -419,7 +423,7 @@ def payment_status(pid):
     p = db.session.get(Payment, pid)
     if not p or p.user_id != _uid():
         return jsonify(error="not_found"), 404
-    return jsonify(payment=p.to_dict())
+    return jsonify(payment=p.to_dict(), **meta_events.track(meta_events.purchase_twin(p)))
 
 
 # ----------------------------- Fawaterak webhook (public, HMAC-verified) -----------------------------
@@ -446,15 +450,18 @@ def fawaterk_webhook():
 
     p.payment_method = res.get("payment_method") or p.payment_method
     p.reference_number = res.get("reference_number") or p.reference_number
+    newly_paid = False
     try:
         if res["status"] == "paid":
-            _apply_paid(p)  # atomic grant
+            newly_paid = _apply_paid(p)  # atomic grant
         elif res["status"] in ("failed", "expired", "refunded") and p.status != "paid":
             p.status = res["status"]
         db.session.commit()
     except Exception:  # noqa: BLE001
         db.session.rollback()
         raise
+    if newly_paid:
+        meta_events.purchased(p, db.session.get(User, p.user_id))
     return jsonify(ok=True)
 
 
@@ -500,9 +507,10 @@ def _settle_kashier(result):
             return p, "amount_mismatch"
     p.payment_method = result.get("payment_method") or p.payment_method
     p.reference_number = result.get("kashier_order_id") or result.get("transaction_id") or p.reference_number
+    newly_paid = False
     try:
         if result["status"] == "paid":
-            _apply_paid(p)
+            newly_paid = _apply_paid(p)
         elif result["status"] == "refunded":
             p.status = "refunded"
         elif result["status"] == "failed" and p.status != "paid":
@@ -511,6 +519,8 @@ def _settle_kashier(result):
     except Exception:  # noqa: BLE001
         db.session.rollback()
         raise
+    if newly_paid:
+        meta_events.purchased(p, db.session.get(User, p.user_id))
     return p, result["status"]
 
 

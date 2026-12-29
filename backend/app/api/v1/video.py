@@ -10,6 +10,7 @@ from ...models import (Category, Lesson, User, UserDevice, VideoPlaybackEvent,
 from ...services.catalog_access import (audience_error, capture_protected, parse_access_types,
                                         video_access)
 from ...services.lesson_completion import WATCHED_SHARE, complete_if_watched
+from ...services import meta_events
 from ...services.reader_catalogue import reader_mode, video_visible, visible_videos
 from ...services.video_provider import provider, watermark_for, VideoProviderError
 from .local_hls import issue_token
@@ -515,6 +516,7 @@ def playback_event(session_id):
     session = VideoPlaybackSession.query.filter_by(public_id=session_id).first()
     if not session or session.user_id != user.id:
         return jsonify(error="session_not_found"), 404
+    covered_before, started_before = session.covered_seconds, session.first_played_at is not None
     try:
         session = record_playback_event(
             session, user, device_id, request.get_json(silent=True) or {},
@@ -529,4 +531,5 @@ def playback_event(session_id):
     if duration and session.max_position_seconds >= duration * WATCHED_SHARE:
         complete_if_watched(user.id, session.video_id)
     db.session.commit()
-    return jsonify(session=playback_session_state(session))
+    watched = meta_events.lesson_watched(session, user, covered_before, started_before)
+    return jsonify(session=playback_session_state(session), **meta_events.track(*watched))

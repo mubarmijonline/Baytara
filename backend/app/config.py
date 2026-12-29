@@ -32,6 +32,10 @@ class BaseConfig:
     # The website shell nginx serves (its `root` + index.html). Shared article and book
     # links are answered from it with their own preview tags; see app/api/share.py.
     WEB_INDEX_HTML = os.environ.get("WEB_INDEX_HTML", "/var/www/baytara/index.html")
+    # Meta Pixel + Conversions API (services/meta_events.py). The id is public; the token is
+    # not, and lives only in the environment. Without it only the browser's pixel reports.
+    META_PIXEL_ID = os.environ.get("META_PIXEL_ID", "")
+    META_CAPI_TOKEN = os.environ.get("META_CAPI_TOKEN", "")
     # Google Sign-In: OAuth client ids accepted as the ID-token audience
     # (web first, then Android/iOS). Empty list = Google sign-in is disabled and
     # the frontend hides the button.

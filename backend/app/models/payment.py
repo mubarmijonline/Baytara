@@ -37,6 +37,9 @@ class Payment(db.Model):
     reference_number = db.Column(db.String(80))           # gateway reference
     pay_url = db.Column(db.String(500))                   # hosted checkout url
 
+    # The buyer's browser as Meta needs it, from checkout until the payment is confirmed.
+    # NULL when not tracked. See services/meta_events.py.
+    meta_context = db.Column(db.JSON)
     created_at = db.Column(db.DateTime(timezone=True), default=_now)
     paid_at = db.Column(db.DateTime(timezone=True))
 

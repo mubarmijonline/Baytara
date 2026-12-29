@@ -221,6 +221,8 @@ async function authFetch(path, opts = {}, retried = false) {
   const j = (r.headers.get('content-type') || '').includes('json') ? await r.json() : null;
   if (r.status === 401) { logout(); throw Object.assign(new Error('unauthorized'), { status: 401 }); }
   if (!r.ok) throw Object.assign(new Error((j && j.error) || 'error'), { status: r.status, data: j });
+  // Something the server told Meta, for this browser's pixel to repeat (lib/metaPixel.js).
+  if (j?.track) window.dispatchEvent(new CustomEvent('baytara:track', { detail: j.track }));
   return j;
 }
 

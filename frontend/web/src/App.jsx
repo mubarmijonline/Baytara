@@ -1,3 +1,4 @@
+import MetaPixel from './components/MetaPixel.jsx';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './layouts/Layout.jsx';
 import Home from './pages/Home.jsx';
@@ -39,6 +40,8 @@ import VideoDetail from './pages/VideoDetail.jsx';
 
 export default function App() {
   return (
+    <>
+    <MetaPixel />
     <Routes>
       {/* Auth and Learn render without the standard shell chrome where noted */}
       <Route element={<Layout />}>
@@ -87,5 +90,6 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
+    </>
   );
 }

@@ -17,7 +17,7 @@ from flask_jwt_extended import (
 from ...extensions import db
 from ...models import Category, DeviceSwapRequest, User, UserDevice, push_notification
 from ...security import hash_password, verify_password
-from ...services import device_swaps
+from ...services import device_swaps, meta_events
 from ...services.google_auth import GoogleAuthError, verify_id_token
 from ...services.phone import normalize_mobile
 from ...services.vet_card import only_digits, parse_national_id
@@ -339,7 +339,8 @@ def register():
     body = request.get_json() or {}
     _register_device(user, body.get("device_id"), request.headers.get("User-Agent"))
     device_id = body.get("device_id")
-    return jsonify(user=_user_json(user), **_tokens(user, device_id)), 201
+    return jsonify(user=_user_json(user), **_tokens(user, device_id),
+                   **meta_events.track(meta_events.registered(user))), 201
 
 
 @bp.post("/login")
@@ -405,6 +406,7 @@ def google_login():
     if not _register_device(user, device_id, request.headers.get("User-Agent")):
         return _device_limit_response(user)
     return jsonify(user=_user_json(user), needs_phone=not (user.phone or "").strip(),
+                   **meta_events.track(meta_events.registered(user) if created else None),
                    **_tokens(user, device_id)), (201 if created else 200)
 
 
