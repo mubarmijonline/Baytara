@@ -46,6 +46,9 @@ documentation), so test before the ads start.
 
 - [x] Tests: backend 9 (one Purchase for two notices, hashing, practice payments, app and
   switch, Meta down), website 6 (off by default, shared id, privacy control, test mode).
-- [ ] The token is accepted by Meta.
+- [x] The token is accepted by Meta. In a live browser: a visitor makes no request to Facebook
+  and gets no cookie; a tester's PageView and ViewContent go from the browser and the server
+  with the same ids. The site's Content-Security-Policy had to allow the pixel's hosts
+  (`deploy/nginx-security-headers.conf`, installed as `snippets/baytara-security.conf`).
 - [ ] The client sees every event once in Test events.
 - [ ] The privacy text is approved and `meta_tracking` is on.

@@ -53,11 +53,16 @@ export function startMeta(trackingOn) {
       const script = document.createElement('script');
       script.async = true;
       script.src = 'https://connect.facebook.net/en_US/fbevents.js';
-      // A moment after loading, so its _fbp cookie is there for the server to read. Blocked
-      // or slow, the server still reports.
-      script.onload = () => setTimeout(resolve, 400);
-      script.onerror = resolve;
-      setTimeout(resolve, 3000);
+      // Until the pixel has set its _fbp cookie, which the server reads to match the visit.
+      // Blocked or slow, the server reports without it.
+      const wait = setInterval(() => {
+        if (!/(?:^|; )_fbp=/.test(document.cookie)) return;
+        clearInterval(wait);
+        resolve();
+      }, 100);
+      const giveUp = () => { clearInterval(wait); resolve(); };
+      script.onerror = giveUp;
+      setTimeout(giveUp, 3000);
       document.head.appendChild(script);
     });
   }
