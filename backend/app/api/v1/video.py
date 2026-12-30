@@ -513,7 +513,9 @@ def playback_event(session_id):
     device = UserDevice.query.filter_by(user_id=user.id, device_id=device_id).first()
     if not device:
         return jsonify(error="device_not_registered"), 403
-    session = VideoPlaybackSession.query.filter_by(public_id=session_id).first()
+    # Locked before anything is read from it: the player can send two events in the same second,
+    # and both would otherwise see a lesson not started yet and announce its start.
+    session = VideoPlaybackSession.query.filter_by(public_id=session_id).with_for_update().first()
     if not session or session.user_id != user.id:
         return jsonify(error="session_not_found"), 404
     covered_before, started_before = session.covered_seconds, session.first_played_at is not None

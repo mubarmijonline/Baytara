@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Container } from '../components/Primitives.jsx';
 import PaymentBadges from '../components/PaymentBadges.jsx';
 import { colors, gradients } from '../theme/tokens.js';
@@ -235,7 +235,8 @@ export default function Buy() {
                 </p>
               )}
               <p style={{ fontSize: 12, color: colors.muted, margin: '14px 0 0', textAlign: 'center' }}>
-                سيتم تحويلك لصفحة الدفع الآمنة، ويُفعّل اشتراكك تلقائياً بعد نجاح العملية.
+                سيتم تحويلك لصفحة الدفع الآمنة، ويُفعّل اشتراكك تلقائياً بعد نجاح العملية.{' '}
+                <Link to="/privacy" style={{ color: colors.accent, fontWeight: 700, textDecoration: 'underline' }}>{t('footer.privacy')}</Link>
               </p>
               {/* Before the button, not after the payment: what a buyer needs to know is
                   which cards work, while they are still deciding. */}

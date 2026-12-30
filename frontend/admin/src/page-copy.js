@@ -208,7 +208,7 @@ const COPY = {
       saved: 'تم الحفظ', saveError: 'تعذّر الحفظ.', save: 'حفظ الإعدادات',
     },
     list: {
-      add: '+ إضافة', empty: 'لا عناصر بعد.', order: 'ترتيب', actions: 'إجراءات', edit: 'تعديل', delete: 'حذف',
+      yes: 'نعم', no: 'لا', add: '+ إضافة', empty: 'لا عناصر بعد.', order: 'ترتيب', actions: 'إجراءات', edit: 'تعديل', delete: 'حذف',
       addTitle: 'إضافة عنصر', editTitle: 'تعديل عنصر', save: 'حفظ', cancel: 'إلغاء',
       moveUp: (name) => `نقل ${name} لأعلى`, moveDown: (name) => `نقل ${name} لأسفل`,
     },
@@ -418,7 +418,7 @@ const COPY = {
       saved: 'Saved', saveError: 'Unable to save.', save: 'Save settings',
     },
     list: {
-      add: '+ Add', empty: 'No items yet.', order: 'Order', actions: 'Actions', edit: 'Edit', delete: 'Delete',
+      yes: 'Yes', no: 'No', add: '+ Add', empty: 'No items yet.', order: 'Order', actions: 'Actions', edit: 'Edit', delete: 'Delete',
       addTitle: 'Add item', editTitle: 'Edit item', save: 'Save', cancel: 'Cancel',
       moveUp: (name) => `Move ${name} up`, moveDown: (name) => `Move ${name} down`,
     },

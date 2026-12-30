@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ChevronUp } from 'lucide-react';
 import { Container, SectionHeading } from '../components/Primitives.jsx';
 import Avatar from '../components/Avatar.jsx';
+import { TestimonialCard, useHomeTestimonials } from '../components/CourseTestimonials.jsx';
 import ResumeCard from '../components/ResumeCard.jsx';
 import { SonarBanner } from '../components/SonarPromo.jsx';
 import CourseCard from '../components/CourseCard.jsx';
@@ -355,7 +356,7 @@ function InstructorsSection() {
 
 function Testimonials() {
   const settings = useSiteSettings();
-  const items = settings.testimonials || [];
+  const items = useHomeTestimonials();
   if (!items.length) return null;
 
   return (
@@ -374,23 +375,7 @@ function Testimonials() {
           rather than a slider nobody asked to scroll. */}
       <Container className="home-section" style={{ padding: '46px 24px' }}>
       <Stagger className="grid-3" style={{ gap: 20 }}>
-        {items.map((item, i) => (
-          <figure key={i} style={{ background: colors.surface, border: `1px solid ${colors.line}`, borderRadius: 16, padding: 26, margin: 0 }}>
-            <div aria-hidden="true" style={{ color: colors.star, fontSize: 14, marginBottom: 12 }}>★★★★★</div>
-            <blockquote style={{ margin: '0 0 18px', fontSize: 14.5, lineHeight: 1.85, color: colors.ink2 }}>
-              {item.quote}
-            </blockquote>
-            <figcaption style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
-              <span style={{ width: 40, height: 40, flex: 'none' }}>
-                <Avatar name={item.name} round iconSize={20} />
-              </span>
-              <span>
-                <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: colors.ink }}>{item.name}</span>
-                <span style={{ display: 'block', fontSize: 12.5, color: colors.muted2 }}>{item.role}</span>
-              </span>
-            </figcaption>
-          </figure>
-        ))}
+        {items.map((item) => <TestimonialCard key={item.quote} item={item} />)}
       </Stagger>
       </Container>
     </div>

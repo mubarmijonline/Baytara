@@ -10,7 +10,7 @@
 // and the app read one source; until then, treat Privacy.jsx as canonical and mirror it
 // here.
 //
-// Last synced: 2026-08-22, from the web page dated below.
+// Last synced: 2026-12-30, from the web page dated below.
 
 class PrivacySection {
   const PrivacySection({required this.title, this.body = const [], this.items = const []});
@@ -26,8 +26,8 @@ class PrivacySection {
 
 abstract final class PrivacyDoc {
   /// When the policy itself was last revised, as printed on the website.
-  static const updatedAr = '17 أغسطس 2026';
-  static const updatedEn = '17 August 2026';
+  static const updatedAr = '30 ديسمبر 2026';
+  static const updatedEn = '30 December 2026';
 
   static List<PrivacySection> forLocale(String languageCode) =>
       languageCode == 'en' ? _en : _ar;
@@ -72,7 +72,10 @@ abstract final class PrivacyDoc {
         'جوجل: تسجيل الدخول بحساب جوجل، وقراءة صور إيصالات إنستاباي آلياً.',
         'VdoCipher: بثّ الفيديو المحمي بتقنية DRM.',
         'بوابة الدفع الإلكتروني: تنفيذ الدفع بالبطاقة والمحافظ.',
-        'لا نبيع بياناتك، ولا نشاركها لأغراض إعلانية، ولا نستخدم أدوات تتبّع أو تحليلات خارجية على الموقع.',
+        'ميتا (فيسبوك وإنستجرام): نستخدم Meta Pixel وConversions API على الموقع لقياس نتائج إعلاناتنا وتحسينها. نرسل إلى ميتا الصفحات التي تزورها، وأحداثاً مثل إنشاء الحساب وبدء درس مجاني وبدء الدفع والشراء وقيمته، ومعها عنوان IP ووصف المتصفح ومعرّفات ملفات الارتباط الخاصة بميتا، وبصمة مشفّرة (SHA-256) لبريدك ورقم هاتفك ومعرّف حسابك.',
+        'لا نرسل إلى ميتا كلمة المرور، ولا بيانات البطاقة، ولا مستندات التوثيق. ولا يعمل هذا القياس داخل تطبيق بيطرة.',
+        'لإيقافه: فعّل Global Privacy Control في متصفحك، أو غيّر تفضيلات الإعلانات من إعدادات حسابك على فيسبوك.',
+        'لا نبيع بياناتك.',
       ],
     ),
     PrivacySection(
@@ -88,7 +91,8 @@ abstract final class PrivacyDoc {
       items: [
         'مراجعة بياناتك وتحديث رقم هاتفك من لوحة حسابك.',
         'إزالة أي جهاز مسجَّل على حسابك في أي وقت.',
-        'طلب نسخة من بياناتك أو حذف حسابك بمراسلتنا على بريد الدعم.',
+        'حذف حسابك بنفسك في أي وقت من صفحة «حذف الحساب» (baytara.app/account/delete) أو من إعدادات التطبيق.',
+        'طلب نسخة من بياناتك بمراسلتنا على بريد الدعم.',
       ],
     ),
     PrivacySection(
@@ -150,7 +154,10 @@ abstract final class PrivacyDoc {
         'Google: Sign in with Google, and automatic reading of InstaPay receipt images.',
         'VdoCipher: DRM-protected video delivery.',
         'Payment gateway: card and wallet payments.',
-        'We do not sell your data, do not share it for advertising, and run no third-party tracking or analytics on the site.',
+        'Meta (Facebook and Instagram): on the website we use Meta Pixel and the Conversions API to measure and improve our advertising. We send Meta the pages you visit and events such as creating an account, starting a free lesson, starting a payment, and a purchase and its value, with your IP address, browser description and Meta cookie identifiers, and a SHA-256 hash of your email, phone number and account id.',
+        'We never send Meta your password, card details or verification documents. This measurement does not run in the Baytara app.',
+        'To stop it: turn on Global Privacy Control in your browser, or change your ad preferences in your Facebook account settings.',
+        'We do not sell your data.',
       ],
     ),
     PrivacySection(
@@ -166,7 +173,8 @@ abstract final class PrivacyDoc {
       items: [
         'Review your details and update your phone number from your dashboard.',
         'Remove any registered device from your account at any time.',
-        'Request a copy of your data, or deletion of your account, by writing to our support address.',
+        'Delete your account yourself at any time, from the Delete account page (baytara.app/account/delete) or from the app settings.',
+        'Request a copy of your data by writing to our support address.',
       ],
     ),
     PrivacySection(

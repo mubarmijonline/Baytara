@@ -1,8 +1,8 @@
 // The browser half of Meta tracking (milestone 54). The server half, and the reasons, are in
 // backend/app/services/meta_events.py.
 //
-// Off unless the site setting `meta_tracking` is "on", the same switch that changes the
-// privacy policy, or this browser opened the site with ?meta_test=TEST1234 to try it. The
+// Off unless the site setting `meta_tracking` is "on" (admin, Settings > Integrations), or this
+// browser opened the site with ?meta_test=TEST1234 to try it. The
 // decision is kept in a cookie because the server follows it too: no cookie, nothing sent.
 import { getToken } from './api.js';
 

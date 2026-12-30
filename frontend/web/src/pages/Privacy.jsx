@@ -12,33 +12,7 @@ import { useSiteSettings } from '../lib/site-settings.jsx';
 // ponytail: the text lives here rather than in site_settings — a legal document
 // nobody edits weekly does not need an admin editor, a settings schema, and a
 // migration. Move it into settings the first time someone asks to edit it.
-const UPDATED = { ar: '1 أكتوبر 2026', en: '1 October 2026' };
-
-// What we say about advertising follows the site setting `meta_tracking`: the same switch
-// starts the pixel (lib/metaPixel.js), so the policy and the site can never disagree.
-const SHARING = {
-  ar: {
-    off: ['لا نبيع بياناتك، ولا نشاركها لأغراض إعلانية، ولا نستخدم أدوات تتبّع أو تحليلات خارجية على الموقع.'],
-    on: [
-      'ميتا (فيسبوك وإنستجرام): نستخدم Meta Pixel وConversions API على الموقع لقياس نتائج إعلاناتنا وتحسينها. نرسل إلى ميتا الصفحات التي تزورها، وأحداثاً مثل إنشاء الحساب وبدء درس مجاني وبدء الدفع والشراء وقيمته، ومعها عنوان IP ووصف المتصفح ومعرّفات ملفات الارتباط الخاصة بميتا، وبصمة مشفّرة (SHA-256) لبريدك ورقم هاتفك ومعرّف حسابك.',
-      'لا نرسل إلى ميتا كلمة المرور، ولا بيانات البطاقة، ولا مستندات التوثيق. ولا يعمل هذا القياس داخل تطبيق بيطرة.',
-      'لإيقافه: فعّل Global Privacy Control في متصفحك، أو غيّر تفضيلات الإعلانات من إعدادات حسابك على فيسبوك.',
-      'لا نبيع بياناتك.',
-    ],
-  },
-  en: {
-    off: ['We do not sell your data, do not share it for advertising, and run no third-party tracking or analytics on the site.'],
-    on: [
-      'Meta (Facebook and Instagram): on the website we use Meta Pixel and the Conversions API to measure and improve our advertising. We send Meta the pages you visit and events such as creating an account, starting a free lesson, starting a payment, and a purchase and its value, with your IP address, browser description and Meta cookie identifiers, and a SHA-256 hash of your email, phone number and account id.',
-      'We never send Meta your password, card details or verification documents. This measurement does not run in the Baytara app.',
-      'To stop it: turn on Global Privacy Control in your browser, or change your ad preferences in your Facebook account settings.',
-      'We do not sell your data.',
-    ],
-  },
-};
-const SHARING_ITEM = 'SHARING';
-
-const UPDATED_FOR_META = { ar: '29 ديسمبر 2026', en: '29 December 2026' };
+const UPDATED = { ar: '30 ديسمبر 2026', en: '30 December 2026' };
 
 const DOC = {
   ar: [
@@ -78,7 +52,10 @@ const DOC = {
         'جوجل: تسجيل الدخول بحساب جوجل، وقراءة صور إيصالات إنستاباي آلياً.',
         'VdoCipher: بثّ الفيديو المحمي بتقنية DRM.',
         'بوابة الدفع الإلكتروني: تنفيذ الدفع بالبطاقة والمحافظ.',
-        SHARING_ITEM,
+        'ميتا (فيسبوك وإنستجرام): نستخدم Meta Pixel وConversions API على الموقع لقياس نتائج إعلاناتنا وتحسينها. نرسل إلى ميتا الصفحات التي تزورها، وأحداثاً مثل إنشاء الحساب وبدء درس مجاني وبدء الدفع والشراء وقيمته، ومعها عنوان IP ووصف المتصفح ومعرّفات ملفات الارتباط الخاصة بميتا، وبصمة مشفّرة (SHA-256) لبريدك ورقم هاتفك ومعرّف حسابك.',
+        'لا نرسل إلى ميتا كلمة المرور، ولا بيانات البطاقة، ولا مستندات التوثيق. ولا يعمل هذا القياس داخل تطبيق بيطرة.',
+        'لإيقافه: فعّل Global Privacy Control في متصفحك، أو غيّر تفضيلات الإعلانات من إعدادات حسابك على فيسبوك.',
+        'لا نبيع بياناتك.',
       ],
     },
     {
@@ -156,7 +133,10 @@ const DOC = {
         'Google: Sign in with Google, and automatic reading of InstaPay receipt images.',
         'VdoCipher: DRM-protected video delivery.',
         'Payment gateway: card and wallet payments.',
-        SHARING_ITEM,
+        'Meta (Facebook and Instagram): on the website we use Meta Pixel and the Conversions API to measure and improve our advertising. We send Meta the pages you visit and events such as creating an account, starting a free lesson, starting a payment, and a purchase and its value, with your IP address, browser description and Meta cookie identifiers, and a SHA-256 hash of your email, phone number and account id.',
+        'We never send Meta your password, card details or verification documents. This measurement does not run in the Baytara app.',
+        'To stop it: turn on Global Privacy Control in your browser, or change your ad preferences in your Facebook account settings.',
+        'We do not sell your data.',
       ],
     },
     {
@@ -221,8 +201,6 @@ export default function Privacy() {
   const settings = useSiteSettings();
   const key = lang === 'en' ? 'en' : 'ar';
   const copy = COPY[key];
-  const tracking = settings.meta_tracking === 'on' ? 'on' : 'off';
-  const updated = tracking === 'on' ? UPDATED_FOR_META[key] : UPDATED[key];
   const email = settings.contact?.email || 'hello@baytara.app';
 
   return (
@@ -230,7 +208,7 @@ export default function Privacy() {
       <PageHero
         breadcrumb={copy.breadcrumb}
         title={copy.title}
-        subtitle={`${copy.updated}: ${updated}`}
+        subtitle={`${copy.updated}: ${UPDATED[key]}`}
       />
       <Container style={{ padding: '50px 24px', maxWidth: 820 }}>
         {DOC[key].map((section) => (
@@ -243,7 +221,7 @@ export default function Privacy() {
             ))}
             {section.items && (
               <ul style={{ margin: 0, paddingInlineStart: 22, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {section.items.flatMap((item) => (item === SHARING_ITEM ? SHARING[key][tracking] : [item])).map((item) => (
+                {section.items.map((item) => (
                   <li key={item} style={{ fontSize: 16, color: colors.muted, lineHeight: 1.9 }}>{item}</li>
                 ))}
               </ul>

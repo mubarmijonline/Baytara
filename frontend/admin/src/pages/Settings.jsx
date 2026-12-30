@@ -13,10 +13,15 @@ const STAT_FIELDS = [
   { key: 'num', label: label('الرقم', 'Number') },
   { key: 'label', label: label('الوصف', 'label'), localized: true },
 ];
+// `published` stays off until the person agrees to have their words on the site. The server
+// keeps the unpublished ones to itself.
 const TESTIMONIAL_FIELDS = [
+  { key: 'published', label: label('منشور على الموقع', 'Published on the site'), type: 'checkbox' },
   { key: 'name', label: label('الاسم', 'name'), localized: true },
   { key: 'role', label: label('الصفة', 'role'), localized: true },
   { key: 'quote', label: label('الرأي', 'quote'), localized: true, type: 'textarea' },
+  { key: 'home', label: label('يظهر في الصفحة الرئيسية', 'Show on the home page'), type: 'checkbox' },
+  { key: 'courses', label: label('يظهر في صفحات الدورات دي', 'Show on these course pages'), type: 'choices' },
 ];
 const VALUE_FIELDS = [
   { key: 'title', label: label('العنوان', 'title'), localized: true },
@@ -47,6 +52,7 @@ export default function Settings() {
   const { language } = useAdminLanguage();
   const copy = siteSettingsCopy(language);
   const [draft, setDraft] = useState(null);
+  const [courses, setCourses] = useState([]);
   const [tab, setTab] = useState('home');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -57,6 +63,14 @@ export default function Settings() {
       .then((response) => setDraft(response.settings || {}))
       .catch(() => setError(copy.loadError));
   }, []);
+
+  useEffect(() => {
+    api.courses({ per_page: 100 })
+      .then((response) => setCourses(response.courses || []))
+      .catch(() => {}); // the rest of the settings still work without the list
+  }, []);
+  const testimonialFields = TESTIMONIAL_FIELDS.map((f) => (f.key === 'courses'
+    ? { ...f, options: courses.map((course) => ({ value: course.id, label: course.title })) } : f));
 
   const setKey = (key, value) => setDraft((current) => ({ ...current, [key]: value }));
   const setGroup = (group, key, value) => setDraft((current) => ({
@@ -156,7 +170,7 @@ export default function Settings() {
               {field('courses', 'bar_cta', label('زر الشريط السفلي', copy.fields.barCta))}
             </Section>
             <ListEditor title={copy.sections.stats} items={draft.stats} fields={STAT_FIELDS} onChange={(value) => setKey('stats', value)} />
-            <ListEditor title={copy.sections.testimonials} items={draft.testimonials} fields={TESTIMONIAL_FIELDS} onChange={(value) => setKey('testimonials', value)} />
+            <ListEditor title={copy.sections.testimonials} items={draft.testimonials} fields={testimonialFields} onChange={(value) => setKey('testimonials', value)} />
           </>}
 
           {tab === 'about' && <>
@@ -238,6 +252,14 @@ export default function Settings() {
                   <span style={{ display: 'block', fontSize: 12.5, color: 'var(--muted, #6b6b80)', marginTop: 4 }}>{copy.integrations.kashierTestersHint}</span>
                 </Field>
               )}
+            </Section>
+            <Section title={copy.sections.meta}>
+              <Field label={copy.integrations.metaTracking}>
+                <select data-testid="meta-tracking" value={draft.meta_tracking === 'on' ? 'on' : 'off'} onChange={(event) => setKey('meta_tracking', event.target.value)}>
+                  <option value="off">{copy.integrations.metaOff}</option><option value="on">{copy.integrations.metaOn}</option>
+                </select>
+                <span style={{ display: 'block', fontSize: 12.5, color: 'var(--muted, #6b6b80)', marginTop: 4 }}>{copy.integrations.metaHint}</span>
+              </Field>
             </Section>
             <Section title={copy.sections.vdocipher}>
               <Field label={copy.integrations.vdoSecret}><input type="password" dir="ltr" value={draft.secret_vdocipher || ''} onChange={(event) => setKey('secret_vdocipher', event.target.value)} /></Field>

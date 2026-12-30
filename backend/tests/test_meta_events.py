@@ -188,3 +188,13 @@ def test_free_lessons_tell_the_first_start_and_five_minutes_once(kashier_app, se
     assert watch() == ["StartLesson", "LessonWatched5Min"]
     assert watch() == []                                         # watching again is not news
     assert names(sent) == ["StartLesson", "LessonWatched5Min"]
+
+
+def test_the_session_is_locked_before_it_is_read(kashier_app, sent):
+    """The player sent two events in one second and both announced the start (client's test,
+    2026-12-30). SQLite has no row locks, so this checks the lock is asked for."""
+    import inspect
+
+    from app.api.v1 import video
+    code = inspect.getsource(video.playback_event)
+    assert code.index("with_for_update()") < code.index("started_before = ")

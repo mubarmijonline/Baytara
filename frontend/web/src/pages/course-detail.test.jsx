@@ -48,7 +48,7 @@ function json(data) {
   }));
 }
 
-function mockApi({ courseBody = course, reviewBody } = {}) {
+function mockApi({ courseBody = course, reviewBody, settings = {} } = {}) {
   const body = reviewBody || {
     reviews: [{
       id: 1, rating: 5, body: 'Excellent and practical.',
@@ -62,7 +62,7 @@ function mockApi({ courseBody = course, reviewBody } = {}) {
     if (url.includes('/courses/cattle')) return json({ course: courseBody });
     if (url.includes('/instructors/3')) return json(instructor);
     if (url.includes('/courses')) return json({ courses: [], total: 0, pages: 1 });
-    if (url.includes('/settings')) return json({ settings: {} });
+    if (url.includes('/settings')) return json({ settings });
     return json({});
   }));
 }
@@ -161,4 +161,30 @@ it('tells a viewer who is not a verified vet what to do, and goes straight to ve
   button.click();
   expect(window.location.pathname).toBe('/verify');
   expect(new URLSearchParams(window.location.search).get('next')).toBe('/courses/cattle');
+});
+
+it('shows what vets said beside the pay button and in full below, only on their course', async () => {
+  const said = (quote, extra) => ({ name: 'Veterinarian', role: 'Tried the course', quote, ...extra });
+  mockApi({ settings: { testimonials: [
+    said('Clear and practical', { courses: [7] }),
+    said('Better than any lecture', { courses: [7] }),
+    said('About another course', { courses: [8] }),
+    said('Home page only'),
+    said('Not agreed yet', { courses: [7], published: false }),
+  ] } });
+  renderCourse();
+
+  const strip = await screen.findByTestId('testimonial-strip');
+  expect(strip).toHaveTextContent('Clear and practical');
+  expect(screen.getByRole('link', { name: 'Read what vets said (2)' })).toHaveAttribute('href', '#vet-testimonials');
+  expect(document.querySelectorAll('#vet-testimonials figure')).toHaveLength(2);
+  for (const quote of ['About another course', 'Home page only', 'Not agreed yet']) expect(screen.queryByText(quote)).toBeNull();
+});
+
+it('adds nothing to a course nobody has spoken about', async () => {
+  mockApi();
+  renderCourse();
+  await screen.findByRole('heading', { name: 'Cattle disease basics', level: 1 });
+  expect(screen.queryByTestId('testimonial-strip')).toBeNull();
+  expect(document.querySelector('#vet-testimonials')).toBeNull();
 });

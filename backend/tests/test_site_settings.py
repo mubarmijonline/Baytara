@@ -152,3 +152,24 @@ def test_admin_settings_reject_malformed_repeated_records(admin_client):
 
     assert response.status_code == 422
     assert "invalid_testimonials_0_quote_en" in response.get_json()["errors"]
+
+
+def test_a_testimonial_nobody_agreed_to_never_leaves_the_server(client, admin_client):
+    items = [
+        {"name": {"ar": "طبيب"}, "role": {"ar": ""}, "quote": {"ar": "قديم"}},
+        {"name": {"ar": "طبيب"}, "quote": {"ar": "منشور"}, "published": True, "home": False, "courses": [13]},
+        {"name": {"ar": "طبيب"}, "quote": {"ar": "لسه"}, "published": False, "home": True, "courses": [13]},
+    ]
+    saved = admin_client.put("/api/v1/admin/settings", json={"testimonials": items})
+    assert saved.status_code == 200, saved.get_json()
+    assert len(saved.get_json()["settings"]["testimonials"]) == 3
+    shown = client.get("/api/v1/settings").get_json()["settings"]["testimonials"]
+    assert [t["quote"] for t in shown] == ["قديم", "منشور"]
+    assert shown[1]["courses"] == [13] and shown[1]["home"] is False
+    bad = admin_client.put("/api/v1/admin/settings", json={"testimonials": [{"courses": ["x"]}]})
+    assert bad.status_code == 422 or bad.status_code == 400
+
+
+def test_meta_tracking_is_on_or_off(admin_client):
+    assert admin_client.put("/api/v1/admin/settings", json={"meta_tracking": "on"}).status_code == 200
+    assert admin_client.put("/api/v1/admin/settings", json={"meta_tracking": "yes"}).status_code in (400, 422)

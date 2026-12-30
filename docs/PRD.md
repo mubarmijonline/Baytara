@@ -150,7 +150,8 @@ What verification unlocks, by access tier:
 - **Course page:** title, category, rating tile (absent until there are reviews), lessons,
   minutes, tier, level, last-updated date, objectives "ماذا ستتعلّم", what the course
   includes (access period, device allowance, lesson and hour counts, certificate), curriculum
-  grouped into units, instructor, reviews, related courses, and a purchase card with a free
+  grouped into units, what vets said (written by an admin, published only with their permission,
+  one of them under the pay button), instructor, reviews, related courses, and a purchase card with a free
   preview lesson ("ابدأ المشاهدة مجاناً") when one exists.
 - **Vet-only lock** on course and video pages: "وثّق حسابك كطبيب بيطري للمشاهدة" with the button
   "توثيق الحساب الآن", which opens verification and returns to the same page.

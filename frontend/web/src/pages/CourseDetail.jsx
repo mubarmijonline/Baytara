@@ -5,6 +5,7 @@ import { Container } from '../components/Primitives.jsx';
 import Avatar from '../components/Avatar.jsx';
 import { viewContent } from '../lib/metaPixel.js';
 import ExamNotice from '../components/ExamNotice.jsx';
+import CourseTestimonials, { TestimonialStrip } from '../components/CourseTestimonials.jsx';
 import CurriculumAccordion from '../components/CurriculumAccordion.jsx';
 import ReviewList from '../components/ReviewList.jsx';
 import NotFound from './NotFound.jsx';
@@ -161,6 +162,9 @@ function PurchaseCard({ course, slug, preview, firstLessonId, ownership }) {
             );
           })()
         )}
+
+        {/* For someone still deciding, so not for someone who already has the course. */}
+        {isPaid && !(ownership?.enrolled && !ownership.expired) && <TestimonialStrip courseId={course.id} style={{ marginBottom: 18 }} />}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {includes.map((row) => (
@@ -333,6 +337,8 @@ export default function CourseDetail() {
               </div>
             )}
           </section>
+
+          <CourseTestimonials courseId={course.id} />
 
           {instructor && (
             <section style={{ border: `1px solid ${colors.line}`, borderRadius: 16, padding: 26 }}>

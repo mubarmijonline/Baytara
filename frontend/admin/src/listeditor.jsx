@@ -5,7 +5,15 @@ import { pageCopy } from './page-copy.js';
 import LocalizedField from './components/LocalizedField.jsx';
 
 // Non-technical editor for an array of objects: table + add/edit modal + delete + reorder.
-// fields: [{ key, label, type? ('text'|'textarea'|'number') }]
+// fields: [{ key, label, type? ('text'|'textarea'|'number'|'checkbox'|'choices'), options? }]
+// A checkbox is on until it is switched off, so items saved before the field existed keep
+// showing. `choices` stores the chosen option values as an array.
+const blank = (field) => {
+  if (field.localized) return { ar: '', en: '' };
+  if (field.type === 'checkbox') return true;
+  return field.type === 'choices' ? [] : '';
+};
+
 export default function ListEditor({ title, items, fields, onChange, addLabel }) {
   const { language } = useAdminLanguage();
   const copy = pageCopy('list', language);
@@ -14,7 +22,7 @@ export default function ListEditor({ title, items, fields, onChange, addLabel })
 
   const openNew = () => setForm({
     index: -1,
-    data: Object.fromEntries(fields.map((field) => [field.key, field.localized ? { ar: '', en: '' } : ''])),
+    data: Object.fromEntries(fields.map((field) => [field.key, blank(field)])),
   });
   const openEdit = (i) => setForm({ index: i, data: { ...list[i] } });
 
@@ -56,7 +64,7 @@ export default function ListEditor({ title, items, fields, onChange, addLabel })
           <tbody>
             {list.map((row, i) => (
               <tr key={i}>
-                {cols.map((f) => <td key={f.key} style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{display(row[f.key])}</td>)}
+                {cols.map((f) => <td key={f.key} style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.type === 'checkbox' ? (row[f.key] === false ? copy.no : copy.yes) : display(row[f.key])}</td>)}
                 <td className="actions">
                   <button aria-label={copy.moveUp(rowName(row, i))} className="btn btn-tonal btn-sm" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
                   <button aria-label={copy.moveDown(rowName(row, i))} className="btn btn-tonal btn-sm" disabled={i === list.length - 1} onClick={() => move(i, 1)}>↓</button>
@@ -77,6 +85,26 @@ export default function ListEditor({ title, items, fields, onChange, addLabel })
               <LocalizedField key={f.key} label={f.label} value={form.data[f.key]}
                 multiline={f.type === 'textarea'}
                 onChange={(value) => setForm({ ...form, data: { ...form.data, [f.key]: value } })} />
+            ) : f.type === 'checkbox' ? (
+              <label key={f.key} style={{ display: 'flex', gap: 8, alignItems: 'center', minHeight: 36 }}>
+                <input type="checkbox" checked={form.data[f.key] !== false}
+                  onChange={(e) => setForm({ ...form, data: { ...form.data, [f.key]: e.target.checked } })} />
+                <span>{translatedLabel(f)}</span>
+              </label>
+            ) : f.type === 'choices' ? (
+              <fieldset key={f.key} style={{ border: '1px solid var(--line, #ddd)', borderRadius: 8, padding: '8px 12px', margin: '8px 0 14px', maxHeight: 200, overflowY: 'auto' }}>
+                <legend>{translatedLabel(f)}</legend>
+                {(f.options || []).map((option) => {
+                  const chosen = Array.isArray(form.data[f.key]) ? form.data[f.key] : [];
+                  return (
+                    <label key={option.value} style={{ display: 'flex', gap: 8, alignItems: 'center', minHeight: 36 }}>
+                      <input type="checkbox" checked={chosen.includes(option.value)}
+                        onChange={(e) => setForm({ ...form, data: { ...form.data, [f.key]: e.target.checked ? [...chosen, option.value] : chosen.filter((v) => v !== option.value) } })} />
+                      <span>{option.label}</span>
+                    </label>
+                  );
+                })}
+              </fieldset>
             ) : (
               <Field key={f.key} label={translatedLabel(f)}>
                 {f.type === 'textarea'

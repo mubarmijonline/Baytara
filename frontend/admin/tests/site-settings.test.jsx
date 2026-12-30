@@ -172,3 +172,26 @@ it('shows the daily dollar rate and lets the admin replace it', async () => {
     expect(JSON.parse(call[1].body)).toMatchObject({ usd_rate_manual: '54.5' });
   });
 });
+
+it('writes an unpublished testimonial for one course, and switches Meta tracking on', async () => {
+  const user = userEvent.setup();
+  const base = fetch.getMockImplementation();
+  fetch.mockImplementation((input, options) => (String(input).includes('/admin/courses')
+    ? response({ courses: [{ id: 13, title: 'Bovine' }, { id: 14, title: 'Ovine' }] }) : base(input, options)));
+  renderSettings();
+  await screen.findByRole('heading', { name: 'Site settings' });
+
+  const editor = screen.getByRole('heading', { name: 'Testimonials' }).closest('.settings-list-editor');
+  await user.click(within(editor).getByRole('button', { name: '+ Add' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Published on the site' }));
+  await user.click(await screen.findByRole('checkbox', { name: 'Bovine' }));
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  await user.click(screen.getByRole('button', { name: 'Integrations' }));
+  await user.selectOptions(screen.getByTestId('meta-tracking'), 'on');
+  await user.click(screen.getByRole('button', { name: 'Save settings' }));
+
+  const call = fetch.mock.calls.find(([input, options]) => String(input).endsWith('/admin/settings') && options?.method === 'PUT');
+  const sent = JSON.parse(call[1].body);
+  expect(sent.testimonials).toEqual([expect.objectContaining({ published: false, home: true, courses: [13] })]);
+  expect(sent.meta_tracking).toBe('on');
+});

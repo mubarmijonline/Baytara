@@ -168,6 +168,10 @@ VALIDATION_SCHEMAS["business"]["logos"] = [
     {"name": "", "url": ""},
 ]
 
+# Who a testimonial is for: `published` is off until its author agrees to it, `home` shows it on
+# the home page, `courses` on those courses. The first two are on when missing, as before.
+VALIDATION_SCHEMAS["testimonials"][0].update({"published": True, "home": True, "courses": [0]})
+
 LOCALIZED_KEYS = frozenset(("ar", "en"))
 
 
@@ -216,8 +220,12 @@ def localize(value, language):
 
 def public_settings(rows, language):
     """Merge defaults, remove credentials, and localize the public response."""
-    visible = _without_secrets(rows)
-    return localize(_merged_settings(visible), language if language in LOCALIZED_KEYS else "ar")
+    merged = _merged_settings(_without_secrets(rows))
+    # Dropped here and not in the page, so words nobody agreed to publish never leave the server.
+    if isinstance(merged.get("testimonials"), list):
+        merged["testimonials"] = [t for t in merged["testimonials"]
+                                  if not (isinstance(t, dict) and t.get("published") is False)]
+    return localize(merged, language if language in LOCALIZED_KEYS else "ar")
 
 
 def _without_secrets(value):
@@ -302,6 +310,9 @@ def validate_settings_payload(payload):
             # is what a buyer outside Egypt is charged by.
             if value not in (None, "") and parse_usd_rate(value) is None:
                 errors.append("invalid_usd_rate_manual")
+        elif key == "meta_tracking":
+            if value not in (None, "", "on", "off"):
+                errors.append("invalid_meta_tracking")
         elif key in VALIDATION_SCHEMAS:
             _validate_against(value, VALIDATION_SCHEMAS[key], key, errors)
         _validate_nested_secrets(value, key, errors)

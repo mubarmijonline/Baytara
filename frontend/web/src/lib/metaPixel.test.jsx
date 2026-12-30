@@ -76,14 +76,10 @@ describe('Meta tracking on the website', () => {
   });
 });
 
-it('the privacy policy says what the site does, on or off', async () => {
+it('the privacy policy names Meta, and no longer promises there is no tracking', async () => {
   const { MemoryRouter: Router } = await import('react-router-dom');
   const { default: Privacy } = await import('../pages/Privacy.jsx');
   settings = {};
-  render(<Router><Privacy /></Router>);
-  expect(screen.getByText(/ولا نستخدم أدوات تتبّع/)).toBeVisible();
-  cleanup();
-  settings = { meta_tracking: 'on' };
   render(<Router><Privacy /></Router>);
   expect(screen.queryByText(/ولا نستخدم أدوات تتبّع/)).toBeNull();
   expect(screen.getByText(/Meta Pixel وConversions API/)).toBeVisible();

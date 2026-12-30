@@ -9,8 +9,8 @@ those itself and returns the same event in the response's `track` for the browse
 Page views and course views have no such moment, so the browser reports them (api/v1/meta.py).
 
 Who is included. Nothing is sent unless the browser carries the `baytara_meta` cookie, which
-the website sets only when tracking is on (Setting `meta_tracking` = "on", the same switch
-that changes the privacy policy) or when a tester opened the site with ?meta_test=TEST1234.
+the website sets only when tracking is on (Setting `meta_tracking` = "on", in the admin under
+Settings > Integrations) or when a tester opened the site with ?meta_test=TEST1234.
 The mobile apps never carry it, so nothing about app use goes to Meta. A tester's events are
 marked with their code so they show in Events Manager's Test Events. Meta still counts them
 in the dataset like any other, so testing belongs before the ads start.

@@ -1,7 +1,6 @@
 # 54 - Meta Pixel and Conversions API
 
-**Status:** built and in test; switched off for visitors until the client approves the
-privacy text.
+**Status:** live for testers. Switched on for visitors once the client has tested a payment.
 
 ## Why
 
@@ -31,9 +30,10 @@ event id for both, user data hashed on the server.
 
 ## The switch
 
-Setting `meta_tracking` = `on` starts tracking **and** changes the privacy policy, which until
-then promises no third-party tracking. Not tracked in any case: the mobile apps, browsers
-sending Global Privacy Control, and practice payments (Kashier test mode).
+Admin, Settings > Integrations > Meta ads, or Setting `meta_tracking` = `on`. The client
+approved the privacy text on 2026-12-30, so it is now permanent (web and the app's copy) and
+no longer follows the switch. Not tracked in any case: the mobile apps, browsers sending
+Global Privacy Control, and practice payments (Kashier test mode).
 
 ## Testing
 
@@ -50,5 +50,9 @@ documentation), so test before the ads start.
   and gets no cookie; a tester's PageView and ViewContent go from the browser and the server
   with the same ids. The site's Content-Security-Policy had to allow the pixel's hosts
   (`deploy/nginx-security-headers.conf`, installed as `snippets/baytara-security.conf`).
-- [ ] The client sees every event once in Test events.
-- [ ] The privacy text is approved and `meta_tracking` is on.
+- [x] The client saw CompleteRegistration, ViewContent and LessonWatched5Min in Test events
+  (2026-12-30), and approved the privacy text.
+- [x] StartLesson was sent twice by the server: the player posts two events in the same second
+  and both read the session before either had saved it. The session is now locked first.
+- [ ] InitiateCheckout and Purchase seen by the client (test payment is open to their account).
+- [ ] `meta_tracking` is on, and the media buyer sees the pixel in Meta Pixel Helper.
