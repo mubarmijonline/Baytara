@@ -166,7 +166,7 @@ export default function Footer() {
           {legal.length > 0 && (
             <div className="footer-legal" style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
               {legal.map(([url, label]) => (url.startsWith('/') ? (
-                <span key={label} style={{ cursor: 'pointer' }} onClick={() => navigate(url)}>{label}</span>
+                <Link key={label} to={url} style={{ color: 'inherit' }}>{label}</Link>
               ) : (
                 <a key={label} href={url} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>{label}</a>
               )))}
