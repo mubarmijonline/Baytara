@@ -563,6 +563,10 @@ def _objectives(data, key):
     return [str(item).strip() for item in value if str(item).strip()]
 
 
+def _certificate_title(data):
+    return str(data.get("certificate_title_ar") or "").strip()[:200] or None
+
+
 @bp.post("/courses")
 @require_role("admin")
 def course_create():
@@ -608,6 +612,7 @@ def course_create():
         objectives_en=_objectives(d, "objectives_en"),
         acquired_competencies_en=_objectives(d, "acquired_competencies_en"),
         acquired_competencies_ar=_objectives(d, "acquired_competencies_ar"),
+        certificate_title_ar=_certificate_title(d),
         level=d.get("level", "beginner"),
         has_certificate=bool(d.get("has_certificate", False)),
     )
@@ -644,6 +649,8 @@ def course_update(cid):
     for f in ("objectives", "objectives_en", "acquired_competencies_en", "acquired_competencies_ar"):
         if f in d:
             setattr(c, f, _objectives(d, f))
+    if "certificate_title_ar" in d:
+        c.certificate_title_ar = _certificate_title(d)
     if "has_certificate" in d:
         c.has_certificate = bool(d["has_certificate"])
     db.session.commit()

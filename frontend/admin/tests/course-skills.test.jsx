@@ -21,17 +21,18 @@ it('loads, warns about uneven lists, and saves both', async () => {
   api.categories.mockResolvedValue({ categories: [{ id: 2, name: 'C' }] });
   api.course.mockResolvedValue({ course: {
     id: 13, title: 'T', instructor: { id: 4, name: 'Dr' }, category: { id: 2 }, status: 'published', access_type: 'free',
-    acquired_competencies_en: ['A: a'], acquired_competencies_ar: ['أ: أ'] } });
+    certificate_title_ar: 'سونار الأبقار', acquired_competencies_en: ['A: a'], acquired_competencies_ar: ['أ: أ'] } });
   api.courseUpdate.mockResolvedValue({});
   render(<MemoryRouter><LanguageProvider><CourseEditor routeParams={{ courseId: '13' }} /></LanguageProvider></MemoryRouter>);
   const en = await screen.findByTestId('skills-en');
   expect(en.value).toBe('A: a');
   expect(screen.getByTestId('skills-ar').value).toBe('أ: أ');
+  expect(screen.getByTestId('certificate-title').value).toBe('سونار الأبقار');
   expect(screen.queryByRole('status')).toBeNull();
   fireEvent.change(en, { target: { value: '1. A: a\n2. B: b' } });
   expect(screen.getByRole('status')).toBeTruthy();
   fireEvent.submit(en.closest('form'));
   await waitFor(() => expect(api.courseUpdate).toHaveBeenCalled());
   expect(api.courseUpdate.mock.calls[0][1]).toMatchObject({
-    acquired_competencies_en: ['A: a', 'B: b'], acquired_competencies_ar: ['أ: أ'] });
+    certificate_title_ar: 'سونار الأبقار', acquired_competencies_en: ['A: a', 'B: b'], acquired_competencies_ar: ['أ: أ'] });
 });

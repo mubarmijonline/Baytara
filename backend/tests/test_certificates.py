@@ -180,6 +180,18 @@ def test_each_version_prints_the_competencies_in_its_own_language(app, monkeypat
     assert seen[-1] == ["Basics: x"]
 
 
+def test_the_arabic_course_name(app):
+    issued(app, title="BOVINE ULTRASOUND", title_en="Bovine Ultrasound")
+    assert page(app)["course_name_ar"] is None
+    course = Course.query.one()
+    course.certificate_title_ar = "سونار الأبقار"
+    db.session.commit()
+    assert page(app)["course_name_ar"] == "سونار الأبقار" and page(app)["course_name"] == "Bovine Ultrasound"
+    course.certificate_title_ar, course.title = None, "سونار الجاموس."
+    db.session.commit()
+    assert page(app)["course_name_ar"] == "سونار الجاموس"
+
+
 def test_only_the_names_of_the_competencies_are_printed():
     assert certificate_sheet.skill_titles(["Basics of X: physics, probes.", " Exams ", "", "أساسيات: كذا"]) == [
         "Basics of X", "Exams", "أساسيات"]

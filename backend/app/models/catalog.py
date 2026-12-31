@@ -78,6 +78,8 @@ class Course(db.Model):
     # course taught. English is what it opens on (client, 2026-12-31).
     acquired_competencies_en = db.Column(db.JSON)
     acquired_competencies_ar = db.Column(db.JSON)
+    # The Arabic name on the certificate, for a course the site titles in English.
+    certificate_title_ar = db.Column(db.String(200))
     level = db.Column(db.String(20), nullable=False, default="beginner", server_default="beginner", index=True)
     has_certificate = db.Column(db.Boolean, nullable=False, default=False, server_default="false")
     # Running totals so a listing of 50 cards costs no aggregate queries. Maintained by
@@ -228,6 +230,7 @@ class Course(db.Model):
         if with_content:
             d["acquired_competencies_en"] = self.acquired_competencies_en or []
             d["acquired_competencies_ar"] = self.acquired_competencies_ar or []
+            d["certificate_title_ar"] = self.certificate_title_ar
             # The flat list stays: the player and the existing clients read it.
             d["videos"] = [l.to_dict(lang, user=user) for l in vids]
             # Only on the detail view: a listing would run this per row, and no listing

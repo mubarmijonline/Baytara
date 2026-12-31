@@ -32,6 +32,7 @@ const COPY = {
     level: 'المستوى', certificate: 'شهادة إتمام معتمدة', objectives: 'ماذا ستتعلّم',
     objectivesEn: 'ماذا ستتعلّم (إنجليزي)', objectiveHint: 'سطر لكل نقطة؛ الأسطر الفارغة تُهمل.',
     skillsTitle: 'المهارات الإكلينيكية المكتسبة', skillsIntro: 'بتظهر على الشهادة وفي صفحة التحقق اللي بتفتح من الـ QR. الإنجليزي هو اللي بيظهر الأول.',
+    certificateTitle: 'اسم الدورة بالعربي على الشهادة', certificateTitleHint: 'املأه لو عنوان الدورة على الموقع مكتوب بالإنجليزي. لو سبته فاضي، بيتكتب العنوان العربي نفسه.',
     skillsEn: 'المهارات الإكلينيكية المكتسبة - إنجليزي', skillsAr: 'المهارات الإكلينيكية المكتسبة - عربي',
     skillsHint: 'مهارة في كل سطر: العنوان، وبعده نقطتين (:) والشرح. العنوان بيتكتب على الشهادة، والشرح بيظهر في صفحة التحقق.',
     skillsUneven: 'عدد السطور في العربي مختلف عن الإنجليزي. راجعهم لو المفروض يكونوا نفس المهارات.',
@@ -55,6 +56,7 @@ const COPY = {
     level: 'Level', certificate: 'Accredited certificate', objectives: 'What you will learn',
     objectivesEn: 'What you will learn (English)', objectiveHint: 'One bullet per line; blank lines are ignored.',
     skillsTitle: 'Acquired Clinical Competencies', skillsIntro: 'Shown on the certificate and on the verification page its QR code opens. English is shown first.',
+    certificateTitle: 'Arabic course name on the certificate', certificateTitleHint: 'Fill it in when the course is titled in English on the site. Left blank, the Arabic title itself is used.',
     skillsEn: 'Acquired Clinical Competencies (English)', skillsAr: 'Acquired Clinical Competencies (Arabic)',
     skillsHint: 'One per line: a title, a colon (:), then the explanation. The title is printed on the certificate; the explanation appears on the verification page.',
     skillsUneven: 'Arabic and English have a different number of lines. Check them if they should be the same competencies.',
@@ -65,7 +67,7 @@ const emptyCourse = {
   title: '', title_en: '', description: '', description_en: '', instructor_id: '', category_id: '',
   access_type: 'general', price: '0', price_usd: '', currency: 'EGP', access_days: '', status: 'draft',
   level: 'beginner', has_certificate: false, objectives: '', objectives_en: '',
-  acquired_competencies_en: '', acquired_competencies_ar: '',
+  acquired_competencies_en: '', acquired_competencies_ar: '', certificate_title_ar: '',
   image: '',
 };
 
@@ -84,6 +86,7 @@ function courseForm(course) {
     // One bullet per line is the cheapest editor that round-trips a list.
     objectives: (course.objectives || []).join('\n'),
     objectives_en: (course.objectives_en || []).join('\n'),
+    certificate_title_ar: course.certificate_title_ar || '',
     acquired_competencies_en: (course.acquired_competencies_en || []).join('\n'),
     acquired_competencies_ar: (course.acquired_competencies_ar || []).join('\n'),
   };
@@ -252,6 +255,7 @@ export function CourseEditor({ routeParams = {} }) {
       <section className="catalog-panel">
         <h3 style={{ margin: '0 0 4px' }}>{c.skillsTitle}</h3>
         <p className="field-hint" style={{ margin: '0 0 14px' }}>{c.skillsIntro}</p>
+        <Field label={c.certificateTitle} hint={c.certificateTitleHint}><input dir="rtl" maxLength={200} data-testid="certificate-title" value={form.certificate_title_ar} onChange={set('certificate_title_ar')} /></Field>
         <div className="catalog-form-grid two-columns">
           <Field label={c.skillsEn} hint={c.skillsHint}><textarea rows="9" dir="ltr" data-testid="skills-en" value={form.acquired_competencies_en} onChange={set('acquired_competencies_en')} /></Field>
           <Field label={c.skillsAr} hint={c.skillsHint}><textarea rows="9" dir="rtl" data-testid="skills-ar" value={form.acquired_competencies_ar} onChange={set('acquired_competencies_ar')} /></Field>

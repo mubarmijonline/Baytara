@@ -187,8 +187,10 @@ class Certificate(db.Model):
         return name.strip().rstrip(".")
 
     def arabic_course_name(self):
-        """The Arabic title, when the course has one; several are titled in English only."""
-        name = (self.course.title or "").strip().rstrip(".") if self.course else ""
+        """The Arabic name kept for certificates, else the course's own title when that is in
+        Arabic; several are titled in English on the site."""
+        course = self.course
+        name = (course.certificate_title_ar or course.title or "").strip().rstrip(".") if course else ""
         return name if any("\u0621" <= ch <= "\u064a" for ch in name) else None
 
     def instructor_names(self):
