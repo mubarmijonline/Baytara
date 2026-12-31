@@ -6,6 +6,11 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## Planned, milestone 59: In-App Purchase in the iPhone app
+
+See `docs/milestones/59-ios-in-app-purchase.md`: Apple refused the reader model again, so the paid
+courses are sold in the iPhone app too, and website buyers keep watching there.
+
 ## In flight, milestone 58: the exam page on the website
 
 See `docs/milestones/58-exam-page.md`: it crashed for every student once the paper loaded.
