@@ -5,6 +5,7 @@ from flask import Blueprint, current_app, jsonify, request
 from flask_jwt_extended import get_jwt, jwt_required, get_jwt_identity
 
 from ...extensions import db
+from ...models.catalog import loc
 from ...models import (Category, Lesson, User, UserDevice, VideoPlaybackEvent,
                        VideoPlaybackSession, push_notification)
 from ...services.catalog_access import (audience_error, capture_protected, parse_access_types,
@@ -68,6 +69,9 @@ def _public_video_dict(video, user, lang):
     # Kept in the payload for older clients; a phone number no longer gates playback.
     data["requires_phone"] = False
     data["can_play"] = bool(user and allowed)
+    # «المحاضرة الأولى» says little by itself. Published courses only: a draft's name is not out.
+    course = next((c for c in video.courses if c.status == "published"), None)
+    data["course_title"] = loc(course.title, course.title_en, lang) if course else None
     return data
 
 
@@ -118,6 +122,10 @@ def videos():
     if request.args.get("uncategorized") == "1":
         # A vets-only lecture may have no specialty either, and has its own section.
         query = query.filter(Lesson.category_id.is_(None), Lesson.access_type != "vet_free")
+    # The other half of the shelf: what is filed under a specialty. The home page asks for it
+    # so its free lectures never repeat the platform's clips (client, 2026-12-31).
+    if request.args.get("categorized") == "1":
+        query = query.filter(Lesson.category_id.isnot(None))
     category = request.args.get("category")
     if category:
         query = query.join(Category).filter(Category.slug == category)

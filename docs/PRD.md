@@ -289,6 +289,7 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
 - **Content:** courses (create, edit, publish, unpublish, delete; level, certificate flag,
   objectives, acquired clinical competencies in English and Arabic; copy payment link), course content (units, ordering, videos per unit, upload into the
   course to the protected host or link an existing protected-host video by its ID, exam builder),
+  video thumbnails (chosen at upload or any time later; otherwise taken from the video),
   video library (pinning panel "المثبّت في المقدمة", editor, per-video plays and viewers), upload
   to Baytara's own server (free videos only), bundles, paths, categories and hierarchy, library
   articles and books.

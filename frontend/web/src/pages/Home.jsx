@@ -8,6 +8,7 @@ import ResumeCard from '../components/ResumeCard.jsx';
 import { SonarBanner } from '../components/SonarPromo.jsx';
 import CourseCard from '../components/CourseCard.jsx';
 import VideoCard from '../components/VideoCard.jsx';
+import ReelStrip from '../components/ReelStrip.jsx';
 import { LECTURES, LECTURES_PATH, VerifyForLectures } from '../components/VetLectures.jsx';
 import { colors, font, gradients } from '../theme/tokens.js';
 import { auth, isAuthed, useFetch, webapi } from '../lib/api.js';
@@ -201,16 +202,13 @@ function CategoriesSection() {
 // them. Hidden entirely when there are none, so the home page never carries an empty row.
 function PlatformVideosSection() {
   const { t } = useI18n();
-  const { data } = useFetch(() => webapi.videos({ uncategorized: 1, per_page: 4 }), []);
+  const { data } = useFetch(() => webapi.videos({ uncategorized: 1, per_page: 8 }), []);
   const videos = data?.videos || [];
   if (!videos.length) return null;
 
   return (
     <Container className="home-section" style={{ padding: '38px 24px 4px' }}>
-      <SectionHeading title={t('home.platformVideos')} subtitle={t('home.platformVideosSubtitle')} />
-      <Stagger className="grid-3">
-        {videos.map((video) => <VideoCard key={video.id} video={video} />)}
-      </Stagger>
+      <ReelStrip title={t('home.platformVideos')} subtitle={t('home.platformVideosSubtitle')} videos={videos} />
     </Container>
   );
 }
@@ -278,9 +276,13 @@ function VetLecturesSpotlight() {
 
 /* ----------------------------- free videos ----------------------------- */
 
+// The free lectures. The platform's own clips are left out: they are free too, and being
+// pinned they opened this section as well as their own, which read as one section shown twice
+// (client, 2026-12-31).
+
 function FreeVideosSection() {
   const { t } = useI18n();
-  const { data } = useFetch(() => webapi.videos({ access_type: 'free', per_page: 3 }), []);
+  const { data } = useFetch(() => webapi.videos({ access_type: 'free', categorized: 1, per_page: 3 }), []);
   const videos = data?.videos || [];
   if (!videos.length) return null;
 

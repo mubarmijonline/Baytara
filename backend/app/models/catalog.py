@@ -329,6 +329,8 @@ class Lesson(db.Model):
     library_rank = db.Column(db.Integer, index=True)
     duration_minutes = db.Column(db.Integer)
     poster = db.Column(db.String(1000))
+    # The same still at the video's own shape, for an upright one only (a reel).
+    poster_tall = db.Column(db.String(1000))
     vdocipher_video_id = db.Column(db.String(120))
     # Width over height of that video, learned from the provider on first play. NULL: unknown.
     video_aspect = db.Column(db.Float)
@@ -364,6 +366,13 @@ class Lesson(db.Model):
             self.video_aspect = None
         return value
 
+    @validates("poster")
+    def _another_poster(self, _key, value):
+        """A picture somebody chose replaces both."""
+        if value != self.poster:
+            self.poster_tall = None
+        return value
+
     def resolve_course_id(self):
         """Course this video belongs to: direct course_id, else via its legacy module."""
         if self.course_id:
@@ -382,6 +391,7 @@ class Lesson(db.Model):
             "position": self.position,
             "duration_minutes": self.duration_minutes,
             "poster": self.poster,
+            "poster_tall": self.poster_tall,
             **price_fields(self),
             "access_days": self.access_days,
             "access_type": self.access_type,

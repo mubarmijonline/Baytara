@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { catalogErrorCodes, durationLabel, localizedCatalogValue, posterFor } from '../catalog.js';
+import ThumbnailPicker from '../components/ThumbnailPicker.jsx';
 import { confirmDialog, promptDialog } from '../dialog.jsx';
 import { useAdminLanguage } from '../i18n.jsx';
 import { ErrText, Field, catalogErrorText } from '../ui.jsx';
@@ -241,9 +242,11 @@ function AddVideoToCourse({ course, courseId, onAdded, copy, t }) {
   const [phase, setPhase] = useState('');
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
+  const [picture, setPicture] = useState({ poster: '', poster_tall: null });
   const fileRef = useRef(null);
 
   const reset = () => {
+    setPicture({ poster: '', poster_tall: null });
     setTitle(''); setFile(null); setProgress(0); setPhase('');
     setProviderId(''); setFound(null);
     if (fileRef.current) fileRef.current.value = '';
@@ -253,6 +256,7 @@ function AddVideoToCourse({ course, courseId, onAdded, copy, t }) {
   // Everything the catalogue insists on, taken from the course rather than asked again.
   const metadata = (name = title.trim()) => ({
     title: name,
+    ...(picture.poster ? picture : {}),
     category_id: course?.category?.id || null,
     instructor_id: course?.instructor?.id || null,
     // Local storage has no DRM, and the server refuses to play a paid lesson from it
@@ -408,6 +412,9 @@ function AddVideoToCourse({ course, courseId, onAdded, copy, t }) {
                  disabled={working} onChange={(event) => setFile(event.target.files?.[0] || null)} />
         </Field>
       )}
+      <Field label={t('thumb.label')} hint={t('thumb.hint')}>
+        <ThumbnailPicker poster={picture.poster} tall={picture.poster_tall} disabled={working} removable onChange={setPicture} />
+      </Field>
       {working && (
         <div className="course-add-progress">
           <progress max="100" value={phase === 'uploading' ? progress : undefined} />

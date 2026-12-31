@@ -54,6 +54,7 @@ export default function VideoCard({ video }) {
           {video.access_type === 'free' && <span style={{ color: '#176b45', background: '#e8f6ef', padding: '3px 8px', borderRadius: 4, fontSize: 12, fontWeight: 800 }}>{t('common.free')}</span>}
         </div>
         <h3 style={{ margin: 0, fontSize: 15, lineHeight: 1.5, fontWeight: 700, color: colors.ink }}>{video.title}</h3>
+        {video.course_title && <p style={{ margin: '4px 0 0', color: colors.muted, fontSize: 12.5, lineHeight: 1.6, fontWeight: 600 }}>{video.course_title}</p>}
         {video.description && <p style={{ margin: '8px 0 0', color: colors.muted2, fontSize: 12.5, lineHeight: 1.6, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{video.description}</p>}
         {locked && (
           <Link

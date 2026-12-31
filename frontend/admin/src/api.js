@@ -140,6 +140,21 @@ export const api = {
     });
   },
 
+  // A video's thumbnail: { poster, poster_tall }, to be saved on the video.
+  uploadPoster: (file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return fetch(BASE + '/admin/uploads/poster', {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: fd,
+    }).then(async (r) => {
+      const data = (r.headers.get('content-type') || '').includes('json') ? await r.json() : null;
+      if (!r.ok) throw Object.assign(new Error((data && data.error) || 'error'), { status: r.status, data });
+      return data;
+    });
+  },
+
   // self-hosted video: upload a file to our own server (packaged as encrypted HLS)
   videoUpload: (id, file, onProgress) => new Promise((resolve, reject) => {
     const fd = new FormData();

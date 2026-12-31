@@ -184,3 +184,58 @@ def test_a_vets_only_lecture_without_a_specialty_stays_out_of_the_promo_strip(ap
         db.session.commit()
     assert "Lecture" not in _public_titles(client, uncategorized=1)
     assert _public_titles(client, access_type="vet_free") == ["Lecture"]
+
+
+def test_the_two_home_sections_never_share_a_video(app):
+    """The home page's clips and its free lectures (client, 2026-12-31): pinned clips led both."""
+    from app.models import Category, Course, CourseVideo
+    client = app.test_client()
+    category = Category(name="C", slug="c-home")
+    db.session.add(category)
+    db.session.flush()
+    course = Course(title="دورة", slug="k-home", instructor_id=1, category_id=category.id,
+                    status="published", access_type="free")
+    db.session.add(course)
+    db.session.flush()
+    for i in (4, 5):
+        Lesson.query.filter_by(title=f"V{i}").one().category_id = category.id
+    db.session.add(CourseVideo(course_id=course.id, video_id=4, position=0))
+    for rank, i in enumerate((1, 4), start=1):
+        Lesson.query.filter_by(title=f"V{i}").one().library_rank = rank
+    db.session.commit()
+    clips = _public_titles(client, uncategorized=1)
+    lectures = _public_titles(client, categorized=1, access_type="free")
+    assert clips == ["V1", "V3", "V2"] and lectures == ["V4", "V5"]
+    rows = client.get("/api/v1/videos?categorized=1").get_json()["videos"]
+    assert [v["course_title"] for v in rows] == ["دورة", None]
+    course.status = "draft"
+    db.session.commit()
+    assert client.get("/api/v1/videos?categorized=1").get_json()["videos"][0]["course_title"] is None
+
+
+def test_a_poster_somebody_chose_replaces_the_tall_one(app):
+    lesson = Lesson.query.first()
+    lesson.poster = "/a.jpg"
+    lesson.poster_tall = "/tall_a.jpg"
+    db.session.commit()
+    lesson.title = "Renamed"
+    lesson.poster = "/a.jpg"
+    assert lesson.poster_tall == "/tall_a.jpg"
+    lesson.poster = "/chosen.jpg"
+    assert lesson.poster_tall is None
+
+
+@pytest.mark.parametrize("size,upright", [("180x320", True), ("320x180", False)])
+def test_only_an_upright_video_gets_a_tall_picture(tmp_path, size, upright):
+    import shutil
+    import subprocess
+    from PIL import Image
+    from app.services import local_video
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg is not here")
+    clip = tmp_path / "clip.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"color=red:s={size}:d=1", str(clip)], check=True)
+    name = local_video.grab_tall_poster(clip, tmp_path, "tall.jpg")
+    assert name == ("tall.jpg" if upright else None)
+    if upright:
+        assert Image.open(tmp_path / name).size == (180, 320)

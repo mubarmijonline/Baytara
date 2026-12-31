@@ -6,6 +6,7 @@ import { confirmDialog } from '../dialog.jsx';
 import { toast } from '../toast.jsx';
 import { ACCESS_TYPES, localizedCatalogValue, providerReady, usdPayload } from '../catalog.js';
 import VideoFolderTree from '../components/VideoFolderTree.jsx';
+import ThumbnailPicker from '../components/ThumbnailPicker.jsx';
 import VideoSection, { LECTURES } from '../components/VideoSection.jsx';
 import { Field, ErrText, catalogErrorText } from '../ui.jsx';
 import { uploadForm } from '../vdocipher-upload.js';
@@ -15,7 +16,7 @@ const emptyForm = {
   title: '', title_en: '', description: '', description_en: '', duration_minutes: '', category_id: '', instructor_id: '',
   // Free by default: a paid default sent every video nobody changed to VdoCipher (client, 2026-12-21).
   price: '0', price_usd: '', currency: 'EGP', access_days: '', access_type: 'free', status: 'draft', course_ids: [],
-  is_protected: false,
+  is_protected: false, poster: '', poster_tall: null,
 };
 
 function payload(form, includeCourses = false) {
@@ -34,10 +35,15 @@ function payload(form, includeCourses = false) {
 
 function payloadWithProvider(form, provider, includeCourses = false) {
   const catalogPayload = payload(form, includeCourses);
+  // A picture kept on our server was chosen, or cut from the video itself; the host's only
+  // fills an empty place.
+  const ours = (form.poster || '').startsWith('/api/v1/uploads/');
+  const poster = ours ? form.poster : provider?.poster || form.poster || '';
   return {
     ...catalogPayload,
     sync_provider_metadata: true,
-    poster: provider?.poster || form.poster || '',
+    poster,
+    poster_tall: ours ? form.poster_tall || null : null,
     duration_minutes: form.duration_minutes === '' && provider?.duration_seconds
       ? Math.max(1, Math.round(provider.duration_seconds / 60))
       : catalogPayload.duration_minutes,
@@ -117,6 +123,10 @@ function CatalogFields({ form, setForm, categories, instructors, courses, droppe
       <div className="video-form-columns"><Field label={t('video.titleArabic')}><input value={form.title} onChange={set('title')} /></Field><Field label={t('video.titleEnglish')}><input dir="ltr" value={form.title_en} onChange={set('title_en')} /></Field></div>
       <div className="video-form-columns"><Field label={t('video.descriptionArabic')}><textarea value={form.description} onChange={set('description')} /></Field><Field label={t('video.descriptionEnglish')}><textarea dir="ltr" value={form.description_en} onChange={set('description_en')} /></Field></div>
       <div className="video-form-columns"><VideoSection form={form} setForm={setForm} categories={categories} language={language} t={t} /><Field label={t('video.duration')}><input type="number" min="0" value={form.duration_minutes} onChange={set('duration_minutes')} /></Field></div>
+      <Field label={t('thumb.label')} hint={t('thumb.hint')}>
+        <ThumbnailPicker poster={form.poster} tall={form.poster_tall} removable={!form.id}
+          onChange={(picture) => setForm((current) => ({ ...current, ...picture }))} />
+      </Field>
     </FormSection>
 
     <FormSection title={t('video.sectionOwnership')}>

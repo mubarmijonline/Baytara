@@ -6,6 +6,10 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 62: the home page's two free video sections
+
+See `docs/milestones/62-home-video-sections.md`: reels in a strip, lectures in cards, none in both.
+
 ## In flight, milestone 61: certificates
 
 See `docs/milestones/61-certificates.md`: two certificates, two languages, the verification page

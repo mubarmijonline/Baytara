@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom';
 import { Upload } from 'lucide-react';
 import { api } from '../api.js';
 import { ACCESS_TYPES, usdPayload } from '../catalog.js';
+import ThumbnailPicker from '../components/ThumbnailPicker.jsx';
 import VideoSection from '../components/VideoSection.jsx';
 import { Field, ErrText, catalogErrorText } from '../ui.jsx';
 import { useAdminLanguage } from '../i18n.jsx';
@@ -58,6 +59,8 @@ export default function VideoUpload() {
   const [running, setRunning] = useState(false);
   const filesRef = useRef(null);
   const pollRef = useRef(null);
+  // Read while an upload is running, when the row it started from is already out of date.
+  const picturesRef = useRef({});
 
   useEffect(() => { saveQueue(items); }, [items]);
 
@@ -144,6 +147,7 @@ export default function VideoUpload() {
         // An empty <select> is "", and Number("") is 0 -- which the API reads as section
         // zero and refuses with invalid_category. Both optional fields go as null when
         // nothing was picked.
+        const sent = picturesRef.current[item.key];
         const res = await api.videoCreate({
           ...form,
           title: item.title,
@@ -151,9 +155,13 @@ export default function VideoUpload() {
           instructor_id: form.instructor_id ? Number(form.instructor_id) : null,
           price: Number(form.price || 0),
           price_usd: usdPayload(form.price_usd),
+          ...(sent || {}),
         }, { silent: true });
         id = (res.video || res).id;
         patch(item.key, { id });
+        // Chosen while the row was being created.
+        const picked = picturesRef.current[item.key];
+        if (picked && picked !== sent) await api.videoUpdate(id, picked, { silent: true });
       }
       await api.videoUpload(id, item.file, (progress) => patch(item.key, { progress }));
       patch(item.key, { status: 'packaging', progress: 100 });
@@ -209,6 +217,14 @@ export default function VideoUpload() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, form.category_id, form.instructor_id, form.access_type, running]);
 
+  // Any time: before the upload, during it, or once the video is up. The server keeps a chosen
+  // picture over the one it would cut from the video.
+  const choosePicture = async (row, picture) => {
+    picturesRef.current[row.key] = picture;
+    if (row.id) await api.videoUpdate(row.id, picture, { silent: true });
+    patch(row.key, picture);
+  };
+
   const remove = (key) => setItems((rows) => rows.filter((row) => row.key !== key));
   const clearSettled = () => setItems((rows) => rows.filter((row) => !SETTLED.has(row.status)));
 
@@ -258,7 +274,7 @@ export default function VideoUpload() {
           <span>{t('video.captureProtectionHint')}</span>
         </label>
 
-        <Field label={t('videoUpload.file')} hint={`${t('videoUpload.multipleHint')} ${t('videoUpload.autoStart')}`}>
+        <Field label={t('videoUpload.file')} hint={`${t('videoUpload.multipleHint')} ${t('videoUpload.autoStart')} ${t('thumb.uploadHint')}`}>
           <input ref={filesRef} type="file" multiple
                  accept="video/mp4,video/quicktime,video/x-matroska,video/webm"
                  onChange={(e) => addFiles(e.target.files)} />
@@ -293,6 +309,7 @@ export default function VideoUpload() {
                       : <progress className="upload-progress" max="100"
                                   value={row.status === 'ready' ? 100 : row.progress || 0} />}
                     {row.error && <div style={{ color: '#b3261e', fontSize: 12 }}>{row.error}</div>}
+                    <ThumbnailPicker compact poster={row.poster} onChange={(picture) => choosePicture(row, picture)} />
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <span className={`chip chip-${{

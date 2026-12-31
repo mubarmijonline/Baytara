@@ -24,7 +24,7 @@ from ...services.catalog_access import (
 )
 from ...utils import slugify
 from flask_jwt_extended import get_jwt_identity
-from ...services import device_swaps, exam_authoring, exam_import, kashier, promo as promo_service, push, usd_rate, vdocipher_admin, vet_verification
+from ...services import device_swaps, exam_authoring, exam_import, kashier, promo as promo_service, push, usd_rate, vdocipher_admin, vet_verification, video_poster
 from ...services.account_deletion import delete_account
 from ...services.settlement import SETTLED, cancel_enrollment
 from ...services.vdocipher_admin import VdoCipherAdminError
@@ -1064,6 +1064,20 @@ def upload_image():
     return jsonify(url=f"/api/v1/uploads/{name}"), 201
 
 
+@bp.post("/uploads/poster")
+@require_role("admin")
+def upload_poster():
+    """A video's thumbnail, chosen by hand. Returns both shapes for the caller to save on the
+    video: `poster`, and `poster_tall` when the picture is upright."""
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify(error="file_required"), 400
+    try:
+        return jsonify(**video_poster.store(f.stream, current_app.config["UPLOAD_IMAGE_DIR"])), 201
+    except video_poster.PosterError as exc:
+        return jsonify(error=str(exc)), 413 if str(exc) == "file_too_large" else 415
+
+
 # ------------------------------ self-hosted video upload ------------------------------
 
 VIDEO_TYPES = {"video/mp4", "video/quicktime", "video/x-matroska", "video/webm", "video/x-msvideo"}
@@ -1086,10 +1100,19 @@ def _package_local_video(app, lesson_id, source_path):
             # A thumbnail from the video itself, so a self-hosted upload does not sit in
             # the library behind the branded placeholder. It goes to the public image
             # folder: the poster is not secret, unlike the segments beside it.
+            #
+            # Read again on both sides of the cutting: packaging takes minutes, and somebody may
+            # have chosen a picture meanwhile. Theirs stays.
+            db.session.refresh(lesson, ["poster"])
             if not lesson.poster:
                 name = f"video_{lesson_id}_{uuid.uuid4().hex[:8]}.jpg"
-                if local_video.grab_poster(source_path, app.config["UPLOAD_IMAGE_DIR"], name):
+                folder = app.config["UPLOAD_IMAGE_DIR"]
+                cut = local_video.grab_poster(source_path, folder, name)
+                tall = local_video.grab_tall_poster(source_path, folder, f"tall_{name}") if cut else None
+                db.session.refresh(lesson, ["poster"])
+                if cut and not lesson.poster:
                     lesson.poster = f"/api/v1/uploads/{name}"
+                    lesson.poster_tall = f"/api/v1/uploads/{tall}" if tall else None
             lesson.local_status = "ready"
             lesson.local_error = None
         except Exception as exc:  # noqa: BLE001 - the reason belongs in the admin UI
@@ -1974,7 +1997,7 @@ def video_create():
         price=catalog["price"], price_usd=catalog["price_usd"], currency=catalog["currency"],
         access_days=catalog["access_days"], access_type=catalog["access_type"], status=catalog["status"],
         duration_minutes=d.get("duration_minutes"),
-        poster=d.get("poster") or None,
+        poster=d.get("poster") or None, poster_tall=d.get("poster_tall") or None,
         vdocipher_video_id=provider_id,
         is_protected=d.get("is_protected", access_is_paid(catalog["access_type"])),
     )
@@ -2012,7 +2035,7 @@ def video_update(vid):
         duplicate = Lesson.query.filter(Lesson.vdocipher_video_id == provider_id, Lesson.id != l.id).first() if provider_id else None
         if duplicate:
             return jsonify(error="duplicate_video"), 409
-    for f in ("title", "title_en", "description", "description_en", "duration_minutes", "poster", "vdocipher_video_id", "is_protected"):
+    for f in ("title", "title_en", "description", "description_en", "duration_minutes", "poster", "poster_tall", "vdocipher_video_id", "is_protected"):
         if f in d:
             setattr(l, f, (d[f] or None) if f == "vdocipher_video_id" else d[f])
     for f in ("price", "price_usd", "currency", "category_id", "instructor_id", "access_days", "access_type", "status"):
@@ -2328,7 +2351,8 @@ def vdocipher_import():
             provider_video = vdocipher_admin.get_video(d["video_id"])
         except VdoCipherAdminError as e:
             return _vdocipher_error(e)
-        d["poster"] = provider_video.get("poster") or d.get("poster") or None
+        if not video_poster.chosen(d.get("poster")):
+            d["poster"] = provider_video.get("poster") or d.get("poster") or None
         if d.get("duration_minutes") is None and provider_video.get("duration_seconds"):
             d["duration_minutes"] = max(1, round(provider_video["duration_seconds"] / 60))
     course_ids = d.get("course_ids")
@@ -2347,7 +2371,7 @@ def vdocipher_import():
             validate_video_bundle_compatibility(existing, access_type=catalog["access_type"])
             for field in ("category_id", "price", "price_usd", "currency", "access_days", "access_type", "status"):
                 setattr(existing, field, catalog[field])
-            for field in ("title", "title_en", "description", "description_en", "duration_minutes", "poster"):
+            for field in ("title", "title_en", "description", "description_en", "duration_minutes", "poster", "poster_tall"):
                 if field in d:
                     setattr(existing, field, d[field])
             add_video_courses(existing, course_ids)
@@ -2379,7 +2403,7 @@ def vdocipher_import():
         price=catalog["price"], price_usd=catalog["price_usd"], currency=catalog["currency"],
         access_days=catalog["access_days"], access_type=catalog["access_type"], status=catalog["status"],
         duration_minutes=d.get("duration_minutes"),
-        poster=d.get("poster") or None,
+        poster=d.get("poster") or None, poster_tall=d.get("poster_tall") or None,
         vdocipher_video_id=d["video_id"],
         # Capture protection follows the access type, as it does everywhere else that
         # creates a video. It was hardcoded True here, so every VdoCipher import came out

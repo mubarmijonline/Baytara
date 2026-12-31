@@ -1,7 +1,7 @@
 /* @vitest-environment jsdom */
 
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { BrowserRouter } from 'react-router-dom';
 import App from '../App.jsx';
@@ -113,4 +113,16 @@ it('shows the real resume point and learner counters when signed in', async () =
   expect(screen.getByText('7')).toBeVisible();
   expect(screen.getByRole('link', { name: /Artificial insemination/ }))
     .toHaveAttribute('href', '/learn/repro/42');
+});
+
+it('asks for the clips and for the free lectures as two lists that cannot overlap', async () => {
+  mockApi();
+  renderHome();
+  await waitFor(() => {
+    const asked = fetch.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('/videos?'));
+    expect(asked.some((url) => url.includes('uncategorized=1'))).toBe(true);
+    const lectures = asked.filter((url) => /access_type=free(&|$)/.test(url));
+    expect(lectures.length).toBeGreaterThan(0);
+    expect(lectures.every((url) => /[?&]categorized=1/.test(url))).toBe(true);
+  });
 });

@@ -10,6 +10,7 @@ in the clear over HTTPS, so a determined viewer can decrypt the stream, and the 
 capturable in every browser. It is a real barrier to casual copying and to hotlinking; it is
 not a substitute for Widevine/FairPlay. See docs/SELF_HOSTED_VIDEO.md.
 """
+import json
 import os
 import secrets
 import shutil
@@ -196,6 +197,38 @@ POSTER_FILTER = (
     "scale=854:480:force_original_aspect_ratio=decrease,"
     "pad=854:480:(ow-iw)/2:(oh-ih)/2:color=0x141E42"
 )
+
+
+def is_upright(path):
+    """Whether the picture is taller than it is wide, as it is shown: phones store an upright
+    clip lying down with a note to turn it."""
+    try:
+        out = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+             "stream=width,height:stream_side_data=rotation", "-of", "json", str(path)],
+            check=True, capture_output=True, timeout=60).stdout
+        stream = json.loads(out)["streams"][0]
+        turned = any(abs(int(float(d.get("rotation", 0)))) % 180 == 90 for d in stream.get("side_data_list", []))
+        return (stream["width"] > stream["height"]) if turned else (stream["height"] > stream["width"])
+    except Exception:  # noqa: BLE001 - cosmetic, like the poster itself
+        return False
+
+
+def grab_tall_poster(source_path, target_dir, name):
+    """The still of an upright video without the navy bars. None for a wide one."""
+    if not is_upright(source_path):
+        return None
+    poster = Path(target_dir) / name
+    for seek in (["-ss", "3"], []):
+        try:
+            subprocess.run(["ffmpeg", "-v", "error", "-y", *seek, "-i", str(source_path), "-frames:v", "1",
+                            "-vf", "scale=-2:'min(960,ih)'", "-q:v", "3", str(poster)],
+                           check=True, capture_output=True, timeout=120)
+        except Exception:  # noqa: BLE001
+            continue
+        if poster.exists() and poster.stat().st_size:
+            return poster.name
+    return None
 
 
 def grab_poster(source_path, target_dir, name="poster.jpg"):
