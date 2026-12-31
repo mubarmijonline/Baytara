@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Play } from 'lucide-react';
+import { LockKeyhole, Play } from 'lucide-react';
 import { colors } from '../theme/tokens.js';
 import { useI18n } from '../lib/i18n.jsx';
 import { isAuthed } from '../lib/api.js';
@@ -32,11 +32,7 @@ export default function VideoCard({ video }) {
         <span style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
           <span style={{ width: 52, height: 52, borderRadius: '50%', background: colors.utilityBar, display: 'grid', placeItems: 'center', boxShadow: '0 5px 18px rgba(0,0,0,.22)', color: '#fff', fontWeight: 900 }}>
             {locked ? (
-              <span
-                className="video-status-icon video-status-icon-unlock"
-                role="img"
-                aria-label={`${t('video.unlockToWatch')} ${video.title}`}
-              />
+              <LockKeyhole size={22} strokeWidth={2.1} color="#fff" role="img" aria-label={`${t('video.unlockToWatch')} ${video.title}`} />
             ) : (
               <Play size={20} fill="#fff" color="#fff" aria-hidden="true" />
             )}

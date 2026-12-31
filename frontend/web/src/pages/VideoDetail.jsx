@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { LockKeyhole } from 'lucide-react';
 import { Container } from '../components/Primitives.jsx';
 import { auth, isAuthed, useFetch, webapi } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
@@ -94,7 +95,7 @@ export default function VideoDetail() {
                   <div className="video-access-veil">
                     <div className="video-access-card">
                       <div className="video-access-icon">
-                        <span className="video-status-icon video-status-icon-unlock" role="img" aria-label={`${t('video.unlockToWatch')} ${video.title}`} />
+                        <LockKeyhole size={26} strokeWidth={2.1} color={colors.accent} role="img" aria-label={`${t('video.unlockToWatch')} ${video.title}`} />
                       </div>
                       {(() => {
                         const gate = anonymous ? 'account'

@@ -414,9 +414,6 @@ select:focus { outline: none; border-color: #3048A0; box-shadow: 0 0 0 3px #eef2
   .catalog-search button { width: 100%; }
 }
 .video-detail-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(260px, .75fr); gap: 34px; align-items: start; }
-.video-status-icon { position: relative; display: inline-block; width: 22px; height: 22px; color: #3048A0; }
-.video-status-icon::before { content: ""; position: absolute; inset-inline-start: 4px; bottom: 2px; width: 15px; height: 12px; border: 2px solid currentColor; border-radius: 3px; background: transparent; }
-.video-status-icon::after { content: ""; position: absolute; width: 10px; height: 10px; border: 2px solid currentColor; border-bottom: 0; border-radius: 10px 10px 0 0; top: 0; inset-inline-start: 2px; transform: rotate(-22deg); transform-origin: bottom center; }
 .video-touch-target { -webkit-tap-highlight-color: rgba(255,255,255,.18); touch-action: manipulation; }
 /* Video player box. 16:9 while it holds a player or poster; when the viewer has no
    access the card decides the height instead, so its button is never clipped on a phone. */
