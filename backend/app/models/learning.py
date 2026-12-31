@@ -191,6 +191,10 @@ class Certificate(db.Model):
         name = (self.course.title or "").strip().rstrip(".") if self.course else ""
         return name if any("\u0621" <= ch <= "\u064a" for ch in name) else None
 
+    def instructor_names(self):
+        teacher = self.course.instructor if self.course else None
+        return {"ar": teacher.name, "en": teacher.localized_name("en")} if teacher else None
+
     def details(self, lang="ar"):
         """Everything the verification page shows. Public, so nothing here identifies the
         account beyond the name on the certificate itself."""
@@ -198,7 +202,6 @@ class Certificate(db.Model):
 
         attempt = self.exam_pass()
         course = self.course
-        teacher = course.instructor if course else None
         return {
             **self.to_dict(lang),
             "names": certificate_names(self.user),
@@ -207,7 +210,7 @@ class Certificate(db.Model):
             "course_name": self.course_name(),
             "course_name_ar": self.arabic_course_name(),
             "score_percent": attempt.score_percent if attempt else None,
-            "instructor": {"ar": teacher.name, "en": teacher.localized_name("en")} if teacher else None,
+            "instructor": self.instructor_names(),
             "competencies": {"en": (course.acquired_competencies_en or []) if course else [],
                              "ar": (course.acquired_competencies_ar or []) if course else []},
         }

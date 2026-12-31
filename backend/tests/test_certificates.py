@@ -156,6 +156,7 @@ def test_what_is_written_on_it(app, monkeypatch):
     monkeypatch.setattr(certificate_sheet, "render", lambda sheet, kind, lang: seen.update(sheet, lang=lang) or b"x")
     issued(app, title_en="Cases in Cattle")
     app.test_client().get("/api/v1/certificates/BT-TEST000001/sheet.png")
+    assert seen["teacher"] == {"ar": "S", "en": "S"}
     assert seen["lang"] == "ar" and seen["passed"] is False and seen["course"] == "Cases in Cattle"
     assert seen["url"].endswith("/certificates/BT-TEST000001")
     # 22:30 in London is already the next day in Cairo.
@@ -163,6 +164,20 @@ def test_what_is_written_on_it(app, monkeypatch):
     assert certificate_sheet.english_date(seen["issued_at"]) == "1 January 2027"
     app.test_client().get("/api/v1/certificates/BT-TEST000001/sheet.png?lang=en")
     assert seen["lang"] == "en"
+
+
+def test_each_version_prints_the_competencies_in_its_own_language(app, monkeypatch):
+    seen = []
+    monkeypatch.setattr(certificate_sheet, "render", lambda sheet, kind, lang: seen.append(sheet["skills"]) or b"x")
+    issued(app, acquired_competencies_en=["Basics: x"], acquired_competencies_ar=["أساسيات: س"])
+    get = app.test_client().get
+    get("/api/v1/certificates/BT-TEST000001/sheet.png?lang=ar")
+    get("/api/v1/certificates/BT-TEST000001/sheet.png?lang=en")
+    assert seen == [["أساسيات: س"], ["Basics: x"]]
+    Course.query.one().acquired_competencies_ar = None
+    db.session.commit()
+    get("/api/v1/certificates/BT-TEST000001/sheet.png?lang=ar")
+    assert seen[-1] == ["Basics: x"]
 
 
 def test_only_the_names_of_the_competencies_are_printed():
@@ -179,7 +194,9 @@ def test_nothing_runs_over_the_frame_however_much_there_is(passed, art, count):
             "passed": passed, "names": {"ar": "د. " + "عبد الرحمن " * 9, "en": "Dr. " + "Abdelrahman " * 7},
             "course": "A Very Long Course Title About Reproductive Ultrasonography " * 2,
             "course_ar": "خريطة التعامل المنهجي مع الحالات المرضية في الأبقار " * 2,
-            "skills": ["Gestational Abnormalities & Postpartum Monitoring of the Whole Herd and Its Records: more"] * count,
+            "skills": (["متابعة حالات الحمل غير الطبيعية وما بعد الولادة في القطيع كله وسجلاته بالتفصيل: كذا"] if lang == "ar" else
+                       ["Gestational Abnormalities & Postpartum Monitoring of the Whole Herd and Its Records: more"]) * count,
+            "teacher": {"ar": "الأستاذ الدكتور " + "عبد الرحمن " * 9, "en": "Professor Dr. " + "Abdelrahman " * 9},
             "serial": "BT-0000000000", "issued_at": datetime(2026, 9, 30), "url": "https://baytara.app/x"}, lang)
         blank = Image.open(certificate_sheet.ASSETS / art).convert("RGB")
         # The frame and the seals are exactly as they were.

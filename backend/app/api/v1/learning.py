@@ -419,6 +419,14 @@ def verify_certificate(serial):
 SHEET_TYPES = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg"}
 
 
+def _printed_skills(course, lang):
+    """Each version in its own language; the other one when that is all the course has."""
+    if not course:
+        return []
+    ar, en = course.acquired_competencies_ar, course.acquired_competencies_en
+    return (en or ar) if lang == "en" else (ar or en)
+
+
 @bp.get("/certificates/<serial>/sheet.<kind>")
 def certificate_file(serial, kind):
     """The certificate itself: jpg to look at, png and pdf to keep (?download=1 names the
@@ -434,9 +442,8 @@ def certificate_file(serial, kind):
     body = certificate_sheet.render({
         "passed": certificate.passed_exam(), "names": certificate_names(certificate.user),
         "course": certificate.course_name(), "course_ar": certificate.arabic_course_name(),
-        # In English on both versions (client, 2026-12-31): the Arabic one is for want of it.
-        "skills": certificate.course and (certificate.course.acquired_competencies_en
-                                          or certificate.course.acquired_competencies_ar),
+        "teacher": certificate.instructor_names(),
+        "skills": _printed_skills(certificate.course, lang),
         "serial": certificate.serial, "issued_at": issued,
         "url": f"{(current_app.config.get('SITE_URL') or '').rstrip('/')}/certificates/{serial}",
     }, kind, lang)

@@ -224,7 +224,7 @@ What verification unlocks, by access tier:
   (navy and gold) when an exam was passed and «شهادة إتمام» (light, ruled in blue) when the course
   has none, and each says what it was awarded for: passing the final exam, or full attendance.
   It downloads as PDF or as a picture, in a mainly Arabic and a mainly English version, with the
-  course's clinical competencies, the reference, the date and a QR code to its verification page.
+  course's clinical competencies in that version's language, the instructor, the reference, the date and a QR code to its verification page.
 - **Free courses** that offer a certificate give the completion one to a signed-in learner who
   watched every lecture to the end. The course page says so and shows how near they are.
 - **Names:** the learner may give the Arabic and the English spelling. «د.» / "Dr." is added only

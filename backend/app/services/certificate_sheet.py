@@ -38,14 +38,14 @@ LOOKS = {  # by whether an exam was passed
 }
 WORDS = {
     "ar": {True: ("شهادة اجتياز", "لاجتياز اختبار دورة"), False: ("شهادة إتمام", "لإتمام دورة"),
-           "to": "تُمنح هذه الشهادة إلى", "date": "تاريخ الإصدار", "serial": "رقم الشهادة", "basis": "أساس المنح",
+           "to": "تُمنح هذه الشهادة إلى", "teacher": "المحاضر", "date": "تاريخ الإصدار", "serial": "رقم الشهادة", "basis": "أساس المنح",
            # What it was given for, said as a fact beside the date rather than as a footnote.
            "more": "و{n} مهارات أخرى مذكورة في صفحة التحقق",
            "given": {True: "اجتياز الاختبار النهائي", False: "حضور جميع المحاضرات"},
            "skills": "المهارات الإكلينيكية المكتسبة", "scan": "امسح الرمز للتأكد من صحة الشهادة"},
     "en": {True: ("Certificate of Achievement", "for passing the final exam of"),
            False: ("Certificate of Completion", "for completing the course"),
-           "to": "This certificate is awarded to", "date": "Date of issue", "serial": "Certificate No.", "basis": "Awarded for",
+           "to": "This certificate is awarded to", "teacher": "Instructor", "date": "Date of issue", "serial": "Certificate No.", "basis": "Awarded for",
            "more": "and {n} more, listed on the verification page",
            "given": {True: "Passing the final exam", False: "Full course attendance"},
            "skills": "Acquired Clinical Competencies", "scan": "Scan to verify this certificate"},
@@ -168,11 +168,18 @@ def _skills(d, top, bottom, words, items, look):
         d.line((W / 2 + sign * half, y, W / 2 + sign * (half + 250), y), fill=look["title"], width=2)
     y += 62 + step / 2
 
-    # One left edge to a column, and the whole block centred.
+    # One edge to a column, on the side the list is read from, and the whole block centred.
+    # An Arabic list starts from the right: its dots, its text and its first column.
+    arabic = all(ARABIC.search(t) for t in items)
     pitch = widest + dot + gutter
     x0 = W / 2 - (pitch * columns - gutter) / 2
     for k, item in enumerate(items):
         x, line = x0 + pitch * (k // rows), y + step * (k % rows)
+        if arabic:
+            x = W - x
+            d.ellipse((x - 14, line - 7, x, line + 7), fill=look["title"])
+            d.text((x - dot, line), item, font=font, fill=look["name"], anchor="rm", direction="rtl")
+            continue
         d.ellipse((x, line - 7, x + 14, line + 7), fill=look["title"])
         d.text((x + dot, line), item, font=font, fill=look["name"], anchor="lm",
                direction="rtl" if ARABIC.search(item) and not re.search("[A-Za-z]", item) else "ltr")
@@ -182,6 +189,25 @@ def _skills(d, top, bottom, words, items, look):
             text = text.replace("مهارات أخرى", "مهارة أخرى")
         d.text((W / 2, y + step * rows + 14), text, font=_font("thmanyahsans", "Regular", 42), fill=look["soft"],
                anchor="mm", direction="rtl" if ARABIC.search(text) else "ltr")
+
+
+def _teacher(d, y, caption, name, look, rtl, size):
+    """«المحاضر: ...» on one centred line, the caption quieter than the name. Returns its end."""
+    sans = "thmanyahsans"
+    while True:
+        quiet, strong = _font(sans, "Regular", size), _font(sans, "Bold", size)
+        parts = d.textlength(caption, font=quiet), d.textlength(name, font=strong)
+        if sum(parts) + 24 <= TEXT_WIDTH or size <= 40:
+            break
+        size -= 2
+    name = _shortened(d, name, strong, TEXT_WIDTH - parts[0] - 24)
+    half = (parts[0] + 24 + d.textlength(name, font=strong)) / 2
+    line, side = y + size * 0.7, 1 if rtl else -1
+    d.text((W / 2 + side * half, line), caption, font=quiet, fill=look["soft"], anchor="rm" if rtl else "lm",
+           direction="rtl" if rtl else "ltr")
+    d.text((W / 2 - side * half, line), name, font=strong, fill=look["name"], anchor="lm" if rtl else "rm",
+           direction="rtl" if ARABIC.search(name) else "ltr")
+    return y + size * 1.4
 
 
 def _spaced(d, x, y, text, font, gap, fill):
@@ -220,7 +246,7 @@ def _record(d, y, cells, look, lang):
 
 
 def draw(sheet, lang="ar"):
-    """`sheet`: passed, names {ar, en}, course, course_ar, skills, serial, issued_at, url."""
+    """`sheet`: passed, names {ar, en}, course, course_ar, teacher {ar, en}, skills, serial, issued_at, url."""
     look, words, passed = LOOKS[bool(sheet["passed"])], WORDS[lang], bool(sheet["passed"])
     with Image.open(ASSETS / look["art"]) as art:
         image = art.convert("RGB")
@@ -255,8 +281,11 @@ def draw(sheet, lang="ar"):
     y = _block(d, y + 14, course, serif, "Bold", size, look["course"], lead=1.2, max_lines=3, smallest=66)
     if lang == "ar" and local and local != sheet["course"]:
         y = _block(d, y + 8, local, sans, "Medium", 58 if tight else 68, look["name"], lead=1.4, max_lines=2, smallest=46)
+    teacher = (sheet.get("teacher") or {}).get(lang)
+    if teacher:
+        y = _teacher(d, y + 16, words["teacher"] + ":", teacher, look, lang == "ar", 58 if tight else 68)
     if skills:
-        _skills(d, y + 30, 2385, words, skills, look)
+        _skills(d, y + 26, 2385, words, skills, look)
 
     date = arabic_date(sheet["issued_at"]) if lang == "ar" else english_date(sheet["issued_at"])
     _record(d, 2500, [(words["date"], date), (words["basis"], words["given"][passed]),

@@ -21,8 +21,9 @@ free course.
 - **Which one** is decided by whether the learner passed an exam for it, not by whether the course
   has an exam today, so a certificate never changes its meaning later. The score shown is that of
   the first pass, the sitting the issue date belongs to.
-- **Two versions**, mainly Arabic and mainly English. The competencies are in English on both (the
-  client's preference) and the page opens on English.
+- **Two versions**, mainly Arabic and mainly English. Each prints the competencies in its own
+  language. The client first wanted them in English on the Arabic certificate; that was before
+  there were two. The page behind the QR code still opens on English, as asked.
 - **Any number of competencies.** One column to six, two to twelve; beyond that the certificate
   names ten and says how many more the page lists.
 - **"Dr."** only for verified veterinarians: the page is what an employer checks it against.
