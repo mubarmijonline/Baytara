@@ -12,7 +12,7 @@ import { useSiteSettings } from '../lib/site-settings.jsx';
 // ponytail: the text lives here rather than in site_settings — a legal document
 // nobody edits weekly does not need an admin editor, a settings schema, and a
 // migration. Move it into settings the first time someone asks to edit it.
-const UPDATED = { ar: '30 ديسمبر 2026', en: '30 December 2026' };
+const UPDATED = { ar: '31 ديسمبر 2026', en: '31 December 2026' };
 
 const DOC = {
   ar: [
@@ -52,6 +52,7 @@ const DOC = {
         'جوجل: تسجيل الدخول بحساب جوجل، وقراءة صور إيصالات إنستاباي آلياً.',
         'VdoCipher: بثّ الفيديو المحمي بتقنية DRM.',
         'بوابة الدفع الإلكتروني: تنفيذ الدفع بالبطاقة والمحافظ.',
+        'OneSignal وFirebase من جوجل: توصيل إشعارات الموبايل لمستخدمي تطبيق بيطرة. يصلهما معرّف جهازك للإشعارات ونوعه ولغته، ومعرّف مشفّر لحسابك، ونص الإشعار. لا نرسل إليهما اسمك أو بريدك أو رقم هاتفك كبيانات حساب. لإيقافها: اقفل إشعارات بيطرة من إعدادات الموبايل، وعند تسجيل الخروج ينفصل جهازك عن حسابك.',
         'ميتا (فيسبوك وإنستجرام): نستخدم Meta Pixel وConversions API على الموقع لقياس نتائج إعلاناتنا وتحسينها. نرسل إلى ميتا الصفحات التي تزورها، وأحداثاً مثل إنشاء الحساب وبدء درس مجاني وبدء الدفع والشراء وقيمته، ومعها عنوان IP ووصف المتصفح ومعرّفات ملفات الارتباط الخاصة بميتا، وبصمة مشفّرة (SHA-256) لبريدك ورقم هاتفك ومعرّف حسابك.',
         'لا نرسل إلى ميتا كلمة المرور، ولا بيانات البطاقة، ولا مستندات التوثيق. ولا يعمل هذا القياس داخل تطبيق بيطرة.',
         'لإيقافه: فعّل Global Privacy Control في متصفحك، أو غيّر تفضيلات الإعلانات من إعدادات حسابك على فيسبوك.',
@@ -133,6 +134,7 @@ const DOC = {
         'Google: Sign in with Google, and automatic reading of InstaPay receipt images.',
         'VdoCipher: DRM-protected video delivery.',
         'Payment gateway: card and wallet payments.',
+        'OneSignal and Google Firebase: delivering phone notifications to people who use the Baytara app. They receive your device notification identifier, its type and language, a coded identifier for your account, and the text of the notification. We do not give them your name, email or phone number as account details. To stop it, turn off Baytara notifications in your phone settings; signing out detaches your phone from your account.',
         'Meta (Facebook and Instagram): on the website we use Meta Pixel and the Conversions API to measure and improve our advertising. We send Meta the pages you visit and events such as creating an account, starting a free lesson, starting a payment, and a purchase and its value, with your IP address, browser description and Meta cookie identifiers, and a SHA-256 hash of your email, phone number and account id.',
         'We never send Meta your password, card details or verification documents. This measurement does not run in the Baytara app.',
         'To stop it: turn on Global Privacy Control in your browser, or change your ad preferences in your Facebook account settings.',

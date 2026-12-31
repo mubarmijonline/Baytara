@@ -10,6 +10,8 @@ something real.
 
 ## Notifications are a poll, and that is a product limitation
 
+> Superseded by milestone 60: phone notifications exist. The poll stays for the list.
+
 **There is no push infrastructure.** No FCM, no APNs, nothing server-side that could send
 one. Adding it is a backend change that has to be agreed separately, so the app polls every
 60 seconds, exactly as the website's header bell does

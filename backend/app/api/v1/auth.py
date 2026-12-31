@@ -17,7 +17,7 @@ from flask_jwt_extended import (
 from ...extensions import db
 from ...models import Category, DeviceSwapRequest, User, UserDevice, push_notification
 from ...security import hash_password, verify_password
-from ...services import attempts, device_swaps, meta_events
+from ...services import attempts, certificate_names, device_swaps, meta_events, push
 from ...services.google_auth import GoogleAuthError, verify_id_token
 from ...services.phone import normalize_mobile
 from ...services.vet_card import only_digits, parse_national_id
@@ -298,6 +298,7 @@ def _device_limit_response(user: User):
 
 def _user_json(user: User):
     return {"id": user.id, "name": user.name, "email": user.email, "phone": user.phone,
+            "name_ar": user.name_ar, "name_en": user.name_en,
             "role": user.role, "locale": user.locale, "is_baytarian": user.is_baytarian,
             "is_vet_student": user.is_vet_student,
             "headline": user.headline, "bio": user.bio, "location": user.location,
@@ -314,12 +315,14 @@ def _user_json(user: User):
             # Whether a password must be re-entered to close the account.
             "has_password": bool(user.password_hash),
             "has_google": bool(user.google_sub),
+            # The address this account's phones register for notifications (services/push.py).
+            "push_id": push.push_id(user),
             "created_at": user.created_at.isoformat() if user.created_at else None}
 
 
 # What a learner may change about themselves, and how long each may be. Role,
 # email and verification are deliberately absent — those are not self-service.
-EDITABLE_PROFILE_FIELDS = {"name": 120, "headline": 200, "location": 120, "bio": 4000}
+EDITABLE_PROFILE_FIELDS = {"name": 120, "name_ar": 120, "name_en": 120, "headline": 200, "location": 120, "bio": 4000}
 
 
 @bp.post("/register")
@@ -548,6 +551,11 @@ def update_profile():
         cleaned = value.strip()
         if field == "name" and not cleaned:
             errors[field] = ["required"]      # an account with no name breaks the watermark too
+            continue
+        # Printed on certificates as the Arabic and the English spelling, so each has to be one.
+        script = {"name_ar": certificate_names.ARABIC, "name_en": certificate_names.LATIN}.get(field)
+        if script and cleaned and not certificate_names.spelled(cleaned, script):
+            errors[field] = ["wrong_alphabet"]
             continue
         setattr(user, field, cleaned or None)
     if errors:

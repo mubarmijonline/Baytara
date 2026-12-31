@@ -1,7 +1,7 @@
 import io
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
-import qrcode
 from flask import Blueprint, Response, current_app, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
 
@@ -14,10 +14,14 @@ from ...models import (
 from ...models.catalog import loc
 from ...models.video_monitoring import VideoPlaybackSession
 from ...utils import req_lang
-from ...services import exam_paper
+from ...services import brand_qr, certificate_sheet, exam_paper
+from ...services.certificate_names import certificate_names
+from ...services.lesson_completion import free_course_progress
 from .courses import course_for
 
 bp = Blueprint("learning", __name__)
+
+CAIRO = ZoneInfo("Africa/Cairo")  # the day printed on a certificate is the learner's day
 
 # A watch only counts once the viewer actually got a stream; refusals and provider
 # outages are not learning activity.
@@ -156,6 +160,21 @@ def my_learning_summary():
     return jsonify(**learning_summary(_uid(), lang=req_lang()))
 
 
+def _free_progress(course):
+    """How near this viewer is to a free course's certificate. Its own key, because every
+    client reads the fields beside it as the progress of an enrollment."""
+    if course.is_paid() or not course.has_certificate:
+        return {}
+    exam = CourseExam.query.filter_by(course_id=course.id).first()
+    if exam and exam.is_live():
+        return {}
+    done, total = free_course_progress(_uid(), course)
+    held = Certificate.query.filter_by(user_id=_uid(), course_id=course.id).first()
+    return {"free_certificate": {"completed": len(done), "total": total,
+                                 "percent": round(len(done) / total * 100) if total else 0,
+                                 "serial": held.serial if held else None}}
+
+
 @bp.get("/progress")
 @jwt_required()
 def get_progress():
@@ -166,7 +185,7 @@ def get_progress():
         return jsonify(error="course_not_found"), 404
     enr = Enrollment.query.filter_by(user_id=_uid(), course_id=course.id, status="active").first()
     if not enr:
-        return jsonify(enrolled=False, lessons={}, percent=0)
+        return jsonify(enrolled=False, lessons={}, percent=0, **_free_progress(course))
     lessons = {
         p.lesson_id: {"completed": p.completed_at is not None, "watched_seconds": p.watched_seconds or 0}
         for p in enr.progress
@@ -388,12 +407,45 @@ def my_certificates():
 
 @bp.get("/certificates/<serial>")
 def verify_certificate(serial):
-    """Public: anyone holding the serial can confirm the certificate is real. It
-    exposes the learner's name and the course, and nothing else about the account."""
+    """Public: anyone holding the serial can confirm the certificate is real, and see what
+    it is worth: the score, the date, who taught it and what it covers. It names the learner
+    and says nothing else about the account."""
     certificate = Certificate.query.filter_by(serial=serial).first()
     if not certificate:
         return jsonify(error="not_found"), 404
-    return jsonify(certificate=certificate.to_dict(req_lang()), valid=True)
+    return jsonify(certificate=certificate.details(req_lang()), valid=True)
+
+
+SHEET_TYPES = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg"}
+
+
+@bp.get("/certificates/<serial>/sheet.<kind>")
+def certificate_file(serial, kind):
+    """The certificate itself: jpg to look at, png and pdf to keep (?download=1 names the
+    file), in the mainly Arabic version or, with ?lang=en, the mainly English one. Public by
+    its serial, like the page that shows it."""
+    # Not req_lang(): a link has to give everybody the same sheet, whatever their browser speaks.
+    lang = "en" if request.args.get("lang") == "en" else "ar"
+    certificate = Certificate.query.filter_by(serial=serial).first()
+    if not certificate or kind not in SHEET_TYPES:
+        return jsonify(error="not_found"), 404
+    issued = certificate.issued_at or datetime.now(timezone.utc)
+    issued = (issued if issued.tzinfo else issued.replace(tzinfo=timezone.utc)).astimezone(CAIRO)
+    body = certificate_sheet.render({
+        "passed": certificate.passed_exam(), "names": certificate_names(certificate.user),
+        "course": certificate.course_name(), "course_ar": certificate.arabic_course_name(),
+        # In English on both versions (client, 2026-12-31): the Arabic one is for want of it.
+        "skills": certificate.course and (certificate.course.acquired_competencies_en
+                                          or certificate.course.acquired_competencies_ar),
+        "serial": certificate.serial, "issued_at": issued,
+        "url": f"{(current_app.config.get('SITE_URL') or '').rstrip('/')}/certificates/{serial}",
+    }, kind, lang)
+    # A name can still be corrected, and the next look should show it. Private, because the
+    # proxy in front of us keeps pictures and PDFs for hours when it is allowed to.
+    headers = {"Cache-Control": "private, max-age=60"}
+    if request.args.get("download"):
+        headers["Content-Disposition"] = f'attachment; filename="Baytara-{certificate.serial}-{lang}.{kind}"'
+    return Response(body, mimetype=SHEET_TYPES[kind], headers=headers)
 
 
 @bp.get("/completion-certificates/<serial>")
@@ -423,13 +475,7 @@ def certificate_qr(serial):
         return jsonify(error="not_found"), 404
 
     site = (current_app.config.get("SITE_URL") or "").rstrip("/")
-    code = qrcode.QRCode(
-        error_correction=qrcode.constants.ERROR_CORRECT_M,   # readable through a print smudge
-        box_size=8, border=2,
-    )
-    code.add_data(f"{site}/certificates/{serial}")
-    code.make(fit=True)
-    image = code.make_image(fill_color="#0D1430", back_color="white")   # brand navy on white
+    image = brand_qr.draw(f"{site}/certificates/{serial}", 520, quiet=2)
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     return Response(

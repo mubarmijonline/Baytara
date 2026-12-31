@@ -208,6 +208,16 @@
   "certificateHolder": "صاحب الشهادة",
   "certificateVerified": "شهادة موثّقة",
   "certificateShare": "مشاركة",
+  "certificateScore": "درجة الاختبار",
+  "certificateStatus": "حالة الإتمام",
+  "certificateStatusDone": "تم إتمام جميع المحاضرات (100%)",
+  "certificateSkills": "المهارات الإكلينيكية المكتسبة",
+  "certificateSkillsArabic": "عرض باللغة العربية",
+  "certificateSkillsEnglish": "Show English",
+  "certificateArabic": "النسخة العربية",
+  "certificateEnglish": "النسخة الإنجليزية",
+  "certificateDownload": "تحميل PDF",
+  "certificateImageFailed": "تعذّر عرض صورة الشهادة. جرّب تحميلها.",
   "@lessonOfTotal": {
     "placeholders": {
       "n": {
@@ -301,6 +311,9 @@
   "notificationsTitle": "الإشعارات",
   "notificationsEmpty": "لا توجد إشعارات.",
   "notificationsMarkAll": "تعليم الكل كمقروء",
+  "pushOffTitle": "إشعارات الموبايل مقفولة",
+  "pushOffBody": "فعّلها عشان توصلك نتيجة التوثيق وتأكيد الدفع والدورات الجديدة وانت بره التطبيق.",
+  "pushTurnOn": "تفعيل الإشعارات",
   "notificationsUnread": "{n} إشعار غير مقروء",
   "settingsTitle": "الإعدادات",
   "settingsAbout": "عن بيطرة",

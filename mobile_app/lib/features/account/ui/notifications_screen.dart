@@ -4,6 +4,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
+import '../../../core/push/push_controller.dart';
 import '../../../core/theme/tokens.dart';
 import '../application/notifications_controller.dart';
 import '../../../core/design/brand_refresh.dart';
@@ -19,6 +20,9 @@ class NotificationsScreen extends ConsumerWidget {
     final controller = ref.read(notificationsProvider.notifier);
     final locale = Localizations.localeOf(context).languageCode;
     final formatter = DateFormat.MMMd(locale == 'en' ? 'en_US' : 'ar_EG').add_jm();
+
+    // First in the list rather than above it, so it scrolls away on a small screen.
+    final notice = [if (ref.watch(pushProvider) == PushStatus.blocked) const _PushOff()];
 
     return Scaffold(
       appBar: AppBar(
@@ -38,6 +42,7 @@ class NotificationsScreen extends ConsumerWidget {
             ? const Center(child: BrandLoader())
             : state.items.isEmpty
                 ? ListView(children: [
+                    ...notice,
                     Padding(
                       padding: const EdgeInsets.all(40),
                       child: Center(
@@ -52,10 +57,11 @@ class NotificationsScreen extends ConsumerWidget {
                     ),
                   ])
                 : ListView.separated(
-                    itemCount: state.items.length,
+                    itemCount: notice.length + state.items.length,
                     separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (context, i) {
-                      final n = state.items[i];
+                      if (i < notice.length) return notice[i];
+                      final n = state.items[i - notice.length];
                       return ListTile(
                         // Reading one is a tap on the row, as on the website.
                         onTap: n.isRead ? null : () => controller.markRead(n.id),
@@ -106,6 +112,44 @@ class NotificationsScreen extends ConsumerWidget {
         'baytarian' => Icons.verified_outlined,
         _ => Icons.notifications_none,
       };
+}
+
+/// Shown only while the phone refuses notifications, so it is gone once they are on.
+class _PushOff extends ConsumerWidget {
+  const _PushOff();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: BrandColors.accentSoft,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.notifications_off_outlined, color: BrandColors.accent),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(l.pushOffTitle,
+                style: const TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w700, color: BrandColors.ink)),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Text(l.pushOffBody,
+            style: const TextStyle(fontSize: 13.5, height: 1.6, color: BrandColors.ink2)),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: ref.read(pushProvider.notifier).turnOn,
+          child: Text(l.pushTurnOn),
+        ),
+      ]),
+    );
+  }
 }
 
 /// The unread badge, for the app bar of other screens.

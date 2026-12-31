@@ -41,6 +41,18 @@ class SecureStore {
   /// signs out has still seen the tour, and showing it again would be a bug, not a welcome.
   static const _onboardingSeen = 'baytara_onboarding_seen';
 
+  /// Whether this phone is registered for notifications under an account. Outlives the
+  /// session on purpose: it is how a session that ended while the app was closed is noticed.
+  static const _pushRegistered = 'baytara_push_registered';
+
+  /// Whether Android's notification question has been shown. Once per install.
+  static const _pushAsked = 'baytara_push_asked';
+
+  Future<bool> get pushRegistered async => (await _storage.read(key: _pushRegistered)) == '1';
+  Future<void> setPushRegistered(bool value) => _write(_pushRegistered, value ? '1' : null);
+  Future<bool> get pushAsked async => (await _storage.read(key: _pushAsked)) == '1';
+  Future<void> markPushAsked() => _storage.write(key: _pushAsked, value: '1');
+
   Future<String?> get accessToken => _storage.read(key: _accessToken);
   Future<String?> get refreshToken => _storage.read(key: _refreshToken);
   Future<String?> get deviceId => _storage.read(key: _deviceId);

@@ -197,7 +197,39 @@ textarea {
   }
 }
 
-/* The certificate page prints as the deliverable; the chrome around it does not. */
+/* The certificate's verification page: facts beside the certificate, one column on a phone. */
+.certificate-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 20px; }
+.certificate-details { margin: 0; }
+.certificate-details .certificate-row:first-child { border-top: 0; }
+.certificate-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 26px clamp(18px, 3vw, 28px) 48px; }
+.certificate-head::after { content: ''; position: absolute; inset: auto 0 0; height: 22px; background-repeat: repeat-x; background-position: center; background-size: auto 22px; border-top: 1px solid; border-bottom: 1px solid; }
+.certificate-head > div { min-width: 0; }
+.certificate-head > div img { display: block; height: 46px; width: auto; }
+.certificate-head h1 { margin: 20px 0 0; font-size: clamp(22px, 3.4vw, 29px); font-weight: 900; line-height: 1.4; }
+.certificate-head p { margin: 2px 0 0; font-size: 15.5px; font-weight: 500; line-height: 1.5; }
+[dir="rtl"] .certificate-head p { text-align: right; }
+.certificate-seal { flex: none; width: clamp(92px, 24vw, 132px); height: auto; }
+.certificate-head-achievement { background: #131D45; color: #fff; }
+.certificate-head-achievement p { color: #D6B25E; }
+.certificate-head-achievement::after { background-image: url('/brand/certificate/weave-achievement.svg'); border-color: #D6B25E; }
+.certificate-head-completion { background: #FBFAF6; color: #1E2A5E; }
+.certificate-head-completion p { color: #3048A0; }
+.certificate-head-completion::after { background-image: url('/brand/certificate/weave-completion.svg'); border-color: #3048A0; }
+.certificate-row { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); gap: 4px 18px; padding: 14px 0; border-top: 1px solid #ececf2; }
+.certificate-row dt { display: flex; flex-direction: column; align-items: flex-start; font-size: 14px; font-weight: 600; color: #5A6180; line-height: 1.6; }
+.certificate-row dt span { font-size: 12.5px; font-weight: 500; }
+.certificate-row dd { margin: 0; font-size: 16px; font-weight: 700; color: #1E2A5E; line-height: 1.7; overflow-wrap: anywhere; text-align: left; }
+[dir="rtl"] .certificate-row dd { text-align: right; }
+.certificate-skills { list-style: none; counter-reset: skill; margin: 0; padding: 0; display: grid; gap: 14px; }
+.certificate-skills li { counter-increment: skill; display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 12px; font-size: 15px; line-height: 1.75; color: #33334a; text-align: start; }
+.certificate-skills li::before { content: counter(skill); grid-row: span 2; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #eef2fb; color: #3048A0; font-size: 13.5px; font-weight: 800; }
+.certificate-skills strong { color: #1E2A5E; }
+.certificate-skills span { grid-column: 2; }
+/* The owner came for the certificate; whoever scanned the code came for the facts. */
+@media (max-width: 900px) { .certificate-page { grid-template-columns: minmax(0, 1fr); } .certificate-own { order: -1; } }
+@media (max-width: 560px) { .certificate-row { grid-template-columns: minmax(0, 1fr); } .certificate-row dt { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 8px; } }
+
+/* The attendance certificate prints as the deliverable; the chrome around it does not. */
 @media print {
   .site-utility-bar, .site-header-inner, header, footer, .site-tabbar,
   .certificate-actions { display: none !important; }

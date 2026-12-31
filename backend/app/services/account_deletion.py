@@ -23,6 +23,7 @@ from ..models import (
     DeviceSwapRequest, Notification, SonarExam, User, UserDevice, refresh_course_rating, Payment,
     VideoPlaybackSession,
 )
+from . import push
 
 DELETED_NAME = "حساب محذوف"
 DELETED_EMAIL_DOMAIN = "deleted.baytara.invalid"
@@ -66,6 +67,7 @@ def delete_account(user):
     """Anonymise `user` in the current session and commit. Files go after the commit,
     so a failed commit never leaves an account that still exists but lost its card."""
     uid = user.id
+    phones = push.push_id(user)
 
     reviewed = {r.course_id for r in CourseReview.query.filter_by(user_id=uid).all()}
     CourseReview.query.filter_by(user_id=uid).delete()
@@ -86,6 +88,7 @@ def delete_account(user):
     avatar, cover = user.avatar_url, user.cover_url
     user.name = DELETED_NAME
     user.email = deleted_email(uid)
+    user.name_ar = user.name_en = None
     user.phone = None
     user.password_hash = None
     user.google_sub = None
@@ -116,6 +119,7 @@ def delete_account(user):
     _remove_own_upload(avatar, uid)
     _remove_own_upload(cover, uid)
     _remove_verification_files(uid)
+    push.forget(phones)
 
 
 def may_self_delete(user: User):

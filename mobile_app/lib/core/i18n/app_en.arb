@@ -208,6 +208,16 @@
   "certificateHolder": "Awarded to",
   "certificateVerified": "Verified certificate",
   "certificateShare": "Share",
+  "certificateScore": "Exam score",
+  "certificateStatus": "Completion",
+  "certificateStatusDone": "All lectures completed (100%)",
+  "certificateSkills": "Acquired Clinical Competencies",
+  "certificateSkillsArabic": "عرض باللغة العربية",
+  "certificateSkillsEnglish": "Show English",
+  "certificateArabic": "Arabic version",
+  "certificateEnglish": "English version",
+  "certificateDownload": "Download PDF",
+  "certificateImageFailed": "The picture could not be shown. Try downloading it.",
   "@lessonOfTotal": {
     "placeholders": {
       "n": {
@@ -301,6 +311,9 @@
   "notificationsTitle": "Notifications",
   "notificationsEmpty": "No notifications.",
   "notificationsMarkAll": "Mark all read",
+  "pushOffTitle": "Phone notifications are off",
+  "pushOffBody": "Turn them on to hear about your verification, payments and new courses while the app is closed.",
+  "pushTurnOn": "Turn on notifications",
   "notificationsUnread": "{n} unread notifications",
   "settingsTitle": "Settings",
   "settingsAbout": "About Baytara",

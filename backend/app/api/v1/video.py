@@ -9,7 +9,7 @@ from ...models import (Category, Lesson, User, UserDevice, VideoPlaybackEvent,
                        VideoPlaybackSession, push_notification)
 from ...services.catalog_access import (audience_error, capture_protected, parse_access_types,
                                         video_access)
-from ...services.lesson_completion import WATCHED_SHARE, complete_if_watched
+from ...services.lesson_completion import WATCHED_SHARE, certify_free_courses, complete_if_watched
 from ...services import meta_events
 from ...services.reader_catalogue import reader_mode, video_visible, visible_videos
 from ...services.video_provider import provider, watermark_for, VideoProviderError
@@ -532,6 +532,7 @@ def playback_event(session_id):
     duration = session.duration_seconds or 0
     if duration and session.max_position_seconds >= duration * WATCHED_SHARE:
         complete_if_watched(user.id, session.video_id)
+        certify_free_courses(user.id, session.video_id)
     db.session.commit()
     watched = meta_events.lesson_watched(session, user, covered_before, started_before)
     return jsonify(session=playback_session_state(session), **meta_events.track(*watched))

@@ -57,6 +57,9 @@ class User(db.Model):
     bio = db.Column(db.Text)
     # English profile, shown for lang=en when set; the Arabic columns stay the base.
     name_en = db.Column(db.String(120))
+    # The Arabic spelling, for an account whose `name` is in English letters. Together with
+    # name_en it is what certificates print (services/certificate_names.py).
+    name_ar = db.Column(db.String(120))
     headline_en = db.Column(db.String(200))
     bio_en = db.Column(db.Text)
     avatar_url = db.Column(db.String(500))

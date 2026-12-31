@@ -24,7 +24,7 @@ from ...services.catalog_access import (
 )
 from ...utils import slugify
 from flask_jwt_extended import get_jwt_identity
-from ...services import device_swaps, exam_authoring, exam_import, kashier, promo as promo_service, usd_rate, vdocipher_admin, vet_verification
+from ...services import device_swaps, exam_authoring, exam_import, kashier, promo as promo_service, push, usd_rate, vdocipher_admin, vet_verification
 from ...services.account_deletion import delete_account
 from ...services.settlement import SETTLED, cancel_enrollment
 from ...services.vdocipher_admin import VdoCipherAdminError
@@ -306,8 +306,10 @@ def users_delete(uid):
     VideoEntitlement.query.filter_by(user_id=uid).delete()
     BaytarianRequest.query.filter_by(reviewed_by=uid).update({"reviewed_by": None})
     BaytarianRequest.query.filter_by(user_id=uid).delete()
+    phones = push.push_id(u)
     db.session.delete(u)
     db.session.commit()
+    push.forget(phones)
     return jsonify(deleted=uid)
 
 
@@ -604,6 +606,8 @@ def course_create():
         status=catalog["status"],
         objectives=_objectives(d, "objectives"),
         objectives_en=_objectives(d, "objectives_en"),
+        acquired_competencies_en=_objectives(d, "acquired_competencies_en"),
+        acquired_competencies_ar=_objectives(d, "acquired_competencies_ar"),
         level=d.get("level", "beginner"),
         has_certificate=bool(d.get("has_certificate", False)),
     )
@@ -637,7 +641,7 @@ def course_update(cid):
               "level"):
         if f in d or f in ("price", "price_usd", "currency", "category_id", "access_days", "access_type", "status"):
             setattr(c, f, catalog[f] if f in catalog else d[f])
-    for f in ("objectives", "objectives_en"):
+    for f in ("objectives", "objectives_en", "acquired_competencies_en", "acquired_competencies_ar"):
         if f in d:
             setattr(c, f, _objectives(d, f))
     if "has_certificate" in d:

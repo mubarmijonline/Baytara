@@ -6,6 +6,15 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 61: certificates
+
+See `docs/milestones/61-certificates.md`: two certificates, two languages, the verification page
+in the client's order, competencies per course, and a certificate for the free course.
+
+## In flight, milestone 60: phone notifications
+
+See `docs/milestones/60-push-notifications.md`: OneSignal on Android; iPhone waits for Apple's key.
+
 ## Planned, milestone 59: In-App Purchase in the iPhone app
 
 See `docs/milestones/59-ios-in-app-purchase.md`: Apple refused the reader model again, so the paid

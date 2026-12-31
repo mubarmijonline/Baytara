@@ -221,6 +221,10 @@ class Certificate {
     required this.courseTitle,
     this.courseSlug,
     this.issuedAt,
+    this.kind = 'certificate',
+    this.scorePercent,
+    this.competenciesEn = const [],
+    this.competenciesAr = const [],
   });
 
   factory Certificate.fromJson(Map<String, dynamic> j) {
@@ -232,14 +236,34 @@ class Certificate {
       courseTitle: course?['title'] as String? ?? '',
       courseSlug: course?['slug'] as String?,
       issuedAt: DateTime.tryParse(j['issued_at'] as String? ?? ''),
+      kind: j['kind'] as String? ?? 'certificate',
+      scorePercent: (j['score_percent'] as num?)?.toInt(),
+      competenciesEn: _strings(_obj(j['competencies'])?['en']),
+      competenciesAr: _strings(_obj(j['competencies'])?['ar']),
     );
   }
+
+  static List<String> _strings(Object? list) =>
+      [for (final item in (list as List? ?? const [])) '$item'];
 
   final String serial;
   final String learnerName;
   final String courseTitle;
   final String? courseSlug;
   final DateTime? issuedAt;
+
+  /// `achievement` for passing the exam, `certificate` for finishing a course that sets none,
+  /// `completion` for attending one that does. The last has no verification page or sheet.
+  final String kind;
+
+  /// The pass the certificate was issued for. Null when it was not for an exam.
+  final int? scorePercent;
+
+  /// What the course taught, "Title: explanation" each. Empty until the course has them.
+  final List<String> competenciesEn;
+  final List<String> competenciesAr;
+
+  bool get hasSheet => kind != 'completion';
 
   String get verifyUrl => 'https://baytara.app/certificates/$serial';
 }

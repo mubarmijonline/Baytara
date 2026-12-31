@@ -31,6 +31,10 @@ const COPY = {
     deleteConfirm: 'حذف هذه الدورة؟', loadError: 'تعذّر تحميل بيانات الدورة.',
     level: 'المستوى', certificate: 'شهادة إتمام معتمدة', objectives: 'ماذا ستتعلّم',
     objectivesEn: 'ماذا ستتعلّم (إنجليزي)', objectiveHint: 'سطر لكل نقطة؛ الأسطر الفارغة تُهمل.',
+    skillsTitle: 'المهارات الإكلينيكية المكتسبة', skillsIntro: 'بتظهر على الشهادة وفي صفحة التحقق اللي بتفتح من الـ QR. الإنجليزي هو اللي بيظهر الأول.',
+    skillsEn: 'المهارات الإكلينيكية المكتسبة - إنجليزي', skillsAr: 'المهارات الإكلينيكية المكتسبة - عربي',
+    skillsHint: 'مهارة في كل سطر: العنوان، وبعده نقطتين (:) والشرح. العنوان بيتكتب على الشهادة، والشرح بيظهر في صفحة التحقق.',
+    skillsUneven: 'عدد السطور في العربي مختلف عن الإنجليزي. راجعهم لو المفروض يكونوا نفس المهارات.',
   },
   en: {
     courses: 'Courses', newCourse: 'New course', editCourse: 'Edit course', search: 'Search courses',
@@ -50,6 +54,10 @@ const COPY = {
     deleteConfirm: 'Delete this course?', loadError: 'Unable to load course details.',
     level: 'Level', certificate: 'Accredited certificate', objectives: 'What you will learn',
     objectivesEn: 'What you will learn (English)', objectiveHint: 'One bullet per line; blank lines are ignored.',
+    skillsTitle: 'Acquired Clinical Competencies', skillsIntro: 'Shown on the certificate and on the verification page its QR code opens. English is shown first.',
+    skillsEn: 'Acquired Clinical Competencies (English)', skillsAr: 'Acquired Clinical Competencies (Arabic)',
+    skillsHint: 'One per line: a title, a colon (:), then the explanation. The title is printed on the certificate; the explanation appears on the verification page.',
+    skillsUneven: 'Arabic and English have a different number of lines. Check them if they should be the same competencies.',
   },
 };
 
@@ -57,6 +65,7 @@ const emptyCourse = {
   title: '', title_en: '', description: '', description_en: '', instructor_id: '', category_id: '',
   access_type: 'general', price: '0', price_usd: '', currency: 'EGP', access_days: '', status: 'draft',
   level: 'beginner', has_certificate: false, objectives: '', objectives_en: '',
+  acquired_competencies_en: '', acquired_competencies_ar: '',
   image: '',
 };
 
@@ -75,7 +84,15 @@ function courseForm(course) {
     // One bullet per line is the cheapest editor that round-trips a list.
     objectives: (course.objectives || []).join('\n'),
     objectives_en: (course.objectives_en || []).join('\n'),
+    acquired_competencies_en: (course.acquired_competencies_en || []).join('\n'),
+    acquired_competencies_ar: (course.acquired_competencies_ar || []).join('\n'),
   };
+}
+
+// Lists are pasted here from a document, usually numbered. The certificate and the page number
+// them themselves, so a leading "1." or a bullet is dropped rather than shown twice.
+export function skillLines(text) {
+  return text.split('\n').map((line) => line.replace(/^\s*(?:[0-9٠-٩]{1,2}\s*[.)-]|[•*-])\s+/, '').trim()).filter(Boolean);
 }
 
 function payload(form) {
@@ -88,6 +105,8 @@ function payload(form) {
     access_days: form.access_days === '' ? null : Number(form.access_days),
     objectives: form.objectives.split('\n'),
     objectives_en: form.objectives_en.split('\n'),
+    acquired_competencies_en: skillLines(form.acquired_competencies_en),
+    acquired_competencies_ar: skillLines(form.acquired_competencies_ar),
   };
 }
 
@@ -229,6 +248,17 @@ export function CourseEditor({ routeParams = {} }) {
           <Field label={c.objectives} hint={c.objectiveHint}><textarea rows="6" value={form.objectives} onChange={set('objectives')} /></Field>
           <Field label={c.objectivesEn} hint={c.objectiveHint}><textarea rows="6" dir="ltr" value={form.objectives_en} onChange={set('objectives_en')} /></Field>
         </div>
+      </section>
+      <section className="catalog-panel">
+        <h3 style={{ margin: '0 0 4px' }}>{c.skillsTitle}</h3>
+        <p className="field-hint" style={{ margin: '0 0 14px' }}>{c.skillsIntro}</p>
+        <div className="catalog-form-grid two-columns">
+          <Field label={c.skillsEn} hint={c.skillsHint}><textarea rows="9" dir="ltr" data-testid="skills-en" value={form.acquired_competencies_en} onChange={set('acquired_competencies_en')} /></Field>
+          <Field label={c.skillsAr} hint={c.skillsHint}><textarea rows="9" dir="rtl" data-testid="skills-ar" value={form.acquired_competencies_ar} onChange={set('acquired_competencies_ar')} /></Field>
+        </div>
+        {skillLines(form.acquired_competencies_en).length > 0 && skillLines(form.acquired_competencies_ar).length > 0
+          && skillLines(form.acquired_competencies_en).length !== skillLines(form.acquired_competencies_ar).length
+          && <p role="status" style={{ margin: '10px 0 0' }}>{c.skillsUneven}</p>}
       </section>
       <ErrText>{error}</ErrText>
       <div className="catalog-form-actions">

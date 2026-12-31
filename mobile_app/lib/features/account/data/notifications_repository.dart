@@ -1,13 +1,10 @@
 // ignore_for_file: prefer_initializing_formals
 // Notifications.
 //
-// **There is no push infrastructure.** No FCM, no APNs, nothing server-side that could send
-// one. Adding it is a backend change and has to be agreed separately, so the app polls while
-// it is foregrounded, exactly as the website's header bell does
-// (frontend/web/src/layouts/Header.jsx, also 60s).
-//
-// The consequence worth stating: a verification result or a payment confirmation reaches the
-// user only when the app is open. That is a product limitation, not a client bug.
+// Read from our own server, polled while the app is in the foreground exactly as the
+// website's header bell does (frontend/web/src/layouts/Header.jsx, also 60s). The same rows
+// also reach the phone through OneSignal (backend/app/services/push.py, core/push/), but that
+// is best effort: this list is the record.
 import 'package:dio/dio.dart';
 
 import '../../../core/network/dio_client.dart';

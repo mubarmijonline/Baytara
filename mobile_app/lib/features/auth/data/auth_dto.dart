@@ -13,6 +13,7 @@ AuthUser authUserFromJson(Map<String, dynamic> json) => AuthUser(
       isBaytarian: json['is_baytarian'] as bool? ?? false,
       isVetStudent: json['is_vet_student'] as bool? ?? false,
       hasPassword: json['has_password'] as bool? ?? true,
+      pushId: json['push_id'] as String?,
     );
 
 /// The subset of the profile worth caching for an instant cold start. Only what the route
@@ -26,6 +27,7 @@ Map<String, dynamic> authUserToJson(AuthUser u) => {
       'is_baytarian': u.isBaytarian,
       'is_vet_student': u.isVetStudent,
       'has_password': u.hasPassword,
+      'push_id': u.pushId,
     };
 
 /// One row of GET /auth/devices.

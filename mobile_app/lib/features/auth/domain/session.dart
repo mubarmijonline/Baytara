@@ -14,6 +14,7 @@ class AuthUser {
     this.isBaytarian = false,
     this.isVetStudent = false,
     this.hasPassword = true,
+    this.pushId,
   });
 
   final int id;
@@ -33,6 +34,10 @@ class AuthUser {
   /// False for a Google-only account. Decides whether closing the account asks for a
   /// password: there is none to ask for.
   final bool hasPassword;
+
+  /// The name this account's phones register under for notifications. Unguessable, and null
+  /// while the server has push switched off. See core/push/push_controller.dart.
+  final String? pushId;
 
   /// A phone number is mandatory before any video plays: it is burned into the watermark.
   /// Google sign-in does not supply one, which is why this is a whole route and not a field.

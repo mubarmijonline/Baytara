@@ -36,6 +36,10 @@ class BaseConfig:
     # not, and lives only in the environment. Without it only the browser's pixel reports.
     META_PIXEL_ID = os.environ.get("META_PIXEL_ID", "")
     META_CAPI_TOKEN = os.environ.get("META_CAPI_TOKEN", "")
+    # Phone notifications (services/push.py). The app id is public; the key is not, and lives
+    # only in the environment. Without both, notifications stay in the bell only.
+    ONESIGNAL_APP_ID = os.environ.get("ONESIGNAL_APP_ID", "")
+    ONESIGNAL_API_KEY = os.environ.get("ONESIGNAL_API_KEY", "")
     # Google Sign-In: OAuth client ids accepted as the ID-token audience
     # (web first, then Android/iOS). Empty list = Google sign-in is disabled and
     # the frontend hides the button.

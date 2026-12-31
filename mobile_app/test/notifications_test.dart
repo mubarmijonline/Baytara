@@ -1,6 +1,6 @@
 // Notifications.
 //
-// There is no push infrastructure server-side, so this is a poll. The behaviour worth
+// The list is polled (push only announces it, see push_test.dart). The behaviour worth
 // pinning is what happens around that: optimistic reads so the badge reacts at once, and a
 // failed poll that leaves what is already on screen alone.
 import 'package:baytara/features/account/application/notifications_controller.dart'

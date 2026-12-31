@@ -1,6 +1,8 @@
 import uuid
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy.exc import IntegrityError
+
 from ..extensions import db
 
 ENROLL_SOURCES = ("purchase", "assigned", "free")
@@ -155,8 +157,11 @@ class Certificate(db.Model):
         # Short, unambiguous, and not guessable from a user or course id.
         return f"BT-{uuid.uuid4().hex[:10].upper()}"
 
-    def passed_exam(self):
-        """Whether this certificate was earned by passing the course exam.
+    def exam_pass(self):
+        """The sitting this certificate was earned by, or None when it was not an exam.
+
+        The first pass, not the best: it is the one the issue date belongs to, and sitting
+        the exam again later does not rewrite a certificate already handed to somebody.
 
         Read from the attempts rather than from whether the course has an exam today, so a
         certificate keeps saying what it was issued for even if the exam is later
@@ -165,13 +170,47 @@ class Certificate(db.Model):
         """
         from .exam import CourseExam, ExamAttempt
 
-        return db.session.query(ExamAttempt.id).join(
+        return ExamAttempt.query.join(
             CourseExam, CourseExam.id == ExamAttempt.exam_id,
         ).filter(
             CourseExam.course_id == self.course_id,
             ExamAttempt.user_id == self.user_id,
             ExamAttempt.passed.is_(True),
-        ).first() is not None
+        ).order_by(ExamAttempt.submitted_at, ExamAttempt.id).first()
+
+    def passed_exam(self):
+        return self.exam_pass() is not None
+
+    def course_name(self):
+        """As written on the certificate: in English, which is how these courses are known."""
+        name = (self.course.title_en or self.course.title) if self.course else ""
+        return name.strip().rstrip(".")
+
+    def arabic_course_name(self):
+        """The Arabic title, when the course has one; several are titled in English only."""
+        name = (self.course.title or "").strip().rstrip(".") if self.course else ""
+        return name if any("\u0621" <= ch <= "\u064a" for ch in name) else None
+
+    def details(self, lang="ar"):
+        """Everything the verification page shows. Public, so nothing here identifies the
+        account beyond the name on the certificate itself."""
+        from ..services.certificate_names import certificate_names
+
+        attempt = self.exam_pass()
+        course = self.course
+        teacher = course.instructor if course else None
+        return {
+            **self.to_dict(lang),
+            "names": certificate_names(self.user),
+            # Whether the page may call them a doctor: verified, and not still a student.
+            "is_doctor": bool(self.user and self.user.is_baytarian and not self.user.is_vet_student),
+            "course_name": self.course_name(),
+            "course_name_ar": self.arabic_course_name(),
+            "score_percent": attempt.score_percent if attempt else None,
+            "instructor": {"ar": teacher.name, "en": teacher.localized_name("en")} if teacher else None,
+            "competencies": {"en": (course.acquired_competencies_en or []) if course else [],
+                             "ar": (course.acquired_competencies_ar or []) if course else []},
+        }
 
     def to_dict(self, lang="ar"):
         from .catalog import loc
@@ -255,6 +294,33 @@ def issue_completion_certificate_if_earned(enrollment):
     certificate = CompletionCertificate(serial=CompletionCertificate.new_serial(),
                                         user_id=enrollment.user_id, course_id=course.id)
     db.session.add(certificate)
+    return certificate
+
+
+def issue_free_certificate(user_id, course):
+    """«شهادة إتمام» for a free course watched to the end (client, 2026-12-31).
+
+    A free course has no enrollment to hang progress on, by design, so the caller says it was
+    finished (services/lesson_completion.py). Not for one that sets an exam: sitting an exam
+    needs an enrollment. Returns the certificate, or None when the course offers none.
+    """
+    from .exam import CourseExam
+
+    if course.is_paid() or not course.has_certificate:
+        return None
+    exam = CourseExam.query.filter_by(course_id=course.id).first()
+    if exam and exam.is_live():
+        return None
+    existing = Certificate.query.filter_by(user_id=user_id, course_id=course.id).first()
+    if existing:
+        return existing
+    certificate = Certificate(serial=Certificate.new_serial(), user_id=user_id, course_id=course.id)
+    try:
+        # Two phones can finish the last lecture in the same second.
+        with db.session.begin_nested():
+            db.session.add(certificate)
+    except IntegrityError:
+        return Certificate.query.filter_by(user_id=user_id, course_id=course.id).first()
     return certificate
 
 

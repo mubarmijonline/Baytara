@@ -220,12 +220,21 @@ What verification unlocks, by access tier:
   a time limit, automatic submission at zero, then the score, pass or fail, and (if the examiner
   allows) the marking with per-question explanations. Retries are unlimited.
 - **Achievement certificate:** issued automatically when the learner finishes a course that offers
-  a certificate and, if the course has a live exam, has passed it. It has a public verification
-  page by serial, a QR code on the printed sheet, and prints to PDF from the browser.
+  a certificate and, if the course has a live exam, has passed it. It is titled «شهادة اجتياز»
+  (navy and gold) when an exam was passed and «شهادة إتمام» (light, ruled in blue) when the course
+  has none, and each says what it was awarded for: passing the final exam, or full attendance.
+  It downloads as PDF or as a picture, in a mainly Arabic and a mainly English version, with the
+  course's clinical competencies, the reference, the date and a QR code to its verification page.
+- **Free courses** that offer a certificate give the completion one to a signed-in learner who
+  watched every lecture to the end. The course page says so and shows how near they are.
+- **Names:** the learner may give the Arabic and the English spelling. «د.» / "Dr." is added only
+  for an account verified as a veterinarian, never because it was typed.
 - **Attendance certificate:** issued when a learner finishes a course that has a live exam,
   regardless of the exam result. Printable, not a verification document.
-- **Public verification:** anyone with the serial sees the learner's name, the course and the
-  serial, nothing else. The app's verification accepts either kind of serial.
+- **Public verification:** anyone with the serial sees, in this order: that it is genuine, the
+  learner's name, the course, the exam score (or that all lectures were completed), the issue
+  date, the serial, the instructor, and the clinical competencies (English first, Arabic by a
+  button). Nothing else about the account. The app's verification accepts either kind of serial.
 
 ### 3.7 Student area (account)
 - **Profile:** cover and avatar upload (up to 5 MB), name, headline, location, bio; verification
@@ -263,6 +272,9 @@ What verification unlocks, by access tier:
 ### 3.9 Notifications
 - Bell with unread count in the header (website) and in the app; list, mark one read, mark all
   read. Refreshed about once a minute while the site or app is open.
+- The same notifications reach an Android phone with the app installed and signed in, while the
+  app is closed. Asked for once after sign-in; the notifications screen offers it while it is off.
+  Admins' phones get the title only, never a learner's details.
 - Sent for: payment confirmed (with what was activated), renewal, verification approved or
   rejected, un-enrolment with the admin's reason, and to admins as listed in section 2.
 
@@ -275,7 +287,7 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
   and revenue net of refunds; no approve or reject actions), discount codes, vet verification queue (view documents, verify, reject with reason,
   revoke), messages inbox.
 - **Content:** courses (create, edit, publish, unpublish, delete; level, certificate flag,
-  objectives; copy payment link), course content (units, ordering, videos per unit, upload into the
+  objectives, acquired clinical competencies in English and Arabic; copy payment link), course content (units, ordering, videos per unit, upload into the
   course to the protected host or link an existing protected-host video by its ID, exam builder),
   video library (pinning panel "المثبّت في المقدمة", editor, per-video plays and viewers), upload
   to Baytara's own server (free videos only), bundles, paths, categories and hierarchy, library
@@ -351,7 +363,7 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
 - A verified student and a verified vet have identical access.
 - Access periods: a course or bundle may set a number of days; none means lifetime. Expired access
   is renewed, not re-bought.
-- A free course grants access without an enrolment and earns no certificate.
+- A free course grants access without an enrolment. It can still earn a completion certificate (3.6).
 
 ### 4.3 Money
 - **The server names the price.** The browser or app sends a code, never an amount. The charge is
@@ -458,7 +470,7 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
 - **Password reset by email:** none. A signed-in user sets a new password from the website profile,
   proving it is them with the current one or with their linked Google account. Someone who forgot it
   and has no linked Google must contact support.
-- **Push notifications:** none; notifications appear only while the site or app is open.
+- **Push notifications on iPhone:** none yet; Android only.
 - **Apple in-app purchase:** not built; iOS uses the reader model.
 - **Student assessment (تقويم الطالب):** not started; scope not agreed with the client.
 - **InstaPay receipt payments:** the earlier receipt-upload and admin-approval flow is dormant. No
@@ -526,7 +538,9 @@ Each check is behavioural and must hold on the live site or on a real device, no
 - The exam's questions are withheld until 100% completion; a submission after the time limit is
   refused by the server.
 - Passing (or finishing a course with no live exam) issues one certificate; its serial opens a
-  public page showing name and course only, and the QR code leads there.
+  public page in the client's order (3.6), and the QR code leads there.
+- An exam certificate shows the score of the sitting it was issued for; one without an exam shows
+  completion instead, and the two certificates cannot be mistaken for each other.
 
 **Admin and instructor**
 - Pinning a 13th video is refused; pinning past four keeps the earlier ones in order.

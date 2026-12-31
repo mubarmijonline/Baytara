@@ -10,6 +10,7 @@ import 'core/design/no_bounce.dart';
 import 'core/i18n/app_localizations.dart';
 import 'core/i18n/locale_controller.dart';
 import 'core/links/app_link.dart';
+import 'core/push/push_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'features/payments/application/deep_links.dart';
 import 'router/app_router.dart';
@@ -38,6 +39,8 @@ class _BaytaraAppState extends ConsumerState<BaytaraApp> {
     // Started once for the life of the app so a shared link is caught whether the app was
     // running or cold started.
     _deepLinks.start(_onDeepLink);
+    // Created here so it follows the session for the life of the app.
+    ref.read(pushProvider);
   }
 
   void _onDeepLink(Uri uri) {

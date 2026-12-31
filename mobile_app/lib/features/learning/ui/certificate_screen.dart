@@ -1,11 +1,12 @@
 // A certificate, and its public verification page.
 //
-// The same screen serves the holder and anyone they send the serial to. It deliberately
-// shows only the learner's name and the course: that is all /certificates/<serial> exposes,
-// and the point of the serial is to verify without revealing an account.
+// The same screen serves the holder and anyone they send the serial to. The sheet is drawn by
+// the server, so what is seen here, downloaded, printed and shared is one picture. The
+// attendance certificate of an exam course has no sheet and keeps the plain card.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/i18n/app_localizations.dart';
 import '../../../core/i18n/error_copy.dart';
@@ -56,6 +57,7 @@ class _Certificate extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        if (certificate.hasSheet) _Sheet(serial: certificate.serial) else
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 30),
           decoration: BoxDecoration(
@@ -93,28 +95,13 @@ class _Certificate extends StatelessWidget {
             label: l.certificateIssued,
             value: formatter.format(certificate.issuedAt!.toLocal()),
           ),
+        if (certificate.scorePercent != null)
+          _Row(label: l.certificateScore, value: '${certificate.scorePercent}%', monospace: true)
+        else if (certificate.hasSheet)
+          _Row(label: l.certificateStatus, value: l.certificateStatusDone),
         _Row(label: l.certificateSerial, value: certificate.serial, monospace: true),
-        const SizedBox(height: 22),
-        // The same PNG the website prints, served by the API rather than drawn here, so a
-        // screenshot of this screen and a printed sheet carry an identical code. White
-        // plate because a QR needs its light side to stay light.
-        Center(
-          child: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Image.network(
-              '$kApiBaseUrl/certificates/${Uri.encodeComponent(certificate.serial)}/qr.png',
-              width: 132,
-              height: 132,
-              // A missing code must not take the certificate down with it: the serial and
-              // the link below are still enough to verify by hand.
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
-          ),
-        ),
+        if (certificate.competenciesEn.isNotEmpty || certificate.competenciesAr.isNotEmpty)
+          _Skills(certificate: certificate),
         const SizedBox(height: 22),
         // The verification URL is the shareable artefact, not a PDF: anyone can open it and
         // confirm the certificate without an account.
@@ -125,6 +112,141 @@ class _Certificate extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// The certificate itself, in either version, and the way to keep it.
+class _Sheet extends StatefulWidget {
+  const _Sheet({required this.serial});
+  final String serial;
+
+  @override
+  State<_Sheet> createState() => _SheetState();
+}
+
+class _SheetState extends State<_Sheet> {
+  String? _picked;
+
+  Uri _file(String kind, String lang, {bool download = false}) => Uri.parse(
+      '$kApiBaseUrl/certificates/${Uri.encodeComponent(widget.serial)}/sheet.$kind'
+      '?lang=$lang${download ? '&download=1' : ''}');
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final lang = _picked ?? (Localizations.localeOf(context).languageCode == 'en' ? 'en' : 'ar');
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SegmentedButton<String>(
+        showSelectedIcon: false,
+        style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(0, 48))),
+        segments: [
+          ButtonSegment(value: 'ar', label: Text(l.certificateArabic)),
+          ButtonSegment(value: 'en', label: Text(l.certificateEnglish)),
+        ],
+        selected: {lang},
+        onSelectionChanged: (s) => setState(() => _picked = s.first),
+      ),
+      const SizedBox(height: 14),
+      // Its shape is known before it arrives, so nothing below it jumps.
+      AspectRatio(
+        aspectRatio: 1240 / 1754,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.network(
+            _file('jpg', lang).toString(),
+            key: ValueKey(lang),
+            fit: BoxFit.contain,
+            semanticLabel: l.certificateVerified,
+            loadingBuilder: (_, child, progress) =>
+                progress == null ? child : const Center(child: BrandLoader()),
+            errorBuilder: (_, _, _) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(l.certificateImageFailed, textAlign: TextAlign.center,
+                    style: const TextStyle(color: BrandColors.muted, height: 1.7)),
+              ),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+      FilledButton.icon(
+        onPressed: () => launchUrl(_file('pdf', lang, download: true),
+            mode: LaunchMode.externalApplication),
+        icon: const Icon(Icons.download_outlined),
+        label: Text(l.certificateDownload),
+      ),
+    ]);
+  }
+}
+
+/// What the course taught. English first, as on the website: it is what an employer reads.
+class _Skills extends StatefulWidget {
+  const _Skills({required this.certificate});
+  final Certificate certificate;
+
+  @override
+  State<_Skills> createState() => _SkillsState();
+}
+
+class _SkillsState extends State<_Skills> {
+  late bool _english = widget.certificate.competenciesEn.isNotEmpty;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final en = widget.certificate.competenciesEn, ar = widget.certificate.competenciesAr;
+    final items = _english ? en : ar;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(l.certificateSkills,
+            style: const TextStyle(
+                fontSize: 16, fontWeight: FontWeight.w800, color: BrandColors.ink)),
+        if (en.isNotEmpty && ar.isNotEmpty)
+          TextButton.icon(
+            onPressed: () => setState(() => _english = !_english),
+            icon: const Icon(Icons.translate, size: 18),
+            label: Text(_english ? l.certificateSkillsArabic : l.certificateSkillsEnglish),
+          ),
+        const SizedBox(height: 6),
+        Directionality(
+          textDirection: _english ? TextDirection.ltr : TextDirection.rtl,
+          child: Column(children: [
+            for (final (i, item) in items.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(
+                    width: 28,
+                    child: Text('${i + 1}.',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w800, height: 1.6, color: BrandColors.accent)),
+                  ),
+                  Expanded(child: _skill(item)),
+                ]),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  static Widget _skill(String item) {
+    final cut = item.indexOf(':');
+    final title = cut > 0 ? item.substring(0, cut) : item;
+    final rest = cut > 0 ? item.substring(cut + 1).trim() : '';
+    return Text.rich(TextSpan(
+      style: const TextStyle(fontSize: 14, height: 1.6, color: BrandColors.ink2),
+      children: [
+        TextSpan(
+            text: title,
+            style: const TextStyle(fontWeight: FontWeight.w700, color: BrandColors.ink)),
+        if (rest.isNotEmpty) TextSpan(text: '\n$rest'),
+      ],
+    ));
   }
 }
 

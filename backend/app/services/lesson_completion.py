@@ -15,8 +15,11 @@ from datetime import datetime, timezone
 from sqlalchemy import func
 
 from ..extensions import db
-from ..models import CourseVideo, Enrollment, LessonProgress, VideoPlaybackSession
-from ..models.learning import issue_certificate_if_earned, issue_completion_certificate_if_earned
+from ..models import Course, CourseVideo, Enrollment, LessonProgress, VideoPlaybackSession
+from ..models.learning import (
+    issue_certificate_if_earned, issue_completion_certificate_if_earned, issue_free_certificate,
+)
+from .catalog_access import access_is_paid
 
 WATCHED_SHARE = 0.9
 
@@ -32,6 +35,31 @@ def _watched(user_id, lesson_id):
              VideoPlaybackSession.first_played_at.isnot(None)).one()
     whole = bool(duration) and covered >= duration * WATCHED_SHARE and furthest >= duration * WATCHED_SHARE
     return min(int(covered), int(duration)), whole
+
+
+def free_course_progress(user_id, course):
+    """(finished lecture ids, how many lectures there are) in a course with no enrollment."""
+    ids = [v.id for v in course.content_videos()]
+    return [i for i in ids if _watched(user_id, i)[1]], len(ids)
+
+
+def certify_free_courses(user_id, lesson_id):
+    """The certificate of any free course this lecture completes. The caller commits."""
+    db.session.flush()
+    if not _watched(user_id, lesson_id)[1]:
+        return []
+    found = []
+    for course in (Course.query.join(CourseVideo, CourseVideo.course_id == Course.id)
+                   .filter(CourseVideo.video_id == lesson_id, Course.status == "published",
+                           Course.has_certificate.is_(True)).distinct()):
+        if access_is_paid(course.access_type):
+            continue
+        done, total = free_course_progress(user_id, course)
+        if total and len(done) == total:
+            certificate = issue_free_certificate(user_id, course)
+            if certificate:
+                found.append(certificate)
+    return found
 
 
 def complete_if_watched(user_id, lesson_id):
@@ -70,4 +98,6 @@ def backfill():
     pairs = db.session.query(VideoPlaybackSession.user_id, VideoPlaybackSession.video_id).filter(
         VideoPlaybackSession.user_id.isnot(None), VideoPlaybackSession.video_id.isnot(None),
         VideoPlaybackSession.first_played_at.isnot(None)).distinct().all()
+    for user_id, lesson_id in pairs:
+        certify_free_courses(user_id, lesson_id)
     return sum(len(complete_if_watched(user_id, lesson_id)) for user_id, lesson_id in pairs)

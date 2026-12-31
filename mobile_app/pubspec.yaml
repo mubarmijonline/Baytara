@@ -1,7 +1,7 @@
 name: baytara
 description: Baytara — Arabic veterinary learning platform.
 publish_to: 'none'
-version: 1.0.7+26
+version: 1.0.8+27
 
 environment:
   sdk: ^3.13.0
@@ -69,6 +69,11 @@ dependencies:
   # Opening the privacy policy, about and contact pages in the browser rather than
   # reimplementing them natively.
   url_launcher: 6.3.2
+
+  # Phone notifications. The server sends them (backend/app/services/push.py); this registers
+  # the phone and opens the notifications screen on a tap. Android only until Apple's push key
+  # exists: lib/core/push/.
+  onesignal_flutter: 5.9.1
 
   intl: any
   pdfx: 2.11.0

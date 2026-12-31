@@ -5,6 +5,7 @@ import { Container } from '../components/Primitives.jsx';
 import Avatar from '../components/Avatar.jsx';
 import { viewContent } from '../lib/metaPixel.js';
 import ExamNotice from '../components/ExamNotice.jsx';
+import FreeCertificateNotice from '../components/FreeCertificateNotice.jsx';
 import CourseTestimonials, { TestimonialStrip } from '../components/CourseTestimonials.jsx';
 import CurriculumAccordion from '../components/CurriculumAccordion.jsx';
 import ReviewList from '../components/ReviewList.jsx';
@@ -327,6 +328,7 @@ export default function CourseDetail() {
               )}
             </div>
             <ExamNotice course={course} progress={ownership} style={{ marginBottom: 16 }} />
+            <FreeCertificateNotice course={course} progress={ownership} style={{ marginBottom: 16 }} />
             {modules.length ? (
               <CurriculumAccordion modules={modules} onSelect={(video) => navigate(`/learn/${slug}/${video.id}`)} />
             ) : (
