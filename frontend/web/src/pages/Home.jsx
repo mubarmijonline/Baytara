@@ -29,7 +29,9 @@ const ghostBtn = {
 };
 
 function SectionLink({ to, children }) {
-  return <Link to={to} style={{ fontSize: 14, fontWeight: 700, color: colors.accent }}>{children} ←</Link>;
+  // Onwards, in the reader's direction.
+  const { lang } = useI18n();
+  return <Link to={to} style={{ fontSize: 14, fontWeight: 700, color: colors.accent }}>{children} {lang === 'en' ? '→' : '←'}</Link>;
 }
 
 /* A grid whose cards arrive one after another as it scrolls in. The delays are in CSS

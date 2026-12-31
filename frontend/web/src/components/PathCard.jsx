@@ -78,7 +78,7 @@ export default function PathCard({ path, index = 0, maxSteps = 3 }) {
           {hours > 0 && ` · ${hours} ${t('paths.hoursUnit')}`}
         </span>
         <Link to={`/paths/${path.slug}`} style={{ color: colors.accent, fontWeight: 700 }}>
-          {t('paths.start')} ←
+          {t('paths.start')} {lang === 'en' ? '→' : '←'}
         </Link>
       </div>
     </article>

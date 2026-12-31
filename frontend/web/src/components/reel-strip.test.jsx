@@ -47,3 +47,19 @@ it('shows the real payment marks, each with its name for a screen reader', () =>
     expect(screen.getByAltText(name).getAttribute('src')).toMatch(/^\/brand\/pay\//);
   }
 });
+
+it('glows on a video card too, with the light where the mouse is and none for a finger', () => {
+  show(<VideoCard video={{ ...video, title: 'المحاضرة الأولى.' }} />);
+  const card = screen.getByRole('article');
+  expect(card).toHaveClass('glow-card');
+  const move = (type) => {
+    const event = new MouseEvent('pointermove', { bubbles: true, clientX: 40, clientY: 25 });
+    Object.defineProperty(event, 'pointerType', { value: type });
+    fireEvent(card, event);
+  };
+  move('touch');
+  expect(card.style.getPropertyValue('--x')).toBe('');
+  move('mouse');
+  expect(card.style.getPropertyValue('--x')).toBe('40px');
+  expect(screen.getByText('المحاضرة الأولى.').tagName).toBe('BDI');
+});

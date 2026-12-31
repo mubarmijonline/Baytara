@@ -19,7 +19,8 @@ The platform's clips are free too, and pinned, so they led both lists, in the sa
   the free course were pinned after the clips so the free section opens on real lectures.
 
 2027-01-01, asked for by the owner: the row runs to the edges of the screen and goes behind frosted
-glass past the page's margin, so the next card shows through; and a card glows under the pointer, with a light that follows it.
+glass past the page's margin, so the next card shows through; and a card glows under the pointer, with a light that follows it. The same glow is on
+every video card.
 
 ## Choosing a thumbnail
 

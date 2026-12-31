@@ -197,6 +197,21 @@ textarea {
   }
 }
 
+/* A video card glows under the pointer, as the reels do. `translate` and not `transform`: the
+   cards arrive on the page by a transform of their own, and the two would fight. */
+.glow-card { position: relative; border: 1px solid var(--edge); box-shadow: var(--rest); transition: box-shadow .35s ease, translate .35s ease, border-color .35s ease; }
+.glow-card::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; opacity: 0; transition: opacity .35s ease; pointer-events: none; background: radial-gradient(260px circle at var(--x, 50%) var(--y, 30%), rgba(255,214,102,.13), rgba(233,190,67,.04) 50%, transparent 74%); }
+.reveal-stagger.is-in > .glow-card { --d: 0s; transition: opacity .52s ease var(--d), transform .52s cubic-bezier(.22, .61, .36, 1) var(--d), box-shadow .35s ease, translate .35s ease, border-color .35s ease !important; }
+.reveal-stagger.is-in > .glow-card:nth-child(2) { --d: 70ms; }
+.reveal-stagger.is-in > .glow-card:nth-child(n+3) { --d: 140ms; }
+@media (hover: hover) {
+  .glow-card:hover { translate: 0 -5px; border-color: #E9BE43; box-shadow: 0 0 0 1px rgba(233,190,67,.6), 0 0 30px 3px rgba(233,190,67,.55), 0 14px 38px rgba(48,72,160,.4); }
+  .glow-card:hover::before { opacity: 1; }
+  .glow-card:hover .zoom-frame img { transform: scale(1.04); }
+}
+.glow-card:focus-within:has(:focus-visible) { border-color: #E9BE43; }
+@media (prefers-reduced-motion: reduce) { .glow-card, .glow-card::before, .reveal-stagger.is-in > .glow-card { transition: none !important; } .glow-card:hover { translate: none; } }
+
 /* The platform's reels: tall cards in one row that scrolls sideways, from one edge of the screen
    to the other. Past the page's own margin a card goes behind frosted glass: still there, still
    recognisable, blurred more the further out it is. No colour is laid over it, so what is seen

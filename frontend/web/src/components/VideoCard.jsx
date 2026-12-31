@@ -4,6 +4,7 @@ import { Play } from 'lucide-react';
 import { colors } from '../theme/tokens.js';
 import { useI18n } from '../lib/i18n.jsx';
 import { isAuthed } from '../lib/api.js';
+import { followLight } from '../lib/glow.js';
 
 export default function VideoCard({ video }) {
   const navigate = useNavigate();
@@ -15,7 +16,7 @@ export default function VideoCard({ video }) {
   const authTarget = `/auth?next=${encodeURIComponent(`/videos/${video.id}`)}`;
 
   return (
-    <article style={{ border: `1px solid ${locked ? '#d9def2' : colors.line}`, borderRadius: 14, overflow: 'hidden', background: '#fff', minWidth: 0, boxShadow: locked ? '0 14px 30px rgba(30,42,94,.07)' : 'none' }}>
+    <article className="glow-card" onPointerMove={followLight} style={{ '--edge': locked ? '#d9def2' : colors.line, '--rest': locked ? '0 14px 30px rgba(30,42,94,.07)' : '0 0 0 transparent', borderRadius: 14, overflow: 'hidden', background: '#fff', minWidth: 0 }}>
       <button
         type="button"
         onClick={() => navigate(`/videos/${video.id}`)}
@@ -53,9 +54,9 @@ export default function VideoCard({ video }) {
           <span style={{ color: colors.accent, fontSize: 12.5, fontWeight: 800 }}>{video.category?.name}</span>
           {video.access_type === 'free' && <span style={{ color: '#176b45', background: '#e8f6ef', padding: '3px 8px', borderRadius: 4, fontSize: 12, fontWeight: 800 }}>{t('common.free')}</span>}
         </div>
-        <h3 style={{ margin: 0, fontSize: 15, lineHeight: 1.5, fontWeight: 700, color: colors.ink }}>{video.title}</h3>
-        {video.course_title && <p style={{ margin: '4px 0 0', color: colors.muted, fontSize: 12.5, lineHeight: 1.6, fontWeight: 600 }}>{video.course_title}</p>}
-        {video.description && <p style={{ margin: '8px 0 0', color: colors.muted2, fontSize: 12.5, lineHeight: 1.6, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{video.description}</p>}
+        <h3 style={{ margin: 0, fontSize: 15, lineHeight: 1.5, fontWeight: 700, color: colors.ink }}><bdi>{video.title}</bdi></h3>
+        {video.course_title && <p style={{ margin: '4px 0 0', color: colors.muted, fontSize: 12.5, lineHeight: 1.6, fontWeight: 600 }}><bdi>{video.course_title}</bdi></p>}
+        {video.description && <p style={{ margin: '8px 0 0', color: colors.muted2, fontSize: 12.5, lineHeight: 1.6, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}><bdi>{video.description}</bdi></p>}
         {locked && (
           <Link
             to={anonymous ? authTarget : `/videos/${video.id}`}

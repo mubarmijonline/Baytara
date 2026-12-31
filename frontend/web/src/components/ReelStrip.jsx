@@ -5,16 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Container, SectionHeading } from './Primitives.jsx';
+import { followLight } from '../lib/glow.js';
 import { useI18n } from '../lib/i18n.jsx';
-
-// The light inside the card sits under the pointer. Written straight to the element: a render
-// for every pixel the mouse moves would be felt.
-function followLight(event) {
-  if (event.pointerType === 'touch') return;
-  const box = event.currentTarget.getBoundingClientRect();
-  event.currentTarget.style.setProperty('--x', `${event.clientX - box.left}px`);
-  event.currentTarget.style.setProperty('--y', `${event.clientY - box.top}px`);
-}
 
 function Reel({ video }) {
   const { t } = useI18n();
