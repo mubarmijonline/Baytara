@@ -410,6 +410,10 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
   app is in the App Store, so an iPhone owner is never left with nowhere to watch.
   iPhone and iPad browsers are refused under the strict switch until the Apple certificate is in or
   the iPhone app is out, and are told to use Edge on a computer meanwhile (client, 2026-12-22).
+- **Graphics acceleration off:** a computer whose browser draws without the graphics card is not
+  shown a paid video. In Edge it gets three steps: update Edge, turn graphics acceleration on, and
+  if it is already on, the card is too old, so use the Android app (linked). Edge can switch an old
+  card off by itself while its setting still says on (client, 2026-12-31).
 - **On the web page:** losing focus pauses and covers the picture; save, view-source and print
   shortcuts are blocked and logged; right-click, drag and copy are blocked.
 - **Android app:** on the player and the book reader, screenshots are refused and screen recordings

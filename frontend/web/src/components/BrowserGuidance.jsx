@@ -67,25 +67,44 @@ export default function BrowserGuidance({ caps, mode }) {
   );
 }
 
-/** Graphics acceleration is off: say where the switch is in this browser, and offer a reload
- *  once it is on (the browser must restart for the setting to take effect). */
+/** Graphics acceleration is off, or Edge has switched the card off by itself because it is too
+ *  old (client, 2026-12-31): the page cannot tell the two apart, so the steps cover both and
+ *  end at the app. Scrolls when the player is shorter than the text. */
 function GpuOff({ caps, t }) {
-  const where = caps.gpuBrowser === 'edge' ? t('browser.gpuEdge')
-    : caps.gpuBrowser === 'chrome' ? t('browser.gpuChrome') : t('browser.gpuOther');
+  const edge = caps.gpuBrowser === 'edge';
+  const where = caps.gpuBrowser === 'chrome' ? t('browser.gpuChrome') : t('browser.gpuOther');
   return (
-    <div role="alert" data-testid="browser-block" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: 24, color: '#fff', textAlign: 'center', background: 'rgba(13,20,48,.96)' }}>
-      <div style={{ maxWidth: 480 }}>
-        <h2 style={{ margin: '0 0 10px', fontSize: 20 }}>{t('browser.gpuTitle')}</h2>
-        <p style={{ margin: '0 0 8px', color: '#cfcfe0', lineHeight: 1.8, fontSize: 14.5 }}>{t('browser.gpuBody')}</p>
-        <p dir="ltr" style={{ margin: '0 0 18px', fontWeight: 700, lineHeight: 1.8 }}>{where}</p>
+    <div role="alert" data-testid="browser-block" style={{ position: 'absolute', inset: 0, zIndex: 1, display: 'flex', overflowY: 'auto', padding: '20px 24px', color: '#fff', textAlign: 'center', background: 'rgb(13,20,48)' }}>
+      <div style={{ maxWidth: edge ? 600 : 480, margin: 'auto' }}>
+        <h2 style={{ margin: '0 0 10px', fontSize: 20 }}>{t(edge ? 'browser.gpuEdgeTitle' : 'browser.gpuTitle')}</h2>
+        <p style={{ margin: '0 0 8px', color: '#cfcfe0', lineHeight: 1.8, fontSize: 14.5 }}>{t(edge ? 'browser.gpuEdgeIntro' : 'browser.gpuBody')}</p>
+        {edge ? <EdgeSteps t={t} /> : <p dir="ltr" style={{ margin: '0 0 18px', fontWeight: 700, lineHeight: 1.8 }}>{where}</p>}
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
           <button type="button" onClick={() => window.location.reload()}
-            style={{ background: '#c9a227', color: '#1a1a1a', padding: '9px 16px', borderRadius: 9, fontWeight: 800, border: 'none', cursor: 'pointer', minHeight: 40 }}>
+            style={{ background: '#c9a227', color: '#1a1a1a', padding: '9px 16px', borderRadius: 9, fontWeight: 800, border: 'none', cursor: 'pointer', minHeight: 44 }}>
             {t('common.retry')}
           </button>
-          <Link to="/app" style={{ background: 'transparent', color: '#fff', border: '1px solid rgba(255,255,255,.5)', padding: '9px 16px', borderRadius: 9, fontWeight: 800, textDecoration: 'none' }}>{t('common.getApp')}</Link>
+          <Link to="/app" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, boxSizing: 'border-box', background: 'transparent', color: '#fff', border: '1px solid rgba(255,255,255,.5)', padding: '9px 16px', borderRadius: 9, fontWeight: 800, textDecoration: 'none' }}>{t('common.getApp')}</Link>
         </div>
       </div>
     </div>
+  );
+}
+
+function EdgeSteps({ t }) {
+  return (
+    <ol style={{ margin: '0 0 16px', paddingInlineStart: 22, textAlign: 'start', lineHeight: 1.8, fontSize: 14.5, display: 'grid', gap: 6 }}>
+      <li>
+        {t('browser.gpuEdgeUpdateBefore')}{' '}
+        {/* A page may not link to edge:// addresses, so it can be selected and copied. */}
+        <bdi dir="ltr" style={{ fontWeight: 700, userSelect: 'all', WebkitUserSelect: 'all' }}>edge://settings/help</bdi>{' '}
+        {t('browser.gpuEdgeUpdateAfter')}
+      </li>
+      <li>{t('browser.gpuEdgeTurnOnBefore')} <strong>{t('browser.gpuEdgeTurnOnOption')}</strong> {t('browser.gpuEdgeTurnOnAfter')}</li>
+      <li>
+        {t('browser.gpuEdgeOldBefore')}{' '}
+        <Link to="/app" style={{ color: '#E9BE43', fontWeight: 800, textDecoration: 'underline' }}>{t('browser.gpuEdgeOldApp')}</Link>.
+      </li>
+    </ol>
   );
 }

@@ -6,6 +6,10 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 57: the graphics acceleration message
+
+See `docs/milestones/57-graphics-message.md`: the client's three steps for Edge, ending at the app.
+
 ## In flight, milestone 50: a price outside Egypt
 
 See `docs/milestones/50-outside-egypt-price.md`: an optional dollar price per item, shown by the
