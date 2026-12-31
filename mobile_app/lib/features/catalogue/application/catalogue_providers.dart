@@ -48,6 +48,12 @@ final platformVideosProvider = FutureProvider<List<Video>>(
   (ref) => ref.watch(catalogueRepositoryProvider).platformVideos(),
 );
 
+/// The home page's free lectures. Separate from [videosProvider], which is the library page's
+/// list and carries whatever filter the viewer set there.
+final freeVideosProvider = FutureProvider<List<Video>>(
+  (ref) => ref.watch(catalogueRepositoryProvider).freeVideos(),
+);
+
 final vetLecturesProvider = FutureProvider<List<Video>>(
   (ref) => ref.watch(catalogueRepositoryProvider).vetLectures(),
 );

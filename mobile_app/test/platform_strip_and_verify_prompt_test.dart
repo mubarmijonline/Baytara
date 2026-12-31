@@ -105,7 +105,7 @@ void main() {
     final request = api.asked.single;
     expect(request.path, '/videos');
     expect(request.queryParameters['uncategorized'], 1);
-    expect(request.queryParameters['per_page'], 4);
+    expect(request.queryParameters['per_page'], 8);
     // No sort: the server's default order is the one that puts pinned videos first.
     expect(request.queryParameters.containsKey('sort'), isFalse);
     expect(videos.map((v) => v.id), [33, 34]);
@@ -129,12 +129,13 @@ void main() {
     await tester.pumpAndSettle();
 
     final strip = find.text('تعرّف على المنصة');
-    await tester.scrollUntilVisible(strip, 200);
+    await tester.scrollUntilVisible(strip, 200, scrollable: find.byType(Scrollable).first);
     expect(strip, findsOneWidget);
     expect(find.text('طريقك الذهبي'), findsOneWidget);
-    // In the order the server returned, which is the pinned order.
-    expect(tester.getTopLeft(find.text('طريقك الذهبي')).dy,
-        lessThan(tester.getTopLeft(find.text('كيف تشترك')).dy));
+    // In the order the server returned, which is the pinned order: side by side, and in
+    // Arabic the first is on the right.
+    expect(tester.getCenter(find.text('طريقك الذهبي')).dx,
+        greaterThan(tester.getCenter(find.text('كيف تشترك')).dx));
   });
 
   testWidgets('the vet-only lock says what to do, and the button goes to verification',

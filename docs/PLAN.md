@@ -6,6 +6,11 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 63: the app's home sections, and Android 1.0.9 (28)
+
+See `docs/milestones/63-app-1-0-9.md`: the same split as the website, in the bundle that replaces
+1.0.8 (27).
+
 ## In flight, milestone 62: the home page's two free video sections
 
 See `docs/milestones/62-home-video-sections.md`: reels in a strip, lectures in cards, none in both.

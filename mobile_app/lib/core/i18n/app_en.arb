@@ -570,6 +570,8 @@
   "verifyNow": "Verify my account now",
   "homePlatformVideos": "Getting started",
   "homePlatformVideosSubtitle": "Short videos on how to use Baytara.",
+  "homeFreeVideos": "Free videos for everyone",
+  "openVideoNamed": "Open video: {title}",
   "errWrongPassword": "That password is not correct.",
   "deleteAccountTitle": "Delete account",
   "deleteAccountRemovedTitle": "What is deleted",

@@ -299,10 +299,13 @@ class CourseGridCard extends ConsumerWidget {
 }
 
 class VideoCard extends ConsumerWidget {
-  const VideoCard({super.key, required this.video, this.onTap});
+  const VideoCard({super.key, required this.video, this.onTap, this.showCourse = false});
 
   final Video video;
   final VoidCallback? onTap;
+
+  /// Names the course the video belongs to, when it belongs to one.
+  final bool showCourse;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -347,15 +350,19 @@ class VideoCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(children: [
-                      TierChip(tier: video.tier),
-                      if (duration != null) ...[
-                        const SizedBox(width: 8),
-                        Text(duration,
-                            style: const TextStyle(
-                                fontSize: 11.5, color: BrandColors.muted2)),
+                    // Wraps in large text on a narrow phone, where the two do not fit a line.
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        TierChip(tier: video.tier),
+                        if (duration != null)
+                          Text(duration,
+                              style: const TextStyle(
+                                  fontSize: 11.5, color: BrandColors.muted2)),
                       ],
-                    ]),
+                    ),
                     const SizedBox(height: 6),
                     Text(
                       video.title,
@@ -365,6 +372,13 @@ class VideoCard extends ConsumerWidget {
                           fontSize: 14, fontWeight: FontWeight.w700, height: 1.45,
                           color: BrandColors.ink),
                     ),
+                    if (showCourse && (video.courseTitle ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(video.courseTitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, color: BrandColors.muted2)),
+                    ],
                     const SizedBox(height: 8),
                     LockLine(access: access),
                   ],

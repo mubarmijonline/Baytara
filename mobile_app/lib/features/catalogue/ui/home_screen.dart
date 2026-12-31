@@ -26,6 +26,7 @@ import '../data/catalogue_repository.dart';
 import '../data/site_settings.dart';
 import 'widgets/course_card.dart';
 import 'widgets/home_sections.dart';
+import 'widgets/reel_strip.dart';
 import '../../../core/design/brand_refresh.dart';
 import '../../tools/ui/sonar_entry_card.dart';
 
@@ -43,6 +44,7 @@ class HomeScreen extends ConsumerWidget {
     final categories = ref.watch(categoriesProvider);
     final instructors = ref.watch(instructorsProvider);
     final platformVideos = ref.watch(platformVideosProvider).value ?? const <Video>[];
+    final freeVideos = ref.watch(freeVideosProvider).value ?? const <Video>[];
     final vetLectures = ref.watch(vetLecturesProvider).value ?? const <Video>[];
     final session = ref.watch(sessionProvider);
 
@@ -64,6 +66,7 @@ class HomeScreen extends ConsumerWidget {
             ..invalidate(categoriesProvider)
             ..invalidate(instructorsProvider)
             ..invalidate(platformVideosProvider)
+            ..invalidate(freeVideosProvider)
             ..invalidate(vetLecturesProvider)
             ..invalidate(learningSummaryProvider);
           await Future.wait([
@@ -138,17 +141,9 @@ class HomeScreen extends ConsumerWidget {
                 child: HomeSection(
                   title: l.homePlatformVideos,
                   subtitle: l.homePlatformVideosSubtitle,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Column(
-                      children: [
-                        for (final v in platformVideos)
-                          VideoCard(
-                            video: v,
-                            onTap: () => context.push('/videos/${v.id}'),
-                          ),
-                      ],
-                    ),
+                  child: ReelStrip(
+                    videos: platformVideos,
+                    onOpen: (v) => context.push('/videos/${v.id}'),
                   ),
                 ),
               ),
@@ -191,22 +186,22 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
 
-            // 4. Free videos. Titled as videos: the CMS's `new_title` is the website's
-            // "أحدث الدورات" (newest courses), and on this section it promised courses and
-            // opened videos (client, 2026-12-08).
-            if (videos.items.isNotEmpty)
+            // 4. Free lectures, none of which is also in the strip above. The website's
+            // subtitle is left out: it speaks of subscribing, which the iPhone app does not.
+            if (freeVideos.isNotEmpty)
               SliverToBoxAdapter(
                 child: HomeSection(
-                  title: l.videosTitle,
+                  title: l.homeFreeVideos,
                   actionLabel: l.seeAll,
                   onAction: () => context.go('/videos'),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Column(
                       children: [
-                        for (final v in videos.items.take(4))
+                        for (final v in freeVideos)
                           VideoCard(
                             video: v,
+                            showCourse: true,
                             onTap: () => context.push('/videos/${v.id}'),
                           ),
                       ],

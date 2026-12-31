@@ -200,9 +200,6 @@ class CatalogueRepository {
     }
   }
 
-  /// The platform's own clips, for the home page's "getting started" strip: the same
-  /// request the website's home makes. Filed under no specialty, and in the order the
-  /// admin pinned them, newest first after that.
   /// "Free lectures for verified veterinarians" (client, 2026-12-21): the vet_free videos.
   Future<List<Video>> vetLectures({int limit = 4}) async {
     try {
@@ -218,11 +215,35 @@ class CatalogueRepository {
     }
   }
 
-  Future<List<Video>> platformVideos({int limit = 4}) async {
+  /// The platform's own clips, for the home page's "getting started" strip: the same
+  /// request the website's home makes. Filed under no specialty, and in the order the
+  /// admin pinned them, newest first after that.
+  Future<List<Video>> platformVideos({int limit = 8}) async {
     try {
       final res = await _dio.get<Map<String, dynamic>>(
         '/videos',
         queryParameters: {'uncategorized': 1, 'per_page': limit, ..._reader},
+      );
+      return Paged.fromJson(res.data!, 'videos', Video.fromJson)
+          .where(_mayShowVideo)
+          .items;
+    } catch (e) {
+      throw asApiException(e);
+    }
+  }
+
+  /// Free videos filed under a specialty, for the home page. `categorized` is the opposite
+  /// of what [platformVideos] asks for, so no video can be in both.
+  Future<List<Video>> freeVideos({int limit = 4}) async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>(
+        '/videos',
+        queryParameters: {
+          'access_type': 'free',
+          'categorized': 1,
+          'per_page': limit,
+          ..._reader,
+        },
       );
       return Paged.fromJson(res.data!, 'videos', Video.fromJson)
           .where(_mayShowVideo)

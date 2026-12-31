@@ -242,6 +242,8 @@ class Video {
     this.description = '',
     this.lockReason,
     this.poster,
+    this.posterTall,
+    this.courseTitle,
     this.durationMinutes,
     this.price = 0,
     this.currency = 'EGP',
@@ -263,6 +265,8 @@ class Video {
         isPaid: j['is_paid'] as bool? ?? false,
         lockReason: j['lock_reason'] as String?,
         poster: resolveMediaUrl(j['poster'] as String?),
+        posterTall: resolveMediaUrl(j['poster_tall'] as String?),
+        courseTitle: j['course_title'] as String?,
         durationMinutes: (j['duration_minutes'] as num?)?.toInt(),
         price: (j['price'] as num?)?.toDouble() ?? 0,
         currency: j['currency'] as String? ?? 'EGP',
@@ -289,6 +293,14 @@ class Video {
   final bool isPaid;
   final String? lockReason;
   final String? poster;
+
+  /// An upright video's still, without the bars [poster] puts at its sides. Null for a wide
+  /// video, and for an upright one whose picture was never made.
+  final String? posterTall;
+
+  /// The course it belongs to, in the viewer's language. Null for a video in no course, and
+  /// inside a course tree, where it goes without saying.
+  final String? courseTitle;
   final int? durationMinutes;
   final double price;
   final String currency;

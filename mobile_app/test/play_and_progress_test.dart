@@ -161,6 +161,8 @@ void main() {
           'a network picture cropped to fill; use WholeImage',
           !file.path.endsWith('whole_image.dart') &&
               !file.path.endsWith('book_detail_screen.dart') && // fixed width, free height
+              // A 9:16 picture in a 9:16 card; the wide one behind it loses only its side bars.
+              !file.path.endsWith('reel_strip.dart') &&
               RegExp(r'Image\.network\([^;]*BoxFit\.cover').hasMatch(source));
       flag('a page that bounces',
           !file.path.contains('onboarding') && source.contains('BouncingScrollPhysics'));

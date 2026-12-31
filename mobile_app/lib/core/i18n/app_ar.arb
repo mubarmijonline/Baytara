@@ -570,6 +570,13 @@
   "verifyNow": "توثيق الحساب الآن",
   "homePlatformVideos": "تعرّف على المنصة",
   "homePlatformVideosSubtitle": "فيديوهات قصيرة عن منصة بيطرة.",
+  "homeFreeVideos": "فيديوهات مجانية للجميع",
+  "openVideoNamed": "فتح الفيديو: {title}",
+  "@openVideoNamed": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
   "errWrongPassword": "كلمة المرور غير صحيحة.",
   "deleteAccountTitle": "حذف الحساب",
   "deleteAccountRemovedTitle": "ما الذي يُحذف",
