@@ -1,7 +1,7 @@
 # 60. Phone notifications (OneSignal)
 
-**Status:** server side built and tested; the app side ships with 1.0.8 (27). A delivery to a
-real phone has not been seen yet and is the acceptance check that remains.
+**Status:** server side live 2026-12-31; the app side ships with 1.0.8 (27). A delivery to a real
+phone has not been seen yet and is the acceptance check that remains.
 
 ## Goal
 

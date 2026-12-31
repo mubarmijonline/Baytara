@@ -1,6 +1,8 @@
 # 61. Certificates and what their QR code opens
 
-**Status:** see the end.
+**Status:** live on the website 2026-12-31. A real exam certificate was opened, downloaded and
+scanned there. Still to be seen: a free course certificate earned by a real learner, and the
+admin form saved by a person. The app's certificate screen ships with 1.0.8 (27).
 
 ## Goal
 
