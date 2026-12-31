@@ -1,9 +1,9 @@
-"""Link previews for pages people share: an article and a book summary.
+"""Link previews for pages people share: a course, an article and a book summary.
 
 The website is a single page app, so every URL answers with the same `index.html` and the
 content arrives later through JavaScript. WhatsApp, Facebook, Telegram and X build their
 preview card from the HTML alone and never run the script, so every shared link showed the
-same card. nginx sends `/blog/<slug>` and `/library/<slug>` here instead; this serves the
+same card. nginx sends `/courses/<slug>`, `/blog/<slug>` and `/library/<slug>` here instead; this serves the
 deployed `index.html` with the item's own title, summary and cover written into its head.
 The page itself is untouched: the browser boots the same app from the same bundle.
 
@@ -17,7 +17,7 @@ from urllib.parse import quote
 
 from flask import Blueprint, Response, current_app, request
 
-from ..models import Article, Book
+from ..models import Article, Book, Course
 
 bp = Blueprint("share", __name__)
 
@@ -112,6 +112,40 @@ def _page(item_card):
 
 def _default_image():
     return _absolute("/brand/og-default.png")
+
+
+@bp.get("/courses/<slug>", strict_slashes=False)
+def course_page(slug):
+    course = Course.query.filter_by(slug=slug, status="published").first()
+    card = None
+    if course:
+        card = dict(
+            title=course.title,
+            description=_plain(course.description) or SITE_NAME,
+            image=_absolute(course.image) or _default_image(),
+            kind="website",
+        )
+    return _page(card)
+
+
+# Pages worth finding that are not one of the lists below.
+_STATIC_PAGES = ("", "courses", "library", "blog", "tools/sonar", "app", "about", "contact")
+
+
+@bp.get("/sitemap.xml")
+def sitemap():
+    """Every public page, for search engines: they see one HTML shell and no links in it."""
+    site = current_app.config["SITE_URL"].rstrip("/")
+    paths = [f"/{page}" for page in _STATIC_PAGES]
+    for prefix, model in (("courses", Course), ("blog", Article), ("library", Book)):
+        paths += [f"/{prefix}/{slug}" for slug, in
+                  model.query.filter_by(status="published").with_entities(model.slug).order_by(model.id)]
+    rows = "".join(f"<url><loc>{html.escape(site + quote(path))}</loc></url>" for path in paths)
+    response = Response('<?xml version="1.0" encoding="UTF-8"?>'
+                        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{rows}</urlset>',
+                        mimetype="application/xml")
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return response
 
 
 @bp.get("/blog/<slug>", strict_slashes=False)

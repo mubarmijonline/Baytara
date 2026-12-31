@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { useAdminLanguage } from '../i18n.jsx';
 import { pageCopy } from '../page-copy.js';
 
-const statusChip = (s) => ({ paid: 'published', pending: 'draft', failed: 'unpublished', expired: 'unpublished', refunded: 'role' }[s] || 'role');
+const statusChip = (s) => ({ paid: 'published', pending: 'draft', failed: 'unpublished', expired: 'unpublished', refunded: 'role', partially_refunded: 'role' }[s] || 'role');
 
 export default function Payments({ onLogout, searchParams }) {
   const { language } = useAdminLanguage();
@@ -44,16 +44,21 @@ export default function Payments({ onLogout, searchParams }) {
             {rows.map((p) => (
               <tr key={p.id}>
                 <td>{p.id}</td>
+                <td>{p.buyer?.name || '—'}<br /><small dir="ltr" style={{ color: 'var(--muted)' }}>{p.buyer?.email}</small></td>
                 <td>{copy.kinds[p.kind] || p.kind}</td>
-                <td style={{ fontSize: 12, color: 'var(--muted)' }}>{p.course_id ? `${copy.course} ${p.course_id}` : p.bundle_id ? `${copy.bundle} ${p.bundle_id}` : '—'}</td>
+                <td style={{ fontSize: 12, color: 'var(--muted)' }}>{p.item ? p.item : p.course_id ? `${copy.course} ${p.course_id}` : p.bundle_id ? `${copy.bundle} ${p.bundle_id}` : '—'}</td>
                 <td>{p.amount} {p.currency}{p.usd_amount ? <><br /><small dir="ltr">${p.usd_amount}{p.usd_rate ? ` × ${p.usd_rate}` : ''}</small></> : null}</td>
                 <td>{p.payment_method || '—'}</td>
                 <td style={{ fontSize: 12, direction: 'ltr' }}>{p.reference_number || '—'}</td>
-                <td><span className={`chip chip-${statusChip(p.status)}`}>{copy.statuses[p.status] || p.status}</span></td>
+                <td>
+                  <span className={`chip chip-${statusChip(p.status)}`}>{copy.statuses[p.status] || p.status}</span>
+                  {p.is_test && <> <span className="chip chip-draft" title={copy.testHint}>{copy.test}</span></>}
+                  {p.refunded_amount > 0 && <><br /><small>{copy.refunded(p.refunded_amount, p.currency)}</small></>}
+                </td>
                 <td style={{ fontSize: 12, color: 'var(--muted)' }}>{(p.paid_at || p.created_at || '').slice(0, 16).replace('T', ' ')}</td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan="8" className="empty">{copy.empty}</td></tr>}
+            {rows.length === 0 && <tr><td colSpan="9" className="empty">{copy.empty}</td></tr>}
           </tbody>
         </table>
       )}

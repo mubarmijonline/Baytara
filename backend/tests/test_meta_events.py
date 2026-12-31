@@ -101,7 +101,7 @@ def test_practice_payments_are_not_sales_except_to_a_tester(kashier_app, sent):
         db.session.commit()
         headers = _k._headers(client, email=email, register=False)
         pid = _k._checkout(client, headers, ids["course_id"]).get_json()["payment_id"]
-        assert _k._webhook(app.test_client(), pid).status_code == 200
+        assert _k._webhook(app.test_client(), pid, api_key=_k.TEST_API_KEY).status_code == 200
         assert ("Purchase" in names(sent)) is expected
         if expected:
             assert {p["test_event_code"] for _, p in sent} == {"TEST4242"}

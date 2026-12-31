@@ -1,0 +1,15 @@
+[Unit]
+Description=Baytara: keep the database port closed to the internet
+# In DOCKER-USER because Docker's own rules come before any other and it leaves this chain alone.
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'IF=$(ip route get 1.1.1.1 | sed -n "s/.* dev \\([^ ]*\\).*/\\1/p"); iptables -C DOCKER-USER -i "$IF" -p tcp -m conntrack --ctorigdstport 5433 -j DROP 2>/dev/null || iptables -I DOCKER-USER -i "$IF" -p tcp -m conntrack --ctorigdstport 5433 -j DROP'
+
+[Install]
+WantedBy=multi-user.target docker.service

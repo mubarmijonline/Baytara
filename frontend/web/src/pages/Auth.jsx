@@ -48,6 +48,7 @@ export default function Auth() {
     setErr(
       code === 'device_limit_reached' ? t('devices.limitReached')
       : code === 'account_disabled' ? t('auth.errDisabled')
+      : code === 'too_many_requests' ? t('auth.errTooMany')
       : code === 'google_not_configured' ? t('auth.errGoogleOff')
       : code === 'invalid_google_token' ? t('auth.errGoogleToken')
       : e.status === 401 ? t('auth.errCredentials')

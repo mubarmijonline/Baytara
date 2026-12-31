@@ -244,7 +244,8 @@ def judge(images, expect):
         return None
     import anthropic
 
-    client = anthropic.Anthropic()
+    # Runs inside the request; the library would otherwise wait ten minutes, three times.
+    client = anthropic.Anthropic(timeout=40, max_retries=1)
     best = None
     for turned in orientations(images):
         verdict = read_verdict(client.messages.create(**build_request(turned, expect)))

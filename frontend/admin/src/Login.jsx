@@ -24,7 +24,7 @@ export default function Login({ onLogin }) {
       setRefreshToken(res.refresh_token);
       onLogin(res.user);
     } catch (e2) {
-      setErr(e2.status === 401 ? t('login.invalid') : t('login.failed'));
+      setErr(e2.status === 401 ? t('login.invalid') : e2.status === 429 ? t('login.tooMany') : t('login.failed'));
     } finally {
       setBusy(false);
     }

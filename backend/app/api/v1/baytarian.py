@@ -8,6 +8,7 @@ from datetime import date, datetime, timezone
 
 from ...extensions import db
 from ...models import BaytarianRequest, User, push_notification
+from ...services import attempts
 
 bp = Blueprint("baytarian", __name__)
 
@@ -49,6 +50,11 @@ def submit_request():
     for f in files:
         if f.mimetype not in ALLOWED:
             return jsonify(error="unsupported_media_type", allowed=sorted(ALLOWED)), 415
+        # Measured, not taken from the header: the disk these land on also holds the database.
+        f.stream.seek(0, os.SEEK_END)
+        if f.stream.tell() > CARD_MAX_BYTES:
+            return jsonify(error="file_too_large", max_bytes=CARD_MAX_BYTES), 413
+        f.stream.seek(0)
 
     folder = os.path.join(current_app.config["BAYTARIAN_DOC_DIR"], str(_uid()))
     os.makedirs(folder, exist_ok=True)
@@ -118,15 +124,23 @@ def _collect_sides():
     return files, None
 
 
-def _log_rejection(user, texts, report):
-    """What Vision returned, whenever a card does not check out. Without it a failure
-    in the wild is unreproducible and diagnosing it becomes guesswork."""
+def _too_many_readings():
+    """Each reading is paid for, so an account gets a day's worth and then waits or uploads for
+    a person to look at. Counts the one about to happen."""
+    if attempts.exceeded("document", _uid()):
+        return jsonify(error="too_many_requests"), 429
+    attempts.note("document", _uid())
+    return None
+
+
+def _log_rejection(user, report):
+    """Which fields did not check out and why. Never the text: it is a person's name and
+    national ID, and a log is read by people who have no business with either."""
     failed = [k for k, f in report["fields"].items()
               if k != "national_id_decoded" and not f["ok"]]
     current_app.logger.warning(
-        "card rejected for user %s, failed=%s problems=%s\n--- front (details) ---\n%s\n--- back ---\n%s",
-        user.id, failed, report.get("problems"),
-        (texts.get("front") or "")[:700], (texts.get("back") or "")[:700])
+        "card rejected for user %s, failed=%s problems=%s", user.id,
+        {k: report["fields"][k].get("problem") for k in failed}, report.get("problems"))
 
 
 def _check_card(user, texts, today=None):
@@ -194,12 +208,14 @@ def preview_card():
     files, failure = _collect_sides()
     if failure:
         return failure
+    if (stop := _too_many_readings()):
+        return stop
     texts, error = _read_card(files)
     if error:
         return jsonify(error=error), 503
     report = _check_card(user, texts)
     if not report["complete"]:
-        _log_rejection(user, texts, report)
+        _log_rejection(user, report)
     return jsonify(report=report)
 
 
@@ -218,15 +234,15 @@ def submit_card():
     files, failure = _collect_sides()
     if failure:
         return failure
+    if (stop := _too_many_readings()):
+        return stop
     texts, error = _read_card(files)
     if error:
         return jsonify(error=error), 503
 
     report = _check_card(user, texts)
     if not report["complete"]:
-        # Nothing is written, but the text is logged: without it a failure in the wild
-        # is unreproducible, and guessing at OCR output wastes a day.
-        _log_rejection(user, texts, report)
+        _log_rejection(user, report)
         return jsonify(error="card_not_verified", report=report), 422
 
     saved = _save_sides(_uid(), files)
@@ -338,6 +354,8 @@ def submit_document():
     if failure:
         return failure
 
+    if (stop := _too_many_readings()):
+        return stop
     images = []
     for _, storage in files:
         storage.stream.seek(0)

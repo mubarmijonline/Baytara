@@ -1,0 +1,9 @@
+[Unit]
+Description=Compare recent payments with Kashier every ten minutes
+
+[Timer]
+OnCalendar=*:0/10
+RandomizedDelaySec=30
+
+[Install]
+WantedBy=timers.target

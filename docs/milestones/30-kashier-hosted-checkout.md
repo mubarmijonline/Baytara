@@ -49,7 +49,7 @@ was moved to it.
   200 (only a bad signature is refused), so real Kashier webhooks verify there.
 - Wallet: the sandbox shows "تمت الموافقة" in an error-styled box and sends neither a
   redirect nor a notice, so wallets cannot be proved in test mode. Watch the first live
-  wallet payment; the daily reconciliation is the safety net.
+  wallet payment; the safety net is `flask check-payments` (milestone 56; none existed before it).
 
 ## Acceptance check
 

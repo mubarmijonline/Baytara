@@ -48,19 +48,46 @@ function Section({ title, children }) {
   return <section className="settings-section" aria-labelledby={id}><h3 id={id}>{title}</h3>{children}</section>;
 }
 
+// A key that is stored never comes back from the server, so the box is empty either way and has
+// to say which: saved (leave it empty to keep it) or missing.
+function SecretField({ name, label: text, hint, draft, stored, setKey, copy }) {
+  const saved = stored.includes(name);
+  return (
+    <Field label={text}>
+      <input type="password" dir="ltr" autoComplete="new-password" data-testid={name} value={draft[name] || ''}
+        placeholder={saved ? copy.secretSaved : copy.secretMissing}
+        onChange={(event) => setKey(name, event.target.value)} />
+      {hint && <span style={{ display: 'block', fontSize: 12.5, color: 'var(--muted, #6b6b80)', marginTop: 4 }}>{hint}</span>}
+    </Field>
+  );
+}
+
 export default function Settings() {
   const { language } = useAdminLanguage();
   const copy = siteSettingsCopy(language);
   const [draft, setDraft] = useState(null);
+  // What the server last told us, so that saving sends only what was changed here. Sending
+  // everything let a page left open since yesterday undo what someone else saved today.
+  const [loaded, setLoaded] = useState({});
+  const [stored, setStored] = useState([]);
   const [courses, setCourses] = useState([]);
   const [tab, setTab] = useState('home');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  function accept(response) {
+    setLoaded(response.settings || {});
+    setDraft(response.settings || {});
+    setStored(response.secrets_set || []);
+  }
+  const put = () => api.settingsPut(Object.fromEntries(Object.entries(draft).filter(
+    ([key, value]) => JSON.stringify(value) !== JSON.stringify(loaded[key]),
+  ))).then(accept);
+
   useEffect(() => {
     api.settingsGet()
-      .then((response) => setDraft(response.settings || {}))
+      .then(accept)
       .catch(() => setError(copy.loadError));
   }, []);
 
@@ -83,10 +110,11 @@ export default function Settings() {
     setError('');
     setMessage('');
     try {
-      await api.settingsPut(draft);
+      await put();
       setMessage(copy.saved);
-    } catch {
-      setError(copy.saveError);
+    } catch (requestError) {
+      const reasons = (requestError.data?.errors || []).map((code) => copy.saveErrors[code]).filter(Boolean);
+      setError(reasons.length ? reasons.join(' ') : copy.saveError);
     } finally {
       setBusy(false);
     }
@@ -97,7 +125,7 @@ export default function Settings() {
     setError('');
     setMessage('');
     try {
-      await api.settingsPut(draft);
+      await put();
       await action();
       setMessage(success);
     } catch (requestError) {
@@ -114,6 +142,7 @@ export default function Settings() {
       onChange={(value) => setGroup(groupName, key, value)} />
   );
   const tabs = Object.entries(copy.tabs);
+  const secrets = { draft, stored, setKey, copy: copy.integrations };
 
   return (
     <div className="site-settings-page">
@@ -223,17 +252,22 @@ export default function Settings() {
 
           {tab === 'integrations' && <>
             <Section title={copy.sections.fawaterak}>
-              <Field label={copy.integrations.clientId}><input type="password" dir="ltr" value={draft.secret_fawaterk_client_id || ''} onChange={(event) => setKey('secret_fawaterk_client_id', event.target.value)} /></Field>
-              <Field label={copy.integrations.clientSecret}><input type="password" dir="ltr" value={draft.secret_fawaterk_client_secret || ''} onChange={(event) => setKey('secret_fawaterk_client_secret', event.target.value)} /></Field>
-              <Field label={copy.integrations.hash}><input type="password" dir="ltr" value={draft.secret_fawaterk_vendor || ''} onChange={(event) => setKey('secret_fawaterk_vendor', event.target.value)} /></Field>
+              <SecretField name="secret_fawaterk_client_id" label={copy.integrations.clientId} {...secrets} />
+              <SecretField name="secret_fawaterk_client_secret" label={copy.integrations.clientSecret} {...secrets} />
+              <SecretField name="secret_fawaterk_vendor" label={copy.integrations.hash} {...secrets} />
               <Field label={copy.integrations.mode}><select value={draft.fawaterk_mode || 'staging'} onChange={(event) => setKey('fawaterk_mode', event.target.value)}><option value="staging">{copy.integrations.staging}</option><option value="production">{copy.integrations.production}</option></select></Field>
             </Section>
             <Section title={copy.sections.kashier}>
               <p style={{ marginTop: -4, fontSize: 12.5, color: 'var(--muted, #6b6b80)' }}>{copy.integrations.kashierHint}</p>
-              <Field label={copy.integrations.kashierMerchant}><input type="password" dir="ltr" value={draft.secret_kashier_merchant_id || ''} onChange={(event) => setKey('secret_kashier_merchant_id', event.target.value)} /></Field>
-              <Field label={copy.integrations.kashierSecret}><input type="password" dir="ltr" value={draft.secret_kashier_secret || ''} onChange={(event) => setKey('secret_kashier_secret', event.target.value)} /></Field>
-              <Field label={copy.integrations.kashierApiKey}><input type="password" dir="ltr" value={draft.secret_kashier_api_key || ''} onChange={(event) => setKey('secret_kashier_api_key', event.target.value)} /></Field>
-              <Field label={copy.integrations.mode}><select value={draft.kashier_mode || 'test'} onChange={(event) => setKey('kashier_mode', event.target.value)}><option value="test">{copy.integrations.test}</option><option value="live">{copy.integrations.live}</option></select></Field>
+              <SecretField name="secret_kashier_merchant_id" label={copy.integrations.kashierMerchant} {...secrets} />
+              <Field label={copy.integrations.mode}>
+                <select data-testid="kashier-mode" value={draft.kashier_mode || 'test'} onChange={(event) => setKey('kashier_mode', event.target.value)}><option value="test">{copy.integrations.test}</option><option value="live">{copy.integrations.live}</option></select>
+                <span style={{ display: 'block', fontSize: 12.5, color: 'var(--muted, #6b6b80)', marginTop: 4 }}>{copy.integrations.kashierModeHint}</span>
+              </Field>
+              <SecretField name="secret_kashier_live_api_key" label={copy.integrations.kashierLiveApiKey} {...secrets} />
+              <SecretField name="secret_kashier_live_secret" label={copy.integrations.kashierLiveSecret} hint={copy.integrations.kashierSecretHint} {...secrets} />
+              <SecretField name="secret_kashier_api_key" label={copy.integrations.kashierApiKey} {...secrets} />
+              <SecretField name="secret_kashier_secret" label={copy.integrations.kashierSecret} {...secrets} />
               <Field label={copy.integrations.usdRate}>
                 <input type="number" min="10" max="500" step="0.01" data-testid="usd-rate" placeholder={draft.usd_rate_auto?.rate ? String(draft.usd_rate_auto.rate) : ''}
                   value={draft.usd_rate_manual || ''} onChange={(event) => setKey('usd_rate_manual', event.target.value)} />
@@ -262,7 +296,7 @@ export default function Settings() {
               </Field>
             </Section>
             <Section title={copy.sections.vdocipher}>
-              <Field label={copy.integrations.vdoSecret}><input type="password" dir="ltr" value={draft.secret_vdocipher || ''} onChange={(event) => setKey('secret_vdocipher', event.target.value)} /></Field>
+              <SecretField name="secret_vdocipher" label={copy.integrations.vdoSecret} {...secrets} />
               <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '4px 0 12px' }}>
                 <input type="checkbox" checked={draft.mobile_requires_app === true || draft.mobile_requires_app === 'true'}
                        onChange={(event) => setKey('mobile_requires_app', event.target.checked)} />

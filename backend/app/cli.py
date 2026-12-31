@@ -51,6 +51,25 @@ def register_cli(app):
         db.session.commit()
         click.echo(f"Seeded {added} categories ({len(FIXED_CATEGORIES) - added} already present).")
 
+    @app.cli.command("check-payments")
+    @click.option("--days", default=3, show_default=True, help="How far back to ask Kashier.")
+    def check_payments_command(days):
+        """Open what was paid for but never confirmed to us, and record refunds made at Kashier.
+
+        Run by deploy/baytara-payments.timer. Quiet when nothing changed.
+        """
+        from .services import kashier
+        from .services.settlement import check_payments
+
+        if not kashier.configured():
+            return
+        try:
+            changed = check_payments(days)
+        except kashier.KashierError as error:
+            raise click.ClickException(f"Kashier could not be asked: {error}") from error
+        for outcome, ids in changed.items():
+            click.echo(f"{outcome}: {', '.join(str(i) for i in ids)}")
+
     @app.cli.command("refresh-egypt-networks")
     @click.argument("registry_file", type=click.Path(exists=True, dir_okay=False))
     def refresh_egypt_networks(registry_file):

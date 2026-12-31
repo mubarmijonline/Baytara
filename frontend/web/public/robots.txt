@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /instructor/
+Disallow: /dashboard
+Disallow: /buy/
+Disallow: /payment/
+
+Sitemap: https://baytara.app/sitemap.xml

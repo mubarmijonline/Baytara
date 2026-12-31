@@ -96,9 +96,13 @@ def test_total_cap_counts_only_paid_payments(app):
     with app.app_context():
         assert promo.validate("TEN", uid, 100)[2] is None
 
-    # An abandoned checkout must not burn the code: money never moved.
+    # An abandoned checkout must not burn the code: money never moved. It holds it for
+    # promo.HOLD, so that several open checkouts cannot all take the last use.
     _pay(app, pid, uid, status="pending")
     with app.app_context():
+        assert promo.validate("TEN", uid, 100)[2] == "promo_exhausted"
+        Payment.query.update({"created_at": datetime.now(timezone.utc) - promo.HOLD})
+        db.session.commit()
         assert promo.validate("TEN", uid, 100)[2] is None
 
     _pay(app, pid, uid, status="paid")

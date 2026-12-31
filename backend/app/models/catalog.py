@@ -240,6 +240,11 @@ class Course(db.Model):
             d["content_updated_at"] = self.content_updated_at()
         return d
 
+    def has_lessons(self):
+        """Whether there is anything to watch yet. A course is announced before it is filmed,
+        and must not be sold before it is (two were on sale empty, 2026-12-31)."""
+        return any(video.status == "published" for video in self.content_videos())
+
     def content_videos(self):
         """Return canonical and legacy course rows once in a stable display order."""
         seen = set()

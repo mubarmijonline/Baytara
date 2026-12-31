@@ -196,7 +196,7 @@ def extract_text(source):
     from google.cloud import vision  # lazy
 
     client = vision.ImageAnnotatorClient()
-    resp = client.text_detection(image=vision.Image(content=_image_bytes(source)))
+    resp = client.text_detection(image=vision.Image(content=_image_bytes(source)), timeout=20)
     if resp.error.message:
         raise RuntimeError(f"Vision error: {resp.error.message}")
     texts = resp.text_annotations

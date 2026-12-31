@@ -10,7 +10,7 @@ import pytest
 from app import create_app
 from app.config import BaseConfig
 from app.extensions import db
-from app.models import Article, Book
+from app.models import Article, Book, Category, Course, User
 
 SHELL = """<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -139,3 +139,30 @@ def test_an_unpublished_or_unknown_item_gets_the_shell_unchanged(app, path):
 def test_an_unreadable_shell_is_a_503_so_nginx_serves_the_static_file(app):
     app.config["WEB_INDEX_HTML"] = "/nonexistent/index.html"
     assert app.test_client().get("/blog/mastitis").status_code == 503
+
+
+def test_a_course_link_carries_its_own_card_and_the_sitemap_lists_what_is_public(app):
+    with app.app_context():
+        teacher = User(name="د. محاضر", email="t@example.test", role="instructor")
+        category = Category(name="مزرعة", slug="farm")
+        db.session.add_all([teacher, category])
+        db.session.flush()
+        for slug, status in (("سونار-الأبقار", "published"), ("soon", "draft")):
+            db.session.add(Course(title="سونار الأبقار", slug=slug, status=status, instructor_id=teacher.id,
+                                  category_id=category.id, description="<b>من البداية</b> للاحتراف",
+                                  image="/api/v1/uploads/c.jpg"))
+        db.session.commit()
+    client = app.test_client()
+    page = client.get("/courses/سونار-الأبقار").get_data(as_text=True)
+    assert meta(page, "property", "og:title") == ["سونار الأبقار"]
+    assert meta(page, "property", "og:description") == ["من البداية للاحتراف"]
+    assert meta(page, "property", "og:image") == ["https://baytara.test/api/v1/uploads/c.jpg"]
+    assert client.get("/courses/soon").get_data(as_text=True) == SHELL
+
+    found = client.get("/sitemap.xml")
+    assert found.mimetype == "application/xml"
+    urls = re.findall(r"<loc>([^<]+)</loc>", found.get_data(as_text=True))
+    assert "https://baytara.test/" in urls and "https://baytara.test/blog/mastitis" in urls
+    assert "https://baytara.test/courses/%D8%B3%D9%88%D9%86%D8%A7%D8%B1-%D8%A7%D9%84%D8%A3%D8%A8%D9%82%D8%A7%D8%B1" in urls
+    assert not any("soon" in u or "draft" in u for u in urls)
+

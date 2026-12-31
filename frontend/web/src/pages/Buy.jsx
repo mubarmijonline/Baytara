@@ -65,7 +65,8 @@ export default function Buy() {
       return auth.quote(tg).then(applyQuote).catch((e) => {
         const er = e.data && e.data.error;
         if (er === 'needs_baytarian') { toast.error(t('lock.needs_baytarian')); navigate('/pricing'); }
-        else if (er === 'already_enrolled') { setState('done'); setMsg('أنت مشترك بالفعل.'); }
+        else if (er === 'already_enrolled' || er === 'already_entitled') { setState('done'); setMsg('أنت مشترك بالفعل.'); }
+        else if (er === 'coming_soon') { setState('error'); setMsg('هذه الدورة قريباً. لم يُفتح الاشتراك فيها بعد.'); }
         else if (er === 'rate_unavailable') { setState('error'); setMsg(t('pay.rateUnavailable')); }
       });
     }).catch(() => setMsg(isBundle ? 'الحزمة غير موجودة.' : 'الدورة غير موجودة.'));
@@ -124,7 +125,8 @@ export default function Buy() {
       setState('error');
       setMsg(er === 'needs_baytarian' ? t('lock.needs_baytarian')
         : er === 'gateway_not_configured' ? 'الدفع غير مُفعّل حالياً — تواصل مع الدعم.'
-        : er === 'already_enrolled' ? 'أنت مشترك بالفعل.'
+        : er === 'already_enrolled' || er === 'already_entitled' ? 'أنت مشترك بالفعل.'
+        : er === 'coming_soon' ? 'هذه الدورة قريباً. لم يُفتح الاشتراك فيها بعد.'
         : (er || '').startsWith('promo_') ? t(`promo.err.${er}`)
         : er === 'rate_unavailable' ? t('pay.rateUnavailable')
         : er === 'gateway_error' ? 'تعذّر بدء الدفع، حاول مجدداً.'

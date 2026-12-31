@@ -21,6 +21,7 @@ from ..extensions import db
 from ..models import (
     BaytarianRequest, Certificate, CompletionCertificate, Course, CourseReview,
     DeviceSwapRequest, Notification, SonarExam, User, UserDevice, refresh_course_rating, Payment,
+    VideoPlaybackSession,
 )
 
 DELETED_NAME = "حساب محذوف"
@@ -96,7 +97,11 @@ def delete_account(user):
     user.vet_card_expires_at = None
     user.is_baytarian = False
     user.is_vet_student = False
+    user.tokens_valid_from = datetime.now(timezone.utc)
     Payment.query.filter_by(user_id=user.id).update({"meta_context": None}, synchronize_session=False)
+    # Watching records keep what was watched, not who: they carry their own copy of the name.
+    VideoPlaybackSession.query.filter_by(user_id=user.id).update(
+        {"viewer_name": None, "viewer_email": None, "viewer_phone": None}, synchronize_session=False)
     user.headline = None
     user.bio = None
     user.avatar_url = None

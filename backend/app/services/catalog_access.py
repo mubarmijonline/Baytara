@@ -244,7 +244,10 @@ def video_access(user, video):
         ).all()
         eligible = [
             enrollment for enrollment in enrollments
-            if audience_error(user, enrollment.course.access_type) is None
+            # Someone who bought a general course and was verified as a vet afterwards still
+            # owns it; the audience of that tier decides who may buy, not who may keep.
+            if enrollment.course.access_type == "general"
+            or audience_error(user, enrollment.course.access_type) is None
         ]
         if any(enrollment.has_access() for enrollment in eligible):
             return True, None

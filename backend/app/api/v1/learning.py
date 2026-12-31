@@ -15,6 +15,7 @@ from ...models.catalog import loc
 from ...models.video_monitoring import VideoPlaybackSession
 from ...utils import req_lang
 from ...services import exam_paper
+from .courses import course_for
 
 bp = Blueprint("learning", __name__)
 
@@ -160,7 +161,7 @@ def my_learning_summary():
 def get_progress():
     """Persisted per-lesson progress for the current user in a course (?course=<slug>)."""
     slug = request.args.get("course")
-    course = Course.query.filter_by(slug=slug, status="published").first() if slug else None
+    course = course_for(slug, db.session.get(User, _uid())) if slug else None
     if not course:
         return jsonify(error="course_not_found"), 404
     enr = Enrollment.query.filter_by(user_id=_uid(), course_id=course.id, status="active").first()

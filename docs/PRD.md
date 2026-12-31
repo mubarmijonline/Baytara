@@ -102,6 +102,11 @@ What verification unlocks, by access tier:
   8 characters.
 - **Sign-in:** email and password, or Google. The Google button is hidden when Google sign-in is
   not configured. A Google account may arrive with no phone.
+- **Guessing:** ten wrong passwords in fifteen minutes from one address stop sign-in to that account
+  from there for a while, the right password included. Document readings are limited to 20 a day.
+- **Changing the password** ends every other session. The first Google sign-in to an account that was
+  registered with a password, from a device that account does not know, removes that password and
+  ends its sessions: nobody had checked that the address belonged to whoever registered it.
 - **Phone gate:** a signed-in account with no phone is sent to a focused "add your phone" step
   before any video, then returned to where it was going. The phone is printed in the video
   watermark, which is why it is mandatory.
@@ -170,12 +175,18 @@ What verification unlocks, by access tier:
   A lesson inside a course cannot be bought on its own.
 - **Flow:** buy page shows the item and the server's price, an optional discount code box, the
   accepted methods, then hands off to the gateway's hosted page. On return, a callback screen asks
-  the server for the real outcome and shows paid, failed, or "still processing, do not pay again".
+  the server for the real outcome and shows paid, failed, refunded, or "still processing, do not
+  pay again". It never says "failed" before the gateway itself has been asked.
+- **Coming soon:** a paid course with no published lesson says so on its button and cannot be bought.
+- **A code that takes the whole price off** opens the item at once, without the gateway.
 - **Gateway:** checkout uses Kashier when its keys are saved in the admin, Fawaterak otherwise. With
   neither configured, the buy page says payment is not open yet instead of failing mid-form.
 - **Test mode:** while Kashier is in test mode only admins, and the accounts an admin lists as
   payment test accounts, can pay (with Kashier's test cards); everyone else is told payment is not
-  open yet.
+  open yet. Test payments are marked in the admin's list and counted in no total.
+- **Going live:** test and live keys have their own boxes. Live mode is refused until the merchant ID
+  and both live keys are saved, when a test key is in a live box, or when Kashier rejects the live
+  secret key. Saved keys are never shown again, only that they are saved.
 - **Course page button, by the viewer's state:** pay and subscribe with the price; start, once
   bought; renew, once expired; verify, for an unverified viewer of a vets-only course; start free.
 - **Payment result:** the page shows what the payment record says, not what the gateway's return
@@ -260,8 +271,8 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
 
 - **Dashboard:** what is waiting (queues sorted by size, one sentence when all are clear), quick
   creates, revenue and payment statuses, counts for learners, content and accounts, storage.
-- **Today's desk:** payments (read-only list by status with revenue; no approve or reject
-  actions), discount codes, vet verification queue (view documents, verify, reject with reason,
+- **Today's desk:** payments (read-only list by status, with the buyer, the item, what was returned
+  and revenue net of refunds; no approve or reject actions), discount codes, vet verification queue (view documents, verify, reject with reason,
   revoke), messages inbox.
 - **Content:** courses (create, edit, publish, unpublish, delete; level, certificate flag,
   objectives; copy payment link), course content (units, ordering, videos per unit, upload into the
@@ -270,7 +281,7 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
   to Baytara's own server (free videos only), bundles, paths, categories and hierarchy, library
   articles and books.
 - **People:** enrolments (search, un-enrol with a reason shown to the learner, optionally record a
-  refund as a percentage or exact amount; money is returned by hand), users (create, edit, set
+  refund made outside Kashier), users (create, edit, set
   role, enable or disable, delete; device change requests approve or decline), instructors (enable, video
   permission switches), reviews (publish, hide, delete).
 - **System:** video monitoring (every playback attempt and refusal with reason, device and
@@ -347,15 +358,24 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
   recomputed from the item and the code at checkout.
 - A direct payment link starts checkout only after the server quote.
 - Access is granted only when the gateway's server-to-server notification is verified (signature
-  checked; an amount that differs from the quote grants nothing). Re-delivered notifications grant
-  once. The browser's return from the gateway is never proof of payment, in either direction.
-- Buying something already owned is refused.
+  checked, including that it covers the status, the amount and the order; an amount that differs
+  from the quote grants nothing), or when the gateway's own list of orders says the money arrived.
+  Re-delivered notifications grant once. An unsigned return from the gateway is never proof of
+  payment, in either direction.
+- **Lost notifications:** the site compares its payments with the gateway's list every ten minutes, and
+  once a day for the last four months. A payment found there is opened as if it had been notified.
+- Buying something already owned is refused, and an earlier attempt that was never confirmed is looked
+  up before the same buyer is sent to pay again. Two payments for one thing are reported to the admins.
 - **Discount codes:** percentage (at most 100%) or fixed amount; optional start and expiry; optional
   total cap; per-buyer cap defaulting to one. A fixed discount never takes the price below zero.
-  Only paid payments use up a code; an abandoned checkout does not. Codes are case-insensitive and
-  cannot be renamed. A used code cannot be deleted, only deactivated.
-- **Refunds** follow the published policy (within 7 days and under 20% watched) and are paid back by
-  hand; the platform records the decision and removes access.
+  Paid payments use up a code, refunded or not. An open checkout holds its use for 45 minutes; an
+  abandoned one gives it back. Codes are case-insensitive and cannot be renamed. A used code cannot be deleted, only deactivated.
+- **Refunds** follow the published policy (within 7 days and under 20% watched) and are sent from the
+  Kashier dashboard. The platform finds out by itself and records the amount; a full refund closes
+  what that payment opened (unless another payment also covers it), a partial one closes nothing. The
+  buyer and the admins are told. A refunded payment can never open the course again.
+- **What was bought stays bought:** unpublishing a course takes it off sale, not away from those who
+  hold it. Deleting a buyer's account removes the person and keeps the sale.
 - **Two prices.** Every paid course, bundle and standalone video has a pound price, and may have a
   dollar price for buyers outside Egypt. A visitor sees one of them, decided by the server from the
   country they are connecting from. With no dollar price, everyone sees pounds. Admins and

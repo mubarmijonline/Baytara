@@ -10,12 +10,12 @@ from ...models import (
     Bundle, Course, Enrollment, Lesson, Payment, Setting, User, VideoEntitlement, push_notification,
 )
 from ...models.payment import PAYMENT_KINDS
-from ...models.learning import merge_access_expiry
 from ...security import require_role
 from ...services.catalog_access import access_is_paid, audience_error, video_is_standalone
-from ...services import fawaterk, kashier, meta_events, promo as promo_service, usd_rate
+from ...services import fawaterk, kashier, meta_events, promo as promo_service, settlement, usd_rate
 from ...services.fawaterk import FawaterkError
 from ...services.kashier import KashierError
+from ...services.settlement import apply_paid as _apply_paid, settle_kashier, settle_waiting
 from ...services.regional_price import applies_abroad
 from ...services.visitor_country import visitor_is_abroad
 from ...utils import baytara_app, renewal_percent
@@ -42,6 +42,11 @@ def _price(item, percent=100):
     usd = round(usd * percent / 100.0, 2)
     rate = usd_rate.current()
     return {"expected": round(usd * rate, 2) if rate else None, "usd": usd, "rate": rate}
+
+
+def _item(ctx):
+    """(course id, bundle id, video id) of a resolved target; one of them is set."""
+    return tuple(ctx[k].id if ctx[k] else None for k in ("course", "bundle", "video"))
 
 
 def _resolve_target(kind, course_id, bundle_id, video_id, uid):
@@ -90,6 +95,8 @@ def _purchase_target(kind, course_id, bundle_id, video_id, uid):
         reason = audience_error(buyer, bundle.access_type)
         if reason:
             return None, (jsonify(error=reason), 403)
+        if not bundle.videos and not any(c.has_lessons() for c in bundle.courses):
+            return None, (jsonify(error="coming_soon"), 409)
         cids = [c.id for c in bundle.courses]
         vids = [video.id for video in bundle.videos]
         courses_covered = not cids
@@ -134,90 +141,10 @@ def _purchase_target(kind, course_id, bundle_id, video_id, uid):
 
     if enr and not enr.is_expired():
         return None, (jsonify(error="already_enrolled"), 409)
+    if not course.has_lessons():
+        return None, (jsonify(error="coming_soon"), 409)
     return {"kind": "enroll", "course": course, "bundle": None, "video": None,
             **_price(course), "title": course.title}, None
-
-
-def _enroll_course(uid, course, access_days):
-    """Upsert an active enrollment; bump count only on first enroll; fresh access window."""
-    enr = Enrollment.query.filter_by(user_id=uid, course_id=course.id).first()
-    if enr:
-        expires_at = merge_access_expiry(enr.status, enr.expires_at, access_days)
-        # Buying back a seat an admin removed puts the learner on the counter again;
-        # cancelling took them off it, so without this the course would undercount.
-        if enr.status == "cancelled":
-            course.enrolled_count = (course.enrolled_count or 0) + 1
-            enr.cancelled_at = enr.cancel_reason = enr.cancelled_by = None
-        enr.status = "active"
-        enr.expires_at = expires_at
-    else:
-        enr = Enrollment(user_id=uid, course_id=course.id, source="purchase", status="active",
-                         expires_at=Enrollment.compute_expiry(access_days))
-        db.session.add(enr)
-        course.enrolled_count = (course.enrolled_count or 0) + 1
-    return enr
-
-
-def _grant_video(uid, video, access_days, source):
-    """Upsert one active video entitlement with a fresh access window."""
-    entitlement = VideoEntitlement.query.filter_by(user_id=uid, video_id=video.id).first()
-    if entitlement:
-        expires_at = merge_access_expiry(entitlement.status, entitlement.expires_at, access_days)
-        entitlement.status = "active"
-        entitlement.source = source
-        entitlement.expires_at = expires_at
-    else:
-        entitlement = VideoEntitlement(
-            user_id=uid, video_id=video.id, source=source, status="active",
-            expires_at=Enrollment.compute_expiry(access_days),
-        )
-        db.session.add(entitlement)
-    return entitlement
-
-
-def _apply_paid(p):
-    """Grant access for a paid payment. Caller wraps this in one atomic commit
-    (البند2 SQL-Transaction). Idempotent: a re-delivered 'paid' webhook is a no-op.
-    True only for the call that actually made it paid."""
-    if p.status == "paid":
-        return False
-    # Claim before granting. The browser's return and Kashier's webhook can arrive
-    # together in two workers; only the one whose UPDATE flips the row from not-paid to
-    # paid grants anything, and the other finds nothing to claim.
-    claimed = (Payment.query.filter(Payment.id == p.id, Payment.status != "paid")
-               .update({"status": "paid", "paid_at": _now()}, synchronize_session=False))
-    if not claimed:
-        db.session.refresh(p)
-        return False
-    p.status = "paid"
-    p.paid_at = _now()
-    if p.kind == "renewal":
-        course = db.session.get(Course, p.course_id)
-        enr = Enrollment.query.filter_by(user_id=p.user_id, course_id=p.course_id).first() \
-            or _enroll_course(p.user_id, course, course.access_days)
-        enr.status = "active"
-        enr.extend(course.access_days)
-        push_notification(p.user_id, "payment_approved", "تم تجديد اشتراكك ✅",
-                          f"تم تمديد صلاحية «{course.title}». تابع التعلّم الآن.")
-    elif p.kind == "bundle":
-        bundle = db.session.get(Bundle, p.bundle_id)
-        for c in bundle.courses:
-            _enroll_course(p.user_id, c, bundle.access_days)
-        for video in bundle.videos:
-            _grant_video(p.user_id, video, bundle.access_days, "bundle")
-        push_notification(p.user_id, "payment_approved", "تم قبول دفعتك ✅",
-                          f"تم تفعيل اشتراكك في حزمة «{bundle.title}».")
-    elif p.kind == "video":
-        video = db.session.get(Lesson, p.video_id)
-        _grant_video(p.user_id, video, video.access_days, "purchase")
-        push_notification(p.user_id, "payment_approved", "تم قبول دفعتك ✅",
-                          f"تم تفعيل وصولك إلى «{video.title}».")
-    else:  # enroll
-        course = db.session.get(Course, p.course_id)
-        _enroll_course(p.user_id, course, course.access_days)
-        push_notification(p.user_id, "payment_approved", "تم قبول دفعتك ✅",
-                          f"تم تفعيل اشتراكك في «{course.title}». ابدأ التعلّم الآن.")
-    return True
 
 
 # ----------------------------- student -----------------------------
@@ -250,7 +177,7 @@ def payment_quote():
     # the code did not apply.
     code = request.args.get("code")
     if code:
-        applied, discount, final_amount, error = promo_service.apply(code, _uid(), ctx["expected"])
+        applied, discount, final_amount, error = promo_service.apply(code, _uid(), ctx["expected"], _item(ctx))
         if error:
             body["promo_error"] = error
         else:
@@ -334,6 +261,8 @@ def checkout():
     gateway = active_gateway()
     if not gateway:
         return jsonify(error="gateway_not_configured"), 503
+    if gateway == "kashier" and settle_waiting(_uid(), ctx["kind"], *_item(ctx)):
+        return jsonify(error="already_enrolled" if ctx["course"] else "already_entitled"), 409
 
     user = db.session.get(User, _uid())
 
@@ -347,7 +276,8 @@ def checkout():
     charge, discount, applied = ctx["expected"], 0, None
     code = (d.get("code") or "").strip()
     if code:
-        applied, discount, charge, error = promo_service.apply(code, user.id, ctx["expected"])
+        applied, discount, charge, error = promo_service.apply(code, user.id, ctx["expected"],
+                                                                _item(ctx), lock=True)
         if error:
             return jsonify(error=error), 422
 
@@ -364,6 +294,14 @@ def checkout():
     db.session.flush()  # assign p.id, which is the order reference both gateways echo back
 
     site = current_app.config["SITE_URL"].rstrip("/")
+    if charge <= 0:
+        # A code that takes the whole price off leaves nothing to pay, and a gateway refuses
+        # a payment of zero: the buyer would have been sent to an error page.
+        p.gateway, p.payment_method = "promo", "promo"
+        _apply_paid(p)
+        db.session.commit()
+        return jsonify(url=f"{site}/payment/callback?status=success&pid={p.id}",
+                       payment_id=p.id, gateway="promo"), 201
     if gateway == "kashier":
         order_id = kashier.order_id_for(p.id)
         try:
@@ -423,6 +361,10 @@ def payment_status(pid):
     p = db.session.get(Payment, pid)
     if not p or p.user_id != _uid():
         return jsonify(error="not_found"), 404
+    # The result page asks this once its first tries still say "pending": Kashier's notice is
+    # late or lost, and its own list knows the answer now.
+    if request.args.get("check") == "1":
+        settlement.check_payment(p)
     return jsonify(payment=p.to_dict(), **meta_events.track(meta_events.purchase_twin(p)))
 
 
@@ -467,63 +409,6 @@ def fawaterk_webhook():
 
 # ----------------------------- Kashier webhook (public, signature-verified) -----------------------------
 
-def _kashier_payment(result):
-    """The Payment a Kashier answer belongs to: our "BT-<id>" order id comes back as
-    merchantOrderId. Later events on the same purchase (a refund) can also be matched on
-    the Kashier order id the first answer left behind."""
-    for reference in (result.get("merchant_order_id"), result.get("order_reference")):
-        pid = kashier.payment_id_from(reference)
-        if pid:
-            payment = db.session.get(Payment, pid)
-            if payment and payment.gateway == "kashier":
-                return payment
-    order_id = result.get("kashier_order_id")
-    if order_id:
-        return Payment.query.filter_by(reference_number=order_id, gateway="kashier").first()
-    return None
-
-
-def _settle_kashier(result):
-    """Apply one verified Kashier answer, from the webhook or the browser's return.
-    Returns (payment or None, outcome). Idempotent: the second answer for the same
-    payment changes nothing."""
-    p = _kashier_payment(result)
-    if not p:
-        current_app.logger.warning("kashier answer for an order that is not ours: %s",
-                                   result.get("merchant_order_id"))
-        return None, "unknown_payment"
-    # A correctly signed answer for the wrong amount is not this purchase. Credit what
-    # Kashier says arrived, and when that is not what was asked, grant nothing.
-    if result["status"] == "paid":
-        try:
-            charged = float(result.get("amount") or 0)
-        except (TypeError, ValueError):
-            charged = 0.0
-        if round(charged, 2) != round(float(p.amount), 2) or (result.get("currency") or p.currency) != p.currency:
-            current_app.logger.warning(
-                "kashier amount mismatch on payment %s: charged %s %s, expected %s %s",
-                p.id, charged, result.get("currency"), float(p.amount), p.currency,
-            )
-            return p, "amount_mismatch"
-    p.payment_method = result.get("payment_method") or p.payment_method
-    p.reference_number = result.get("kashier_order_id") or result.get("transaction_id") or p.reference_number
-    newly_paid = False
-    try:
-        if result["status"] == "paid":
-            newly_paid = _apply_paid(p)
-        elif result["status"] == "refunded":
-            p.status = "refunded"
-        elif result["status"] == "failed" and p.status != "paid":
-            p.status = "failed"
-        db.session.commit()
-    except Exception:  # noqa: BLE001
-        db.session.rollback()
-        raise
-    if newly_paid:
-        meta_events.purchased(p, db.session.get(User, p.user_id))
-    return p, result["status"]
-
-
 @bp.post("/payment/kashier/webhook")
 def kashier_webhook():
     """Kashier's server-to-server notice. Only a bad signature is refused: anything signed
@@ -532,8 +417,9 @@ def kashier_webhook():
     payload = request.get_json(silent=True) or {}
     result = kashier.verify_webhook(payload, request.headers.get("x-kashier-signature"))
     if not result.get("ok"):
+        current_app.logger.warning("kashier notice refused: %s", result.get("reason"))
         return jsonify(error="invalid_signature"), 400
-    _, outcome = _settle_kashier(result)
+    _, outcome = settle_kashier(result)
     return jsonify(ok=True, outcome=outcome)
 
 
@@ -554,8 +440,8 @@ def kashier_return():
         known = db.session.get(Payment, pid) if pid else None
         status = "success" if known is not None and known.status == "paid" else "fail"
         return redirect(f"{site}/payment/callback?status={status}" + (f"&pid={pid}" if pid else ""))
-    p, outcome = _settle_kashier(result)
-    status = "fail" if outcome in ("failed", "amount_mismatch") else "success"
+    p, outcome = settle_kashier(result)
+    status = "success" if outcome in ("paid", "partially_refunded", "pending") else "fail"
     return redirect(f"{site}/payment/callback?status={status}&pid={p.id if p else pid}")
 
 
@@ -569,10 +455,15 @@ def admin_list():
     if status:
         q = q.filter_by(status=status)
     rows = q.order_by(Payment.created_at.desc()).limit(500).all()
-    paid = Payment.query.filter_by(status="paid").count()
-    revenue = float(db.session.query(db.func.coalesce(db.func.sum(Payment.amount), 0))
-                    .filter(Payment.status == "paid").scalar() or 0)
-    return jsonify(payments=[p.to_dict(admin=True) for p in rows], paid_count=paid, revenue=revenue)
+    paid, revenue = Payment.sales()
+    buyers = {u.id: {"name": u.name, "email": u.email}
+              for u in User.query.filter(User.id.in_({p.user_id for p in rows})).all()}
+
+    def described(p):
+        bought = p.course or p.bundle or p.video
+        return {**p.to_dict(admin=True), "buyer": buyers.get(p.user_id), "item": getattr(bought, "title", None)}
+
+    return jsonify(payments=[described(p) for p in rows], paid_count=paid, revenue=revenue)
 
 
 @bp.get("/admin/payments/<int:pid>")

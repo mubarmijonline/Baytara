@@ -17,17 +17,32 @@ one issued for this account is refused by both Kashier environments, while the M
 ID and Payment API key work. The same HPP design runs in production in another of our
 systems (docs: /projects/monitor_portal/docs/kashier-integration.md).
 
-Keys, admin-managed as Setting rows so they can be pasted in without a deploy:
-  secret_kashier_merchant_id -> merchantId (MID-xxxx-xxx)
-  secret_kashier_api_key     -> Payment API key: signs the link, verifies both answers
-  secret_kashier_secret      -> stored, not needed by this flow
-  kashier_mode               -> "live" | "test" (default)
+Keys, admin-managed as Setting rows so they can be pasted in without a deploy. Test and
+live have their own rows, and each mode reads only its own: with one shared row, switching to
+live while the test key was still in it signed every customer's link with the test key, and
+`mode` is not part of what is signed, so a buyer could have turned that link into a test
+payment and paid with a published test card (2026-12-31).
+  secret_kashier_merchant_id  -> merchantId (MID-xxxx-xxx), the same in both modes
+  secret_kashier_api_key      -> test Payment API key: signs the link, verifies both answers
+  secret_kashier_secret       -> test Secret key: looks orders up (fetch_orders)
+  secret_kashier_live_api_key -> the same two for live
+  secret_kashier_live_secret
+  kashier_mode                -> "live" | "test" (default)
 Matching KASHIER_* env vars are fallbacks.
+
+Refunds and lost notices are read from Kashier's own order list
+(developers.kashier.io/docs/accept-payments/order-reconciliation). Seen in the sandbox on
+2026-12-31: after a refund the order's `status` stays CAPTURED and `totalRefundedAmount` is
+the running total, so the total is what is read and the status never is.
 """
 import hashlib
 import hmac
+import json
 import os
+import re
+import urllib.error
 import urllib.parse
+import urllib.request
 
 
 class KashierError(Exception):
@@ -48,29 +63,33 @@ def _merchant_id():
     return _setting("secret_kashier_merchant_id") or os.environ.get("KASHIER_MERCHANT_ID")
 
 
-def _secret_key():
-    return _setting("secret_kashier_secret") or os.environ.get("KASHIER_SECRET_KEY")
-
-
-def _api_key():
-    return _setting("secret_kashier_api_key") or os.environ.get("KASHIER_API_KEY")
-
-
 def mode():
-    return _setting("kashier_mode") or os.environ.get("KASHIER_MODE") or "test"
+    return "live" if (_setting("kashier_mode") or os.environ.get("KASHIER_MODE")) == "live" else "test"
+
+
+# mode -> (setting, environment) for each key
+_API_KEYS = {"test": ("secret_kashier_api_key", "KASHIER_API_KEY"),
+             "live": ("secret_kashier_live_api_key", "KASHIER_LIVE_API_KEY")}
+_SECRETS = {"test": ("secret_kashier_secret", "KASHIER_SECRET_KEY"),
+            "live": ("secret_kashier_live_secret", "KASHIER_LIVE_SECRET_KEY")}
+
+
+def _key(rows, in_mode):
+    setting, env = rows[in_mode or mode()]
+    return (_setting(setting) or os.environ.get(env) or "").strip()
+
+
+def _api_key(in_mode=None):
+    return _key(_API_KEYS, in_mode)
+
+
+def _secret_key(in_mode=None):
+    return _key(_SECRETS, in_mode)
 
 
 def configured():
-    """Whether a checkout link can be signed right now."""
+    """Whether a checkout link can be signed right now, with the current mode's own key."""
     return bool(_merchant_id() and _api_key())
-
-
-def missing_keys():
-    """Which credentials are still blank -- what the admin screen has to say out loud."""
-    return [name for name, value in (
-        ("merchant_id", _merchant_id()),
-        ("api_key", _api_key()),
-    ) if not value]
 
 
 CHECKOUT = "https://checkout.kashier.io"
@@ -93,8 +112,19 @@ def payment_id_from(order_id):
     return None
 
 
-def _hmac(message):
-    return hmac.new((_api_key() or "").encode(), message.encode(), hashlib.sha256).hexdigest()
+def _hmac(message, in_mode=None):
+    return hmac.new(_api_key(in_mode).encode(), message.encode(), hashlib.sha256).hexdigest()
+
+
+def _same(expected, given):
+    # As bytes: compare_digest raises on a str that is not plain ASCII, which a caller may send.
+    return hmac.compare_digest(expected.encode(), str(given).encode())
+
+
+def _signed_in(check):
+    """Which mode's key signed an answer, or None. `check(mode)` compares one of them. Never
+    taken from the answer's own `mode`, which is not signed."""
+    return next((m for m in ("live", "test") if _api_key(m) and check(m)), None)
 
 
 def checkout_url(amount, currency, order_id, redirect_url, webhook_url, language="ar", card_only=False):
@@ -127,7 +157,8 @@ def verify_return(query_pairs):
 
     `query_pairs` must be in the order received (request.args.items(multi=True)): the
     signed string is the params joined in that order. Returns the same normalized dict as
-    the webhook, with ok=True only when the signature checks out.
+    the webhook, with ok=True only when the signature checks out, and `mode` naming the key
+    that signed it.
     """
     sent, parts, data = "", [], {}
     for key, value in query_pairs:
@@ -147,7 +178,10 @@ def verify_return(query_pairs):
         "transactionId": data.get("transactionId"),
         "method": data.get("cardBrand") or data.get("paymentMethod") or "",
     })
-    result["ok"] = bool(_api_key() and sent and parts) and hmac.compare_digest(_hmac("&".join(parts)), sent)
+    whole = _RETURN_SIGNED <= set(data) and all(_FIELD.fullmatch(key) for key in data)
+    result["mode"] = _signed_in(lambda m: _same(_hmac("&".join(parts), m), sent)) \
+        if sent and whole else None
+    result["ok"] = result["mode"] is not None
     if not result["ok"]:
         result["reason"] = "bad_signature"
     return result
@@ -161,26 +195,38 @@ def _signature_payload(data, keys):
     )
 
 
+# The checkout link carries an HMAC made with this same key, over "/?payment=MID.BT-5.990.00.EGP",
+# and every buyer can read it in their address bar. A notice names its own signed fields, so one
+# naming a field "/?payment" carried a valid signature while its status, order and amount were
+# made up: a free course, or anyone else's refund (found in review, 2026-12-31, before launch).
+# So names must look like names, what we act on must be among them, and nothing else is read.
+_FIELD = re.compile(r"[A-Za-z][A-Za-z0-9]*")
+_WEBHOOK_SIGNED = {"status", "amount", "currency", "merchantOrderId"}
+_RETURN_SIGNED = {"paymentStatus", "amount", "currency", "merchantOrderId"}
+
+
 def verify_webhook(payload, header_signature):
     """Verify `x-kashier-signature` over the webhook body.
 
     Returns a normalized dict with ok=True only when the signature checks out. Kashier's
     own documentation says never to treat anything else as settlement.
     """
-    api_key = _api_key()
-    if not api_key:
-        return {"ok": False, "reason": "no_api_key"}
-    data = (payload or {}).get("data") or {}
-    keys = data.get("signatureKeys")
-    if not keys or not header_signature:
+    payload = payload if isinstance(payload, dict) else {}
+    data = payload.get("data")
+    keys = data.get("signatureKeys") if isinstance(data, dict) else None
+    if not isinstance(keys, list) or not keys or not header_signature:
         return {"ok": False, "reason": "unsigned"}
-    result = _normalize(data, event=(payload or {}).get("event"))
+    if not all(isinstance(k, str) and _FIELD.fullmatch(k) for k in keys) or not _WEBHOOK_SIGNED <= set(keys):
+        return {"ok": False, "reason": "incomplete_signature"}
+    data = {key: data.get(key, "") for key in keys}
+    result = _normalize(data, event=payload.get("event"))
     # Kashier's PHP SDK sorts the keys and its Python SDK keeps them as given; accept
     # either rather than bet on which one built this account's webhooks.
-    result["ok"] = any(
-        hmac.compare_digest(_hmac(_signature_payload(data, order)), str(header_signature))
+    result["mode"] = _signed_in(lambda m: any(
+        _same(_hmac(_signature_payload(data, order), m), header_signature)
         for order in (sorted(keys), list(keys))
-    )
+    ))
+    result["ok"] = result["mode"] is not None
     if not result["ok"]:
         result["reason"] = "bad_signature"
     return result
@@ -214,4 +260,83 @@ def _normalize(data, event=None):
         "kashier_order_id": str(data.get("kashierOrderId") or ""),
         "transaction_id": str(data.get("transactionId") or ""),
         "payment_method": data.get("method") or data.get("channel") or "",
+    }
+
+
+# ------------------------------ Kashier's own record of an order ------------------------------
+
+_API = {"live": "https://api.kashier.io", "test": "https://test-api.kashier.io"}
+_PAGE = 100
+
+
+def secret_refused(secret, in_mode):
+    """True only when Kashier says this Secret key is not one of its keys for that mode. A
+    timeout or any other answer is not a refusal."""
+    try:
+        _orders_page(secret, in_mode, "BT-0", None, 1, limit=1)
+    except KashierError as e:
+        return str(e) == "http_401"
+    return False
+
+
+def _orders_page(secret, in_mode, search, since, page, limit=_PAGE, timeout=10):
+    query = {"search": search, "limit": limit, "page": page}
+    if since:
+        query["startDate"] = since.strftime("%Y-%m-%d")
+    request = urllib.request.Request(
+        f"{_API[in_mode]}/v3/payment/orders?{urllib.parse.urlencode(query)}",
+        headers={"Authorization": secret, "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as answer:
+            body = json.load(answer)
+    except urllib.error.HTTPError as e:
+        raise KashierError(f"http_{e.code}") from e
+    except (OSError, ValueError) as e:
+        raise KashierError(type(e).__name__) from e
+    if not isinstance(body, dict) or not isinstance(body.get("data"), list):
+        raise KashierError("unexpected_answer")
+    return body
+
+
+def fetch_orders(in_mode, search=ORDER_PREFIX, since=None, timeout=10):
+    """{payment id: what Kashier holds} for our orders, newest first. `search` is a partial
+    match on Kashier's side ("BT-1" also finds BT-10), so ids are compared exactly here.
+    Raises KashierError when Kashier cannot be asked."""
+    secret = _secret_key(in_mode)
+    if not secret:
+        raise KashierError("no_secret_key")
+    found = {}
+    for page in range(1, 51):
+        body = _orders_page(secret, in_mode, search, since, page, timeout=timeout)
+        for order in body["data"]:
+            pid = payment_id_from(order.get("merchantOrderId"))
+            if pid and (search == ORDER_PREFIX or search == order_id_for(pid)):
+                # The same order can hold several attempts; the one with money in it counts.
+                record = _order_record(order, in_mode)
+                if pid not in found or record["captured"] > found[pid]["captured"]:
+                    found[pid] = record
+        if page >= int((body.get("pagination") or {}).get("pages") or 1):
+            break
+    return found
+
+
+def _order_record(order, in_mode):
+    def number(value):
+        try:
+            return round(float(value or 0), 2)
+        except (TypeError, ValueError):
+            return 0.0
+
+    # A same-day cancellation is a void, which Kashier's docs do not say is in the total.
+    voided = sum(number(t.get("amount")) for t in order.get("transactions") or []
+                 if t.get("operation") in ("void", "reversal") and t.get("status") == "SUCCESS")
+    captured = number(order.get("totalCapturedAmount"))
+    returned = number(order.get("totalRefundedAmount")) + voided
+    return {
+        "mode": in_mode,
+        "captured": captured,
+        "returned": min(returned, captured) if captured else returned,
+        "currency": (order.get("order") or {}).get("currency"),
+        "kashier_order_id": str(order.get("orderId") or ""),
+        "payment_method": order.get("method") or "",
     }

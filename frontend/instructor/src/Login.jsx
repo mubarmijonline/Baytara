@@ -16,7 +16,7 @@ export default function Login({ onLogin }) {
       setToken(res.access_token);
       onLogin(res.user);
     } catch (e2) {
-      setErr(e2.status === 401 ? 'بيانات الدخول غير صحيحة.' : 'تعذّر تسجيل الدخول.');
+      setErr(e2.status === 401 ? 'بيانات الدخول غير صحيحة.' : e2.status === 429 ? 'محاولات كثيرة في وقت قصير. انتظر ربع ساعة ثم حاول مجدداً.' : 'تعذّر تسجيل الدخول.');
     } finally { setBusy(false); }
   }
 

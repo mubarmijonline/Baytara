@@ -11,10 +11,12 @@ WorkingDirectory=/development/projects/baytara/backend
 EnvironmentFile=-/development/projects/baytara/backend/.env
 Environment=PYTHONUNBUFFERED=1
 
+# 4 CPUs, shared with other sites. Threads wait on Postgres, Google and Kashier far more than
+# they compute; each worker keeps at most 15 database connections (Postgres allows 100).
 ExecStart=/development/projects/baytara/backend/.venv/bin/gunicorn \
     --bind 127.0.0.1:8090 \
-    --workers 8 \
-    --threads 4 \
+    --workers 4 \
+    --threads 8 \
     --worker-class gthread \
     --timeout 120 \
     --graceful-timeout 30 \

@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+from sqlalchemy.ext.hybrid import hybrid_property
+
 from ..extensions import db
 
 PAYMENT_STATUSES = ("pending", "approved", "rejected")
@@ -32,7 +34,7 @@ class Payment(db.Model):
 
     gateway = db.Column(db.String(20), nullable=False, default="fawaterk")
     invoice_id = db.Column(db.String(40), index=True)     # Fawaterak invoice id
-    invoice_key = db.Column(db.String(80))                # Fawaterak invoice key
+    invoice_key = db.Column(db.String(80))                # Fawaterak invoice key; Kashier: "live" | "test"
     payment_method = db.Column(db.String(60))             # Visa / Fawry / wallet ...
     reference_number = db.Column(db.String(80))           # gateway reference
     pay_url = db.Column(db.String(500))                   # hosted checkout url
@@ -67,6 +69,25 @@ class Payment(db.Model):
     bundle = db.relationship("Bundle")
     video = db.relationship("Lesson")
 
+    @hybrid_property
+    def is_test(self):
+        """Paid with Kashier's practice cards: it opens the course, and is not money."""
+        return self.gateway == "kashier" and self.invoice_key == "test"
+
+    @is_test.inplace.expression
+    @classmethod
+    def _is_test_sql(cls):
+        return db.and_(cls.gateway == "kashier", db.func.coalesce(cls.invoice_key, "") == "test")
+
+    @classmethod
+    def sales(cls):
+        """(how many, how much) was really sold: net of refunds, without practice payments."""
+        count, total = db.session.query(
+            db.func.count(cls.id),
+            db.func.coalesce(db.func.sum(cls.amount - db.func.coalesce(cls.refunded_amount, 0)), 0),
+        ).filter(cls.status.in_(("paid", "partially_refunded")), ~cls.is_test).one()
+        return count, float(total)
+
     def to_dict(self, admin=False):
         d = {
             "id": self.id, "kind": self.kind, "course_id": self.course_id, "bundle_id": self.bundle_id,
@@ -84,6 +105,7 @@ class Payment(db.Model):
         }
         if admin:
             d.update(user_id=self.user_id, invoice_key=self.invoice_key, gateway=self.gateway,
+                     is_test=self.is_test,
                      usd_rate=float(self.usd_rate) if self.usd_rate is not None else None)
         return d
 

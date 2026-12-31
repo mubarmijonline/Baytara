@@ -48,6 +48,9 @@ class User(db.Model):
     # Set when the learner closed the account themselves (services/account_deletion.py).
     # The row stays, anonymised, because payments and enrolments point at it.
     deleted_at = db.Column(db.DateTime(timezone=True))
+    # Sessions opened before this moment cannot be renewed. Set when the password changes, so
+    # that changing it also puts out whoever knew the old one.
+    tokens_valid_from = db.Column(db.DateTime(timezone=True))
 
     # instructor public-profile fields (used when role == instructor)
     headline = db.Column(db.String(200))
@@ -281,3 +284,14 @@ class DeviceSwapRequest(db.Model):
             "user": {"id": self.user.id, "name": self.user.name, "email": self.user.email,
                      "phone": self.user.phone} if self.user else None,
         }
+
+
+class Attempt(db.Model):
+    """One try at something that is limited. Only services/attempts.py reads or writes it."""
+
+    __tablename__ = "attempts"
+    __table_args__ = (db.Index("ix_attempts_key_created_at", "key", "created_at"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(64), nullable=False)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, index=True)

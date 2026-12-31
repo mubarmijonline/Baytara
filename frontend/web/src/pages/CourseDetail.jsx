@@ -64,6 +64,8 @@ function courseAction({ course, slug, firstLessonId, ownership, t }) {
   const learn = firstLessonId ? `/learn/${slug}/${firstLessonId}` : null;
   if (ownership?.enrolled && !ownership.expired) return { label: t('catalog.start'), to: learn, primary: true };
   if (isPaid && ownership?.enrolled && ownership.expired) return { label: t('renew.pay'), to: `/buy/${slug}?kind=renewal`, primary: true };
+  // Announced, not filmed yet: nothing to sell. The server refuses the sale as well.
+  if (isPaid && !(course.lessons_count > 0)) return { label: t('course.comingSoon'), to: null, testId: 'course-soon' };
   if (isPaid) return { label: `${t('course.payAndSubscribe')} · ${course.price} ${course.currency || t('common.egp')}`, to: `/buy/${slug}`, primary: true, testId: 'course-pay' };
   return { label: t('course.watchFree'), to: learn, primary: true };
 }

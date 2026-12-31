@@ -1,0 +1,14 @@
+[Unit]
+Description=Baytara: compare recent payments with Kashier (lost notices, refunds)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ahmeddiab
+Group=ahmeddiab
+WorkingDirectory=/development/projects/baytara/backend
+EnvironmentFile=-/development/projects/baytara/backend/.env
+Environment=PAYMENT_DAYS=3
+ExecStart=/development/projects/baytara/backend/.venv/bin/flask --app wsgi check-payments --days ${PAYMENT_DAYS}
+TimeoutStartSec=300

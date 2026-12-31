@@ -346,7 +346,8 @@ export const auth = {
   quote: (params) => authFetch('/payment/quote' + qs(params)),
   // Fawaterak checkout -> { url, payment_id }; redirect the browser to url
   checkout: (body) => authFetch('/payment/checkout', { method: 'POST', body: JSON.stringify(body) }),
-  paymentStatus: (id) => authFetch(`/payment/${id}`),
+  // `check` asks the server to look the payment up at Kashier instead of waiting for its notice.
+  paymentStatus: (id, check = false) => authFetch(`/payment/${id}${check ? '?check=1' : ''}`),
   myPayments: () => authFetch('/payment/mine'),
 };
 

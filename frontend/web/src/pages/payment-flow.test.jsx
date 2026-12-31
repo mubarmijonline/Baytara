@@ -23,6 +23,7 @@ const course = {
 let progress;
 let paymentStatus;
 let quote;
+let shown;
 
 function renderAt(path) {
   window.history.replaceState({}, '', path);
@@ -37,6 +38,7 @@ beforeEach(() => {
   window.scrollTo = vi.fn();
   progress = { enrolled: false, lessons: {}, percent: 0 };
   paymentStatus = 'paid';
+  shown = course;
   quote = () => json({ kind: 'enroll', expected_amount: 590, final_amount: 590, discount: 0, currency: 'EGP', charge_amount: 590 });
   vi.stubGlobal('fetch', vi.fn((input) => {
     const url = String(input);
@@ -44,9 +46,11 @@ beforeEach(() => {
     if (url.includes('/auth/me')) return json({ user: { id: 5, name: 'Marwan', email: 'm@x.test', phone: '+201000000000', role: 'student', is_baytarian: true } });
     if (url.includes('/progress')) return json(progress);
     if (url.includes('/payment/quote')) return quote();
-    if (url.includes('/payment/1')) return json({ payment: { id: 1, status: paymentStatus } });
+    if (url.includes('/payment/1')) {
+      return json({ payment: { id: 1, status: typeof paymentStatus === 'function' ? paymentStatus(url) : paymentStatus } });
+    }
     if (url.includes('/courses/ovine/reviews')) return json({ reviews: [] });
-    if (url.includes('/courses/ovine')) return json({ course });
+    if (url.includes('/courses/ovine')) return json({ course: shown });
     if (url.includes('/instructors/3')) return json({ instructor: { id: 3, name: 'Dr' } });
     if (url.includes('/courses')) return json({ courses: [] });
     return json({});
@@ -100,4 +104,26 @@ it('says so when there is no exchange rate to charge a dollar price with', async
   quote = () => json({ error: 'rate_unavailable' }, 503);
   renderAt('/buy/ovine');
   expect(await screen.findByText(/exchange rate is not available/)).toBeVisible();
+});
+
+it('asks for the payment to be looked up at Kashier before it says failed', async () => {
+  paymentStatus = (url) => (url.includes('check=1') ? 'paid' : 'failed');
+  renderAt('/payment/callback?status=fail&pid=1');
+  expect(await screen.findByText('تم الدفع بنجاح')).toBeVisible();
+  expect(screen.queryByText('لم تكتمل عملية الدفع')).toBeNull();
+});
+
+it('says a refunded payment was returned, not that it is still being processed', async () => {
+  paymentStatus = 'refunded';
+  renderAt('/payment/callback?status=fail&pid=1');
+  expect(await screen.findByText('تم رد المبلغ')).toBeVisible();
+});
+
+it('says coming soon, and sells nothing, while a paid course has no lessons', async () => {
+  shown = { ...course, lessons_count: 0, videos: [] };
+  renderAt('/courses/ovine');
+  const [soon] = await screen.findAllByTestId('course-soon');
+  expect(soon).toBeDisabled();
+  expect(soon).toHaveTextContent('Coming soon');
+  expect(screen.queryByTestId('course-pay')).toBeNull();
 });

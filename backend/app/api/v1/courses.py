@@ -161,25 +161,30 @@ def _facet(query, column, keys):
     return {key: rows.get(key, 0) for key in keys}
 
 
-def _course_by_slug_or_id(slug):
-    """A published course by its slug, or by its numeric id.
+def course_for(slug, user=None):
+    """A published course by its slug, or by its numeric id; for someone who holds it, also one
+    that is no longer published. Taking a course off sale is how a sold course is retired, and
+    it used to take it away from the people who had paid for it.
 
     The lesson player takes whatever is in the URL and asks for it by name. Links that
     carry the id instead -- ones already shared, and the course page's own button until
     it was fixed -- resolved to nothing and put a 404 in front of the reader. Ids are not
     slugs on this site, so accepting both costs nothing and keeps those links alive.
     """
-    course = Course.query.filter_by(slug=slug, status="published").first()
-    if course or not str(slug).isdigit():
+    course = Course.query.filter_by(slug=slug).first()
+    if not course and str(slug).isdigit():
+        course = db.session.get(Course, int(slug))
+    if not course or course.status == "published":
         return course
-    return Course.query.filter_by(id=int(slug), status="published").first()
+    held = user and Enrollment.query.filter_by(user_id=user.id, course_id=course.id, status="active").first()
+    return course if held and held.has_access() else None
 
 
 @bp.get("/courses/<slug>")
 @jwt_required(optional=True)
 def course_detail(slug):
     user = _current_user()
-    course = _course_by_slug_or_id(slug)
+    course = course_for(slug, user)
     reader = reader_mode()
     if not course or (reader and not course_visible(user, course)):
         return jsonify(error="not_found"), 404
@@ -210,7 +215,7 @@ def bundle_detail(slug):
 # ------------------------------ course reviews ------------------------------
 
 def _published_course(slug):
-    return _course_by_slug_or_id(slug)
+    return course_for(slug)
 
 
 @bp.get("/courses/<slug>/reviews")

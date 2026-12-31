@@ -24,7 +24,9 @@ from ...services.catalog_access import (
 )
 from ...utils import slugify
 from flask_jwt_extended import get_jwt_identity
-from ...services import device_swaps, exam_authoring, exam_import, promo as promo_service, usd_rate, vdocipher_admin, vet_verification
+from ...services import device_swaps, exam_authoring, exam_import, kashier, promo as promo_service, usd_rate, vdocipher_admin, vet_verification
+from ...services.account_deletion import delete_account
+from ...services.settlement import SETTLED, cancel_enrollment
 from ...services.vdocipher_admin import VdoCipherAdminError
 
 bp = Blueprint("admin", __name__)
@@ -66,8 +68,8 @@ def stats():
     """Every figure the dashboard shows. One grouped query per dimension rather than
     a count per tile: the dashboard is the first screen an admin opens."""
 
-    def grouped(model, column, keys):
-        rows = dict(db.session.query(column, db.func.count(model.id)).group_by(column).all())
+    def grouped(model, column, keys, *only):
+        rows = dict(db.session.query(column, db.func.count(model.id)).filter(*only).group_by(column).all())
         counts = {key: rows.get(key, 0) for key in keys}
         counts["total"] = sum(rows.values())
         return counts
@@ -81,15 +83,14 @@ def stats():
                                       Enrollment.expires_at.isnot(None), Enrollment.expires_at <= now)
                               .count())
 
+    # Practice payments (Kashier's test cards) are in the payments list, marked, and in no total.
     payments = grouped(Payment, Payment.status,
-                       ("pending", "paid", "failed", "expired", "refunded", "partially_refunded"))
-    # Net of refunds: a partially refunded seat still earned the difference, and a
-    # fully refunded one earned nothing.
-    payments["revenue"] = float(db.session.query(
-        db.func.coalesce(db.func.sum(Payment.amount - db.func.coalesce(Payment.refunded_amount, 0)), 0),
-    ).filter(Payment.status.in_(("paid", "partially_refunded"))).scalar() or 0)
+                       ("pending", "paid", "failed", "expired", "refunded", "partially_refunded"),
+                       ~Payment.is_test)
+    payments["revenue"] = Payment.sales()[1]
     payments["refunded_amount"] = float(
-        db.session.query(db.func.coalesce(db.func.sum(Payment.refunded_amount), 0)).scalar() or 0)
+        db.session.query(db.func.coalesce(db.func.sum(Payment.refunded_amount), 0))
+        .filter(~Payment.is_test).scalar() or 0)
 
     videos = grouped(Lesson, Lesson.status, ("draft", "published", "unpublished"))
     # A video nobody put in a course is the one an admin has to chase.
@@ -281,6 +282,13 @@ def users_delete(uid):
                    .count())
     if owned_courses or paid_videos:
         return jsonify(error="user_has_courses", courses=owned_courses, videos=paid_videos), 409
+    # Real money is not the account's to take with it either: the sale has to stay in the
+    # books, and a refund asked for next month has to find it.
+    if Payment.query.filter(Payment.user_id == uid, Payment.status.in_(SETTLED), ~Payment.is_test,
+                            Payment.amount > 0).first():
+        # So the person goes and the sale stays, exactly as when they close it themselves.
+        delete_account(u)
+        return jsonify(deleted=uid, anonymised=True)
     Lesson.query.filter_by(instructor_id=uid).update({"instructor_id": None})
 
     # Clear the rows that are the account's own footprint so the delete doesn't hit a
@@ -409,16 +417,8 @@ def enrollment_cancel(eid):
         if refund_amount <= 0 or refund_amount > remaining:
             return jsonify(error="refund_exceeds_payment", remaining=remaining), 422
 
-    e.status = "cancelled"
-    e.cancelled_at = datetime.now(timezone.utc)
-    e.cancel_reason = reason
-    e.cancelled_by = _uid()
-    # enrolled_count is what the course card advertises and what the "popular" sort
-    # reads, so a removed learner comes back off it. Floored: the counter predates
-    # this and some rows were bumped without a matching enrollment.
     course = e.course
-    if course:
-        course.enrolled_count = max((course.enrolled_count or 0) - 1, 0)
+    cancel_enrollment(e, reason, by=_uid())
 
     if refund_amount:
         payment.refunded_amount = round(float(payment.refunded_amount or 0) + refund_amount, 2)
@@ -2395,8 +2395,46 @@ from ...site_settings import admin_settings, validate_settings_payload
 @require_role("admin")
 def settings_get():
     usd_rate.automatic()  # so the page shows today's rate beside the box that replaces it
+    return _settings_answer()
+
+
+def _settings_answer():
+    """Everything the page edits. A key that is stored is named, never shown again: the page
+    has no use for it, and any script that got into an admin's browser would."""
     rows = {setting.key: setting.value for setting in Setting.query.all()}
-    return jsonify(settings=admin_settings(rows))
+    hidden = [k for k in rows if k.startswith("secret_") and k != "secret_kashier_test_accounts"]
+    return jsonify(settings=admin_settings({k: "" if k in hidden else v for k, v in rows.items()}),
+                   secrets_set=sorted(k for k in hidden if rows[k]))
+
+
+def _kashier_errors(data):
+    """Why these settings must not open real payments, or nothing. Checked against what would
+    be stored after saving. Silent when nothing of Kashier's is being saved."""
+    if not any(key == "kashier_mode" or key.startswith("secret_kashier_") for key in data):
+        return []
+
+    def after(key):
+        row = db.session.get(Setting, key)
+        stored = row.value if row else None
+        return (data.get(key) or stored) if key.startswith("secret_") else data.get(key, stored)
+
+    live_key, live_secret = after("secret_kashier_live_api_key"), after("secret_kashier_live_secret")
+    errors = []
+    for live, test in ((live_key, after("secret_kashier_api_key")),
+                       (live_secret, after("secret_kashier_secret"))):
+        if live and (live == test or live.startswith("ksk_test_")):
+            errors.append("kashier_live_is_test_key")
+    # The Payment API key is a plain id; a "$" or a ksk_ prefix is the Secret key in its place.
+    if live_key and ("$" in live_key or live_key.startswith("ksk_")):
+        errors.append("kashier_keys_swapped")
+    if after("kashier_mode") == "live" and not (after("secret_kashier_merchant_id") and live_key and live_secret):
+        errors.append("kashier_live_keys_missing")
+    if errors:
+        return list(dict.fromkeys(errors))
+    row = db.session.get(Setting, "secret_kashier_live_secret")
+    if live_secret and live_secret != (row.value if row else None) and kashier.secret_refused(live_secret, "live"):
+        return ["kashier_live_secret_refused"]
+    return []
 
 
 @bp.put("/settings")
@@ -2409,6 +2447,12 @@ def settings_put():
     # The daily rate is the server's own record. The settings page sends every key back, and
     # an old page would otherwise overwrite today's rate with the one it loaded.
     data.pop(usd_rate.AUTO_KEY, None)
+    for key in data:
+        if key.startswith("secret_kashier_") and isinstance(data[key], str):
+            data[key] = data[key].strip()  # pasted with a line break, a key signs nothing
+    errors = _kashier_errors(data)
+    if errors:
+        return jsonify(error="validation", errors=errors), 422
     for key, value in data.items():
         # A blank secret means "unchanged" (the password fields come back empty), except the
         # payment-tester list, which is plain text an admin must be able to clear.
@@ -2420,8 +2464,7 @@ def settings_put():
         else:
             db.session.add(Setting(key=key, value=value))
     db.session.commit()
-    rows = {setting.key: setting.value for setting in Setting.query.all()}
-    return jsonify(settings=admin_settings(rows))
+    return _settings_answer()
 
 
 # ------------------------------ articles (blog + free content) ------------------------------

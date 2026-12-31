@@ -4,8 +4,9 @@ import { Container } from '../components/Primitives.jsx';
 import { colors } from '../theme/tokens.js';
 import { auth } from '../lib/api.js';
 
-// After Fawaterak redirects back. The webhook confirms payment server-side; here we
-// poll our own payment status a few times to reflect the outcome.
+// After the gateway redirects back. Its notice confirms the payment server-side; here we ask
+// for our own record a few times. From the third try the server also looks the payment up at
+// Kashier, so a late or lost notice does not leave a paid buyer waiting.
 export default function PaymentCallback() {
   const navigate = useNavigate();
   const [sp] = useSearchParams();
@@ -19,12 +20,18 @@ export default function PaymentCallback() {
   useEffect(() => {
     if (!pid) return;
     let tries = 0;
+    let asked = false;   // whether Kashier itself has been asked, not only our record
     let alive = true;
     const tick = () => {
-      auth.paymentStatus(pid).then((r) => {
+      const check = asked || tries >= 2;
+      asked = check;
+      auth.paymentStatus(pid, check).then((r) => {
         if (!alive) return;
         const s = r.payment.status;
-        if (s === 'paid') setState('paid');
+        if (s === 'paid' || s === 'partially_refunded') setState('paid');
+        else if (s === 'refunded') setState('refunded');
+        // Never "failed" on our word alone: the buyer may have been charged on a second attempt.
+        else if ((s === 'failed' || s === 'expired') && !check) { asked = true; tick(); }
         else if (s === 'failed' || s === 'expired') setState('failed');
         else if (++tries < 6) setTimeout(tick, 2000);   // webhook may lag a few seconds
         // Still pending after the gateway itself said it failed: that is a failure.
@@ -39,7 +46,8 @@ export default function PaymentCallback() {
     checking: { icon: '⏳', title: 'جارٍ تأكيد الدفع…', sub: 'لحظات من فضلك.' },
     paid: { icon: '✅', title: 'تم الدفع بنجاح', sub: 'تم تفعيل اشتراكك. ابدأ التعلّم الآن.' },
     pending: { icon: '🕓', title: 'الدفع قيد المعالجة', sub: 'سيصلك إشعار عند التأكيد. تابع من لوحتك.' },
-    failed: { icon: '❌', title: 'لم تكتمل عملية الدفع', sub: 'لم يتم خصم أي مبلغ. يمكنك المحاولة مجدداً.' },
+    refunded: { icon: '↩', title: 'تم رد المبلغ', sub: 'هذه العملية تم رد مبلغها بالكامل، والاشتراك المرتبط بها مغلق.' },
+    failed: { icon: '❌', title: 'لم تكتمل عملية الدفع', sub: 'يمكنك المحاولة مجدداً. إن خُصم أي مبلغ من حسابك فتواصل معنا وسنراجعه فوراً.' },
   }[state];
 
   return (

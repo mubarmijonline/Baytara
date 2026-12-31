@@ -28,8 +28,8 @@ const settings = {
   contact: { title: { ar: 'تواصل', en: 'Contact' }, subtitle: { ar: 'اتصل', en: 'Call us' }, email: 'hello@baytara.app', phone: '', address: { ar: '', en: '' }, hours: { ar: '', en: '' } },
   socials: { facebook: '', instagram: '', youtube: '', whatsapp: '' },
   footer: { tagline: { ar: 'تذييل', en: 'Footer' }, copyright: { ar: 'حقوق', en: 'Copyright' } },
-  secret_vdocipher: 'stored-secret',
-  secret_fawaterk_client_id: 'stored-client',
+  secret_vdocipher: '',
+  secret_fawaterk_client_id: '',
 };
 
 function response(data, status = 200) {
@@ -55,8 +55,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn((input, options = {}) => {
     const url = String(input);
     if (url.endsWith('/admin/stats')) return response({ payments: {}, baytarian: {}, courses: {}, users: {} });
-    if (url.endsWith('/admin/settings') && options.method === 'PUT') return response({ settings });
-    if (url.endsWith('/admin/settings')) return response({ settings });
+    if (url.endsWith('/admin/settings')) return response({ settings, secrets_set: ['secret_vdocipher', 'secret_kashier_api_key'] });
     return response({});
   }));
 });
@@ -194,4 +193,23 @@ it('writes an unpublished testimonial for one course, and switches Meta tracking
   const sent = JSON.parse(call[1].body);
   expect(sent.testimonials).toEqual([expect.objectContaining({ published: false, home: true, courses: [13] })]);
   expect(sent.meta_tracking).toBe('on');
+});
+
+it('has a box for each mode\'s Kashier keys, says which are saved, and explains a refusal', async () => {
+  const user = userEvent.setup();
+  const base = fetch.getMockImplementation();
+  fetch.mockImplementation((input, options = {}) => (options.method === 'PUT'
+    ? response({ error: 'validation', errors: ['kashier_live_keys_missing'] }, 422) : base(input, options)));
+  renderSettings();
+  await user.click(await screen.findByRole('button', { name: 'Integrations' }));
+  expect(screen.getByTestId('secret_kashier_api_key')).toHaveAttribute('placeholder', 'Saved. Leave empty to keep it');
+  expect(screen.getByTestId('secret_kashier_live_api_key')).toHaveAttribute('placeholder', 'Missing');
+
+  await user.selectOptions(screen.getByTestId('kashier-mode'), 'live');
+  await user.click(screen.getByRole('button', { name: 'Save settings' }));
+  expect(await screen.findByText(/Real payments cannot be switched on before/)).toBeVisible();
+
+  // Only what was changed here is sent, so a page left open cannot undo somebody else's work.
+  const call = fetch.mock.calls.find(([, options]) => options?.method === 'PUT');
+  expect(JSON.parse(call[1].body)).toEqual({ kashier_mode: 'live' });
 });

@@ -17,10 +17,11 @@ from flask_jwt_extended import (
 from ...extensions import db
 from ...models import Category, DeviceSwapRequest, User, UserDevice, push_notification
 from ...security import hash_password, verify_password
-from ...services import device_swaps, meta_events
+from ...services import attempts, device_swaps, meta_events
 from ...services.google_auth import GoogleAuthError, verify_id_token
 from ...services.phone import normalize_mobile
 from ...services.vet_card import only_digits, parse_national_id
+from ...services.video_monitoring import trusted_request_ip
 
 bp = Blueprint("auth", __name__)
 
@@ -350,9 +351,16 @@ def login():
     except ValidationError as e:
         return jsonify(error="validation", messages=e.messages), 422
 
-    user = User.query.filter_by(email=data["email"].lower()).first()
+    email, address = data["email"].lower(), trusted_request_ip(request)
+    # Before the password is looked at: a guess that is right must not get in either.
+    if attempts.exceeded("login", email, address) or attempts.exceeded("login_address", address):
+        return jsonify(error="too_many_requests"), 429
+    user = User.query.filter_by(email=email).first()
     if not user or not verify_password(user.password_hash, data["password"]):
+        attempts.note("login", email, address)
+        attempts.note("login_address", address)
         return jsonify(error="invalid_credentials"), 401
+    attempts.forget("login", email, address)
     if not user.is_active:
         return jsonify(error="account_disabled"), 403
     body = request.get_json() or {}
@@ -393,6 +401,8 @@ def google_login():
         user = User.query.filter_by(email=email).first()
         if user:
             user.google_sub = claims["sub"]  # link Google to the existing account
+            if user.role == "student" and user.password_hash and not _knows_this_device(user, body.get("device_id")):
+                _hand_over(user)
         else:
             user = User(name=(claims.get("name") or email.split("@")[0])[:120], email=email,
                         google_sub=claims["sub"], role="student")
@@ -410,11 +420,38 @@ def google_login():
                    **_tokens(user, device_id)), (201 if created else 200)
 
 
+def _knows_this_device(user, device_id):
+    """Whether this browser, or another on the same machine, already signed in to the account."""
+    if not device_id:
+        return False
+    group = _phone_group(user, device_id) or _computer_group(user, device_id)
+    return group in UserDevice.groups_for(user.id) or UserDevice.query.filter_by(user_id=user.id, device_id=device_id).first() is not None
+
+
+def _hand_over(user):
+    """Google says who owns this address; the password on the account was set by whoever typed
+    the address first, and nothing ever checked that it was theirs. Somebody could register a
+    doctor's address, wait for the doctor to arrive through Google, and read their purchases
+    and ID card. So the password and every open session go. The owner can set a new password
+    from the account page, which asks Google again. A device the account already knows is the
+    same person, and is left alone."""
+    user.password_hash = None
+    user.tokens_valid_from = datetime.now(timezone.utc)
+    UserDevice.query.filter_by(user_id=user.id).delete()
+    push_notification(user.id, "security", "دخلت بحساب جوجل لأول مرة",
+                      "عشان نحمي حسابك، قفلنا كلمة المرور القديمة وأي جهاز كان مفتوح. "
+                      "ادخل بجوجل، أو حط كلمة مرور جديدة من صفحة الحساب.")
+
+
 @bp.post("/refresh")
 @jwt_required(refresh=True)
 def refresh():
     user = db.session.get(User, int(get_jwt_identity()))
     if not user or not user.is_active:
+        return jsonify(error="invalid_user"), 401
+    since = user.tokens_valid_from
+    # Tokens are stamped in whole seconds, so the cutoff is too.
+    if since and get_jwt()["iat"] < int((since if since.tzinfo else since.replace(tzinfo=timezone.utc)).timestamp()):
         return jsonify(error="invalid_user"), 401
     device_id = get_jwt().get("device_id")
     claims = {"role": user.role}
@@ -617,10 +654,12 @@ def set_password():
         return jsonify(error="wrong_password"), 403
 
     user.password_hash = hash_password(new)
+    user.tokens_valid_from = datetime.now(timezone.utc)
     push_notification(user.id, "security", "تم تغيير كلمة المرور",
                       "لو مش إنت اللي غيّرتها، تواصل معانا فوراً.")
     db.session.commit()
-    return jsonify(user=_user_json(user))
+    # Every session ends with the old password, this one included, so it is handed new tokens.
+    return jsonify(user=_user_json(user), **_tokens(user, get_jwt().get("device_id")))
 
 
 @bp.delete("/account")
@@ -778,6 +817,9 @@ def upload_national_id():
     if f.stream.tell() > PROFILE_IMAGE_MAX_BYTES:
         return jsonify(error="file_too_large", max_bytes=PROFILE_IMAGE_MAX_BYTES), 413
     f.stream.seek(0)
+    if attempts.exceeded("document", user.id):
+        return jsonify(error="too_many_requests"), 429
+    attempts.note("document", user.id)
 
     try:
         decoded = read_national_id(extract_text(f))

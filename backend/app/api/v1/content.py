@@ -7,6 +7,8 @@ from werkzeug.utils import secure_filename
 
 from ...extensions import db
 from ...models import Setting, Article, Book, ContactMessage
+from ...services import attempts
+from ...services.video_monitoring import trusted_request_ip
 from ...site_settings import public_settings
 from ...utils import public_cache, req_lang
 
@@ -111,6 +113,10 @@ def contact():
         data = ContactSchema().load(request.get_json() or {})
     except ValidationError as e:
         return jsonify(error="validation", messages=e.messages), 422
+    address = trusted_request_ip(request)
+    if attempts.exceeded("contact", address):
+        return jsonify(error="too_many_requests"), 429
+    attempts.note("contact", address)
     m = ContactMessage(name=data["name"], email=data["email"].lower(),
                        subject=data.get("subject"), body=data["body"])
     db.session.add(m)

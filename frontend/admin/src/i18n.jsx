@@ -275,6 +275,7 @@ const messages = {
     'login.notAdmin': 'هذا الحساب ليس مسؤولاً.',
     'login.invalid': 'بيانات الدخول غير صحيحة.',
     'login.failed': 'تعذّر تسجيل الدخول.',
+    'login.tooMany': 'محاولات كثيرة في وقت قصير. انتظر ربع ساعة ثم حاول مجدداً.',
   },
   en: {
     'admin.brand': 'Baytara · Admin',
@@ -548,6 +549,7 @@ const messages = {
     'login.notAdmin': 'This account is not an administrator.',
     'login.invalid': 'Incorrect sign-in details.',
     'login.failed': 'Unable to sign in.',
+    'login.tooMany': 'Too many tries in a short time. Wait fifteen minutes and try again.',
   },
 };
 

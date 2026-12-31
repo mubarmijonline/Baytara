@@ -39,11 +39,12 @@ def client(tmp_path, monkeypatch):
 
 def _register(client):
     return client.post("/api/v1/auth/register", json={
-        "name": "Vet", "email": EMAIL, "password": OLD}).get_json()
+        "name": "Vet", "email": EMAIL, "password": OLD, "device_id": "own-laptop"}).get_json()
 
 
-def _google(client):
-    return client.post("/api/v1/auth/google", json={"credential": "mine"}).get_json()
+def _google(client, device_id="own-laptop"):
+    return client.post("/api/v1/auth/google",
+                       json={"credential": "mine", "device_id": device_id}).get_json()
 
 
 def _set(client, session, new=NEW, **proof):
@@ -116,3 +117,55 @@ def test_the_new_password_follows_the_sign_up_rule(client, new):
 
 def test_it_needs_a_session(client):
     assert client.post("/api/v1/auth/password", json={"new_password": NEW}).status_code == 401
+
+
+def _refresh(client, session):
+    return client.post("/api/v1/auth/refresh",
+                       headers={"Authorization": f"Bearer {session['refresh_token']}"}).status_code
+
+
+def test_changing_the_password_ends_every_session_but_the_one_that_changed_it(client):
+    session = _register(client)
+    intruder = client.post("/api/v1/auth/login", json={
+        "email": EMAIL, "password": OLD, "device_id": "somewhere-else"}).get_json()
+    assert _refresh(client, intruder) == 200
+    time.sleep(1.1)  # tokens are stamped in whole seconds
+    new = _set(client, session, current_password=OLD).get_json()
+    assert _refresh(client, intruder) == 401
+    assert _refresh(client, session) == 401
+    assert _refresh(client, new) == 200
+
+
+def test_google_takes_the_account_from_whoever_typed_the_address_first(client):
+    """Registration never checks an address. Someone who registered a doctor's must not still be
+    inside when the doctor arrives and Google says whose it is."""
+    squatter = _register(client)
+    time.sleep(1.1)
+    owner = _google(client, device_id="the-doctors-phone")
+    assert owner["user"]["has_google"] and not owner["user"]["has_password"]
+    assert _login(client, OLD) == 401
+    assert _refresh(client, squatter) in (401, 403)
+    assert _refresh(client, owner) == 200
+    assert Notification.query.filter_by(type="security").count() == 1
+    # Once only: the next Google sign-in from anywhere leaves a new password alone.
+    assert _set(client, owner, credential="mine").status_code == 200
+    assert _google(client, device_id="a-third")["user"]["has_password"]
+    assert _login(client, NEW) == 200
+
+
+def test_password_guessing_stops_even_for_the_right_password(client):
+    _register(client)
+
+    def guess(password, address="203.0.113.7", email=EMAIL):
+        return client.post("/api/v1/auth/login", json={"email": email, "password": password},
+                           headers={"X-Real-IP": address}).status_code
+
+    assert [guess("nope") for _ in range(9)] == [401] * 9
+    assert guess(OLD) == 200  # getting in clears the count
+    assert [guess("nope") for _ in range(10)] == [401] * 10
+    assert guess(OLD) == 429
+    # The owner, on another connection, is not locked out by somebody else's guessing.
+    assert guess(OLD, address="198.51.100.4") == 200
+    # One machine trying many accounts runs into the address limit.
+    tried = [guess("nope", address="192.0.2.1", email=f"v{i}@example.test") for i in range(61)]
+    assert tried == [401] * 60 + [429]

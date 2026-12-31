@@ -63,7 +63,7 @@ def _stub_vision(monkeypatch, front=SAMPLE_FRONT, back=SAMPLE_BACK):
             self.text_annotations = [types.SimpleNamespace(description=text)]
 
     class FakeClient:
-        def text_detection(self, image):
+        def text_detection(self, image, timeout):
             # The bytes must actually have arrived: b"...front" or b"...back".
             assert image.content, "no image bytes reached Vision"
             return FakeResponse(front if b"front" in image.content else back)
@@ -229,7 +229,7 @@ def test_a_vision_outage_reports_itself_rather_than_failing(app, monkeypatch):
         _account(national_id=NATIONAL_ID)
 
     class BoomClient:
-        def text_detection(self, image):
+        def text_detection(self, image, timeout):
             raise RuntimeError("Vision error: quota")
 
     module = types.ModuleType("google.cloud.vision")
@@ -297,7 +297,7 @@ def test_the_id_card_photo_records_the_number_and_stays_private(app, monkeypatch
             self.text_annotations = [types.SimpleNamespace(description=ID_CARD)]
 
     class Client:
-        def text_detection(self, image):
+        def text_detection(self, image, timeout):
             assert image.content, "no image bytes reached Vision"
             return Response()
 
@@ -345,7 +345,7 @@ def test_an_id_photo_of_someone_else_is_refused(app, monkeypatch):
     import types
 
     class Client:
-        def text_detection(self, image):
+        def text_detection(self, image, timeout):
             return types.SimpleNamespace(
                 error=types.SimpleNamespace(message=""),
                 text_annotations=[types.SimpleNamespace(description="الرقم القومى ٢٩٠٠١٠١١٨٠١٢٣٤")])
@@ -363,3 +363,38 @@ def test_an_id_photo_of_someone_else_is_refused(app, monkeypatch):
                            content_type="multipart/form-data")
     assert response.status_code == 422
     assert response.get_json()["error"] == "does_not_match_profile"
+
+
+def test_a_rejected_card_is_logged_without_what_was_on_it(app, monkeypatch, caplog):
+    with app.app_context():
+        _account(national_id="29001011234567")
+    _stub_vision(monkeypatch)
+    client = _client(app)
+    response = client.post("/api/v1/baytarian/card", data=_sides(), content_type="multipart/form-data")
+    assert response.status_code == 422
+    line = next(r.getMessage() for r in caplog.records if "card rejected" in r.getMessage())
+    assert "does_not_match_profile" in line
+    assert NATIONAL_ID not in line and "28834" not in line
+    assert not any(word in line for word in SAMPLE_FRONT.split() if len(word) > 3 and not word.isascii())
+
+
+def test_readings_are_limited_by_the_day_because_each_one_is_paid_for(app, monkeypatch):
+    with app.app_context():
+        _account(national_id=NATIONAL_ID)
+    _stub_vision(monkeypatch)
+    client = _client(app)
+    look = lambda: client.post("/api/v1/baytarian/card/preview", data=_sides(),
+                               content_type="multipart/form-data").status_code
+    assert [look() for _ in range(21)] == [200] * 20 + [429]
+
+
+def test_documents_for_a_person_to_read_have_a_size_limit(app):
+    with app.app_context():
+        _account()
+    client = _client(app)
+    send = lambda size: client.post("/api/v1/baytarian/request", content_type="multipart/form-data",
+                                    data={"documents": (io.BytesIO(b"x" * size), "id.pdf", "application/pdf")})
+    assert send(8 * 1024 * 1024 + 1).status_code == 413
+    with app.app_context():
+        assert BaytarianRequest.query.count() == 0
+    assert send(1024).status_code == 201

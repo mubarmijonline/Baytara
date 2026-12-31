@@ -14,11 +14,12 @@ import app.services.kashier as kashier
 from app import create_app
 from app.config import BaseConfig
 from app.extensions import db
-from app.models import Category, Course, Enrollment, Payment, Setting, User
+from app.models import Category, Course, CourseVideo, Enrollment, Lesson, Payment, Setting, User
 from app.security import hash_password
 
 MERCHANT = "MID-0000-000"
-API_KEY = "test-payment-api-key"
+API_KEY = "live-payment-api-key"
+TEST_API_KEY = "test-payment-api-key"
 
 
 @pytest.fixture
@@ -40,7 +41,10 @@ def kashier_app(tmp_path):
         db.session.flush()
         course = Course(title="Paid course", slug="kashier-paid-course", instructor_id=instructor.id,
                         category_id=category.id, status="published", access_type="general", price=990)
-        db.session.add(course)
+        lesson = Lesson(title="Lesson", status="published", access_type="general")
+        db.session.add_all([course, lesson])
+        db.session.flush()
+        db.session.add(CourseVideo(course_id=course.id, video_id=lesson.id, position=0))
         db.session.commit()
         yield app, {"course_id": course.id}
         db.session.remove()
@@ -49,7 +53,9 @@ def kashier_app(tmp_path):
 
 def _configure(live=True, secret=None):
     for key, value in (("secret_kashier_merchant_id", MERCHANT),
-                       ("secret_kashier_api_key", API_KEY),
+                       ("secret_kashier_live_api_key", API_KEY),
+                       ("secret_kashier_live_secret", secret and f"live-{secret}"),
+                       ("secret_kashier_api_key", TEST_API_KEY),
                        ("secret_kashier_secret", secret),
                        ("kashier_mode", "live" if live else "test")):
         row = db.session.get(Setting, key)
@@ -84,7 +90,7 @@ def _webhook(client, payment_id, amount="990.00", status="SUCCESS", event="pay",
         "amount": amount, "currency": "EGP", "status": status,
         "merchantOrderId": order_id or f"BT-{payment_id}", "kashierOrderId": "kashier-order-1",
         "transactionId": "txn-1", "method": "card",
-        "signatureKeys": ["merchantOrderId", "amount", "currency", "kashierOrderId"],
+        "signatureKeys": ["merchantOrderId", "amount", "currency", "status", "kashierOrderId"],
     }
     keys = sorted(data["signatureKeys"]) if sort else data["signatureKeys"]
     message = "&".join(f"{k}={urllib.parse.quote(str(data[k]), safe='')}" for k in keys)
@@ -111,7 +117,6 @@ def test_the_gateway_stays_invisible_until_its_keys_are_in(kashier_app):
     client = app.test_client()
     with app.app_context():
         assert kashier.configured() is False
-        assert set(kashier.missing_keys()) == {"merchant_id", "api_key"}
     assert client.get("/api/v1/payment/gateway").get_json() == {"gateway": None, "ready": False}
     refused = _checkout(client, _headers(client), data["course_id"])
     assert refused.status_code == 503 and refused.get_json()["error"] == "gateway_not_configured"
@@ -121,7 +126,7 @@ def test_the_secret_key_is_not_needed(kashier_app):
     app, _ = kashier_app
     with app.app_context():
         _configure(secret=None)
-        assert kashier.configured() is True and kashier.missing_keys() == []
+        assert kashier.configured() is True
 
 
 def test_test_mode_is_for_admins_only(kashier_app):

@@ -47,6 +47,9 @@ export function AuthProvider({ children }) {
   }
   async function setPassword(password, proof) {
     const res = await auth.setPassword(password, proof);
+    // Changing the password ends every session, this one too; these keep it open here.
+    if (res.access_token) setToken(res.access_token);
+    if (res.refresh_token) setRefreshToken(res.refresh_token);
     setUser(res.user);
   }
   async function uploadProfileImage(kind, file) {

@@ -313,6 +313,9 @@ def validate_settings_payload(payload):
         elif key == "meta_tracking":
             if value not in (None, "", "on", "off"):
                 errors.append("invalid_meta_tracking")
+        elif key == "kashier_mode":
+            if value not in (None, "", "test", "live"):
+                errors.append("invalid_kashier_mode")
         elif key in VALIDATION_SCHEMAS:
             _validate_against(value, VALIDATION_SCHEMAS[key], key, errors)
         _validate_nested_secrets(value, key, errors)
