@@ -361,7 +361,7 @@ function CourseRow({ course, index, t, lang, onOpen, owned = false }) {
         <Link to={`/courses/${course.slug}`}
           style={{ background: colors.accent, color: '#fff', fontSize: 14, fontWeight: 700, padding: '11px 20px', borderRadius: 10, textDecoration: 'none', whiteSpace: 'nowrap' }}>
           {owned || !course.is_paid ? t('catalog.start')
-            : course.lessons_count > 0 ? t('course.payAndSubscribe') : t('course.comingSoon')}
+            : course.lessons > 0 ? t('course.payAndSubscribe') : t('course.comingSoon')}
         </Link>
       </div>
     </article>

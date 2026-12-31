@@ -74,7 +74,8 @@ function PurchaseCard({ course, slug, preview, firstLessonId, ownership }) {
   const navigate = useNavigate();
   const { t } = useI18n();
   const isPaid = course.is_paid ?? course.price > 0;
-  const locked = course.lock_reason;
+  // Nobody is asked to send their ID card for a course that is not there yet.
+  const locked = isPaid && !(course.lessons_count > 0) ? null : course.lock_reason;
 
   // Only what the database actually knows. No downloadable-resources or community rows:
   // there is nothing behind them.

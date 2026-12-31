@@ -60,6 +60,7 @@ Running it
 
 - [x] Tests: `backend/tests/test_payment_safety.py`, and additions to the sign-in, card, share, admin
   settings and payment page tests.
-- [x] Suites: backend 1663, website 168, admin 122.
-- [ ] Live: a real Kashier notice accepted under the new rule; the check command finds nothing to do.
+- [x] Suites: backend 1663, website 169, admin 122.
+- [x] Live, 2026-12-31: a sandbox payment and refund had their real notices accepted (200), a forged one
+  refused (400); eleventh wrong password 429; both check commands run clean.
 - [ ] Live keys in; first real payment watched, then refunded, and the course closes by itself.

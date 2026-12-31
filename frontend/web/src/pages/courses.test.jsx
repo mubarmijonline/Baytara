@@ -136,3 +136,15 @@ it('filters by category through the rail and reflects it in the URL', async () =
     expect(fetch.mock.calls.some(([url]) => String(url).includes('/courses?') && String(url).includes('category=poultry'))).toBe(true);
   });
 });
+
+it('sells a paid course that has lessons and says coming soon for one that has none', async () => {
+  const base = fetch.getMockImplementation();
+  fetch.mockImplementation((input) => (String(input).includes('/courses')
+    ? json({ courses: [course, { ...course, id: 8, slug: 'empty', title: 'Not filmed yet', lessons_count: 0 }],
+      total: 2, page: 1, pages: 1, per_page: 12, facets })
+    : base(input)));
+  renderRoute('/courses');
+  await screen.findByText('Not filmed yet');
+  expect(screen.getAllByText('Pay and subscribe')).toHaveLength(1);
+  expect(screen.getAllByText('Coming soon')).toHaveLength(1);
+});

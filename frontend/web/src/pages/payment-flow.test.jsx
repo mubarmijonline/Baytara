@@ -120,7 +120,7 @@ it('says a refunded payment was returned, not that it is still being processed',
 });
 
 it('says coming soon, and sells nothing, while a paid course has no lessons', async () => {
-  shown = { ...course, lessons_count: 0, videos: [] };
+  shown = { ...course, lessons_count: 0, videos: [], lock_reason: 'needs_baytarian' };
   renderAt('/courses/ovine');
   const [soon] = await screen.findAllByTestId('course-soon');
   expect(soon).toBeDisabled();
