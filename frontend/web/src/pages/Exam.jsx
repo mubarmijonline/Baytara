@@ -83,6 +83,14 @@ export default function Exam() {
   // submitted late whatever this says, so a stopped clock buys nobody anything.
   const [remaining, setRemaining] = useState(null);
   const submitRef = useRef(null);
+  const sentAtZero = useRef(null);
+
+  // An unknown code comes back from t() as its own key, which is not a sentence to show.
+  const problem = (code) => {
+    const key = `exam.err.${code}`;
+    const text = t(key);
+    return text === key ? t('exam.err.generic') : text;
+  };
 
   const exam = data?.exam;
   const questions = exam?.questions || [];
@@ -92,21 +100,13 @@ export default function Exam() {
   const retry = useCallback(() => {
     setResult(null);
     setSubmitError('');
+    setRemaining(null);
     setReloadKey((n) => n + 1);   // a fresh paper, reshuffled by the server
   }, []);
 
-  if (!isAuthed()) { navigate(`/auth?next=${encodeURIComponent(`/courses/${slug}/exam`)}`); return null; }
-  if (loading) return <Container style={{ padding: '60px 24px' }}>{t('common.loading')}</Container>;
-  if (error) {
-    const code = error?.data?.error;
-    if (code === 'no_exam' || code === 'course_not_found') return <NotFound />;
-    return (
-      <Container style={{ padding: '60px 24px' }}>
-        <Panel><p style={{ margin: 0 }}>{t(`exam.err.${code}`) || t('exam.err.generic')}</p></Panel>
-      </Container>
-    );
-  }
-
+  // Every hook stays above the returns below. These two sat under the loading return, so the
+  // page crashed for everyone the moment the paper arrived (client, 2026-12-31).
+  //
   // The countdown starts when the paper arrives and runs to zero, at which point the
   // paper is submitted as it stands. Not doing that would leave a candidate staring at a
   // finished clock and a submit button the server has already decided to refuse.
@@ -123,9 +123,24 @@ export default function Exam() {
     return () => clearInterval(timer);
   }, [exam?.paper_token, exam?.time_limit_minutes, result]);
 
+  // Once per paper: a refused submission must not be sent again and again.
   useEffect(() => {
-    if (remaining === 0 && !result && !submitting) submitRef.current?.();
-  }, [remaining, result, submitting]);
+    if (remaining !== 0 || result || submitting || sentAtZero.current === exam?.paper_token) return;
+    sentAtZero.current = exam?.paper_token;
+    submitRef.current?.();
+  }, [remaining, result, submitting, exam?.paper_token]);
+
+  if (!isAuthed()) { navigate(`/auth?next=${encodeURIComponent(`/courses/${slug}/exam`)}`); return null; }
+  if (loading) return <Container style={{ padding: '60px 24px' }}>{t('common.loading')}</Container>;
+  if (error) {
+    const code = error?.data?.error;
+    if (code === 'no_exam' || code === 'course_not_found') return <NotFound />;
+    return (
+      <Container style={{ padding: '60px 24px' }}>
+        <Panel><p style={{ margin: 0 }}>{problem(code)}</p></Panel>
+      </Container>
+    );
+  }
 
   const title = course.data?.course?.title || '';
   const answered = Object.keys(answers).length;
@@ -142,7 +157,7 @@ export default function Exam() {
     try {
       setResult(await auth.examSubmit(slug, answers, exam?.paper_token));
     } catch (failure) {
-      setSubmitError(t(`exam.err.${failure?.data?.error}`) || t('exam.err.generic'));
+      setSubmitError(problem(failure?.data?.error));
     } finally {
       setSubmitting(false);
     }
@@ -234,7 +249,7 @@ export default function Exam() {
               <span style={{ fontSize: 13.5, color: colors.muted }}>
                 {t('exam.answeredCount').replace('{answered}', answered).replace('{total}', questions.length)}
               </span>
-              <button type="button" onClick={submit} disabled={submitting}
+              <button type="button" onClick={() => submit()} disabled={submitting}
                 style={{ marginInlineStart: 'auto', background: colors.accent, color: '#fff',
                   border: 'none', padding: '13px 26px', borderRadius: 11, fontWeight: 700,
                   cursor: submitting ? 'progress' : 'pointer' }}>

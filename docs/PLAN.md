@@ -6,6 +6,10 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## In flight, milestone 58: the exam page on the website
+
+See `docs/milestones/58-exam-page.md`: it crashed for every student once the paper loaded.
+
 ## In flight, milestone 57: the graphics acceleration message
 
 See `docs/milestones/57-graphics-message.md`: the client's three steps for Edge, ending at the app.
