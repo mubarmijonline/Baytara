@@ -47,7 +47,7 @@ and that card details are never received or stored.
    a working support number and a physical address or operating country. The email
    (`hello@baytara.app`) is set. These go in the admin under Settings → Contact; they are
    business facts, so they are the client's to supply and nobody else's to make up.
-2. **The payment badges are typeset wordmarks, not the official artwork.** The real
+2. **Done 2027-01-01: the real marks are in `public/brand/pay/`.** Before that: **the payment badges were typeset wordmarks, not the official artwork.** The real
    Visa/Mastercard/Meeza/Kashier files are not in this repo, and approximating a trademark
    is worse than setting the name plainly. `PaymentBadges.jsx` takes a `src` per entry;
    drop the merchant kit into `public/brand/pay/` and they become images with no other

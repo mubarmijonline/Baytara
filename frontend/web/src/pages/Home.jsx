@@ -206,11 +206,7 @@ function PlatformVideosSection() {
   const videos = data?.videos || [];
   if (!videos.length) return null;
 
-  return (
-    <Container className="home-section" style={{ padding: '38px 24px 4px' }}>
-      <ReelStrip title={t('home.platformVideos')} subtitle={t('home.platformVideosSubtitle')} videos={videos} />
-    </Container>
-  );
+  return <ReelStrip title={t('home.platformVideos')} subtitle={t('home.platformVideosSubtitle')} videos={videos} />;
 }
 
 function NewestCoursesSection() {

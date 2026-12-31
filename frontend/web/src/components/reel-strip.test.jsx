@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it } from 'vitest';
 import ReelStrip from './ReelStrip.jsx';
+import PaymentBadges from './PaymentBadges.jsx';
 import VideoCard from './VideoCard.jsx';
 import { I18nProvider } from '../lib/i18n.jsx';
 
@@ -32,4 +33,17 @@ it('offers no arrows when everything fits', () => {
 it('names the course a lecture belongs to', () => {
   show(<VideoCard video={{ ...video, title: 'المحاضرة الأولى', course_title: 'خريطة التعامل' }} />);
   expect(screen.getByText('خريطة التعامل')).toBeVisible();
+});
+
+it('reads each title in its own direction, whatever the page speaks', () => {
+  show(<ReelStrip title="T" videos={[video, { ...video, id: 8, title: 'Getting started.' }]} />);
+  expect(screen.getByText('موقع بيطرة').parentElement).toHaveAttribute('dir', 'rtl');
+  expect(screen.getByText('Getting started.').parentElement).toHaveAttribute('dir', 'ltr');
+});
+
+it('shows the real payment marks, each with its name for a screen reader', () => {
+  show(<PaymentBadges />);
+  for (const name of ['Visa', 'Mastercard', 'ميزة Meeza', 'Kashier']) {
+    expect(screen.getByAltText(name).getAttribute('src')).toMatch(/^\/brand\/pay\//);
+  }
 });

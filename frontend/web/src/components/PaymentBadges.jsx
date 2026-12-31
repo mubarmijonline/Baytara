@@ -5,18 +5,18 @@
 // is a buyer who abandons, and a gateway reviewer checks that the site does not promise a
 // method it cannot take.
 //
-// These are typeset wordmarks rather than the official artwork, because the official
-// Visa/Mastercard/Meeza/Kashier files are not in this repo and inventing an approximation
-// of a trademark is worse than setting the name plainly. Swap in the real assets when the
-// merchant kit arrives: drop them in `public/brand/pay/` and give the entry a `src`.
+// The companies' own marks, unaltered and on white as their rules ask (public/brand/pay/):
+// Visa (2021) and Mastercard (2019) from Wikimedia Commons, Meeza and Kashier from
+// kashier.io. `height` is per mark, because equal heights do not look equal: a wordmark at the
+// height of a symbol shouts.
 import { colors } from '../theme/tokens.js';
 import { useI18n } from '../lib/i18n.jsx';
 
 const METHODS = [
-  { key: 'visa', label: 'VISA' },
-  { key: 'mastercard', label: 'Mastercard' },
-  { key: 'meeza', label: 'ميزة Meeza' },
-  { key: 'kashier', label: 'Kashier' },
+  { key: 'visa', label: 'Visa', src: '/brand/pay/visa.svg', height: 15 },
+  { key: 'mastercard', label: 'Mastercard', src: '/brand/pay/mastercard.svg', height: 25 },
+  { key: 'meeza', label: 'ميزة Meeza', src: '/brand/pay/meeza.png', height: 27 },
+  { key: 'kashier', label: 'Kashier', src: '/brand/pay/kashier.png', height: 17 },
 ];
 
 export default function PaymentBadges({ tone = 'dark', align = 'start' }) {
@@ -29,7 +29,7 @@ export default function PaymentBadges({ tone = 'dark', align = 'start' }) {
         {t('pay.accepted')}
       </span>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: align === 'center' ? 'center' : 'flex-start' }}>
-        {METHODS.map(({ key, label, src }) => (
+        {METHODS.map(({ key, label, src, height }) => (
           <span
             key={key}
             // dir="ltr" so the Latin wordmarks keep their own order inside an RTL page.
@@ -38,20 +38,15 @@ export default function PaymentBadges({ tone = 'dark', align = 'start' }) {
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              minWidth: 62,
-              height: 30,
-              padding: '0 10px',
-              borderRadius: 6,
-              background: onDark ? 'rgba(255,255,255,.95)' : '#fff',
+              minWidth: 70,
+              height: 42,
+              padding: '0 12px',
+              borderRadius: 8,
+              background: '#fff',
               border: `1px solid ${onDark ? 'rgba(255,255,255,.25)' : colors.line}`,
-              color: colors.utilityBar,
-              fontSize: 12,
-              fontWeight: 800,
-              letterSpacing: 0.2,
-              whiteSpace: 'nowrap',
             }}
           >
-            {src ? <img src={src} alt={label} style={{ height: 18, display: 'block' }} /> : label}
+            <img src={src} alt={label} style={{ height, width: 'auto', display: 'block' }} />
           </span>
         ))}
       </div>

@@ -486,7 +486,7 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
 - **Book reading position:** kept per device only, not synced to the account.
 - **Real DRM for book summaries:** not possible; the reader is a deterrent.
 - **Not yet done outside the code:** gateway credentials, support phone and office address,
-  official payment-method artwork, the Apple DRM certificate, turning on the strict browser
+  the Apple DRM certificate, turning on the strict browser
   policy, release signing for Android, app-link verification files, Google Play billing review,
   any iOS build, and every hardware check on phones.
 
