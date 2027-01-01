@@ -9,6 +9,7 @@ import { mapCourse, useFetch, webapi } from '../lib/api.js';
 import { LECTURES, VerifyForLectures } from '../components/VetLectures.jsx';
 import { colors } from '../theme/tokens.js';
 import { categoryImage } from '../lib/category-images.js';
+import PageLoader from '../components/PageLoader.jsx';
 
 const PER_PAGE = 24;
 
@@ -254,7 +255,7 @@ export default function Videos() {
         )}
 
         {catalog.loading ? (
-          <div style={{ color: colors.muted }}>{t('common.loading')}</div>
+          <PageLoader />
         ) : catalog.error ? (
           <div style={{ color: '#9b2626' }}>{t('video.loadError')}</div>
         ) : !items.length ? (

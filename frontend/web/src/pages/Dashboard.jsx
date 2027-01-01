@@ -5,6 +5,7 @@ import { colors } from '../theme/tokens.js';
 import { auth, getDeviceId } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useI18n } from '../lib/i18n.jsx';
+import PageLoader from '../components/PageLoader.jsx';
 
 function daysLeft(iso) {
   if (!iso) return null;
@@ -253,7 +254,7 @@ export default function Dashboard() {
   ];
 
   if (loading || (!user && !loading)) {
-    return <div style={{ minHeight: 420, background: colors.surfaceMuted }}><Container style={{ padding: '44px 24px' }}>{t('common.loading')}</Container></div>;
+    return <div style={{ minHeight: 420, background: colors.surfaceMuted }}><PageLoader page /></div>;
   }
 
   return (
@@ -342,7 +343,7 @@ export default function Dashboard() {
               <button type="button" onClick={() => navigate('/videos')}>{t('common.viewAll')}</button>
             </div>
             <div className="student-video-list">
-              {videos === null && <Empty>{t('common.loading')}</Empty>}
+              {videos === null && <PageLoader />}
               {videos !== null && !watchedVideos.length && <Empty>{t('dashboard.noVideos')}</Empty>}
               {watchedVideos.map((video) => (
                 <article key={video.id} className="student-video-row">
@@ -399,7 +400,7 @@ export default function Dashboard() {
               <button type="button" onClick={() => navigate('/courses')}>{t('common.viewAll')}</button>
             </div>
             <div className="student-course-list">
-              {enrollments === null && <Empty>{t('common.loading')}</Empty>}
+              {enrollments === null && <PageLoader />}
               {enrollments !== null && !rows.length && <Empty>{t('dashboard.noCourses')}</Empty>}
               {rows.map((enrollment) => {
                 const course = enrollment.course || {};

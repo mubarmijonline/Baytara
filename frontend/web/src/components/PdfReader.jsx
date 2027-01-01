@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { API_BASE, authHeaders } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
 import { colors } from '../theme/tokens.js';
+import PageLoader from './PageLoader.jsx';
 
 const PAGE_KEY = 'baytara_book_page';
 
@@ -100,7 +101,7 @@ export default function PdfReader({ slug }) {
     );
   }
   if (error) return <p style={{ color: '#9b2626' }}>{t('library.readError')}</p>;
-  if (loading) return <p style={{ color: colors.muted }}>{t('common.loading')}</p>;
+  if (loading) return <PageLoader />;
 
   return (
     <div

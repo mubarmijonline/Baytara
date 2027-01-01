@@ -10,6 +10,7 @@ import NotFound from './NotFound.jsx';
 import { colors } from '../theme/tokens.js';
 import { auth, webapi, useFetch, isAuthed, API_BASE } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
+import PageLoader from '../components/PageLoader.jsx';
 
 const card = { background: colors.surface, border: `1px solid ${colors.line}`, borderRadius: 16, padding: 'clamp(18px, 3vw, 28px)' };
 const button = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 46, padding: '0 18px', borderRadius: 11, fontSize: 14.5, fontWeight: 700, cursor: 'pointer', textDecoration: 'none' };
@@ -141,7 +142,7 @@ export default function Certificate() {
   const { data: own } = useFetch(() => (isAuthed() ? auth.certificates().catch(() => null) : Promise.resolve(null)), [serial]);
 
   if (error && !data) return <NotFound />;
-  if (!data?.certificate) return <Container style={{ padding: '40px 24px', color: colors.muted }}>{t('common.loading')}</Container>;
+  if (!data?.certificate) return <PageLoader page />;
 
   const certificate = data.certificate;
   const names = certificate.names || {};

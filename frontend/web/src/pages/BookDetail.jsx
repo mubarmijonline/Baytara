@@ -10,6 +10,7 @@ import CourseCard from '../components/CourseCard.jsx';
 import { isAuthed, mapCourse, useFetch, webapi } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
 import { colors } from '../theme/tokens.js';
+import PageLoader from '../components/PageLoader.jsx';
 
 export default function BookDetail() {
   const { slug } = useParams();
@@ -18,7 +19,7 @@ export default function BookDetail() {
   // A reader who finished a summary is the likeliest person on the site to want a course.
   const suggested = useFetch(() => webapi.courses({ sort: 'newest', per_page: 3 }), []);
 
-  if (loading) return <Container style={{ padding: '60px 24px' }}>{t('common.loading')}</Container>;
+  if (loading) return <PageLoader page />;
   if (error || !data?.book) return <NotFound />;
 
   const book = data.book;

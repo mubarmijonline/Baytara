@@ -15,6 +15,7 @@ import NotFound from './NotFound.jsx';
 import { auth, isAuthed, useFetch, webapi } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
 import { colors, gradients } from '../theme/tokens.js';
+import PageLoader from '../components/PageLoader.jsx';
 
 function Panel({ children, style }) {
   return (
@@ -131,7 +132,7 @@ export default function Exam() {
   }, [remaining, result, submitting, exam?.paper_token]);
 
   if (!isAuthed()) { navigate(`/auth?next=${encodeURIComponent(`/courses/${slug}/exam`)}`); return null; }
-  if (loading) return <Container style={{ padding: '60px 24px' }}>{t('common.loading')}</Container>;
+  if (loading) return <PageLoader page />;
   if (error) {
     const code = error?.data?.error;
     if (code === 'no_exam' || code === 'course_not_found') return <NotFound />;

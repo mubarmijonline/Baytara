@@ -13,6 +13,7 @@ import NotFound from './NotFound.jsx';
 import { colors, gradients } from '../theme/tokens.js';
 import { auth, compact, isAuthed, useFetch, webapi } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
+import PageLoader from '../components/PageLoader.jsx';
 
 const DARK = colors.utilityBar;
 
@@ -210,7 +211,7 @@ export default function CourseDetail() {
     [course?.category?.slug],
   );
 
-  if (loading) return <Container style={{ padding: '40px 24px', color: colors.muted }}>{t('common.loading')}</Container>;
+  if (loading) return <PageLoader page />;
   if (error || !course) return <NotFound />;
 
   const modules = course.modules || [];
@@ -330,7 +331,7 @@ export default function CourseDetail() {
             <ExamNotice course={course} progress={ownership} style={{ marginBottom: 16 }} />
             <FreeCertificateNotice course={course} progress={ownership} style={{ marginBottom: 16 }} />
             {modules.length ? (
-              <CurriculumAccordion modules={modules} onSelect={(video) => navigate(`/learn/${slug}/${video.id}`)} />
+              <CurriculumAccordion modules={modules} vetPreviews={['baytarian', 'general'].includes(course.access_type)} onSelect={(video) => navigate(`/learn/${slug}/${video.id}`)} />
             ) : (
               /* A course with nothing in it yet is a normal state, not a broken page. */
               <div style={{ border: `1px dashed ${colors.line}`, borderRadius: 16, padding: '34px 26px', textAlign: 'center', background: colors.surfaceMuted }}>

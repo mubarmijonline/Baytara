@@ -18,7 +18,8 @@ from ...services.kashier import KashierError
 from ...services.settlement import apply_paid as _apply_paid, settle_kashier, settle_waiting
 from ...services.regional_price import applies_abroad
 from ...services.visitor_country import visitor_is_abroad
-from ...utils import baytara_app, renewal_percent
+from ...models.catalog import loc
+from ...utils import baytara_app, renewal_percent, req_lang
 
 bp = Blueprint("payment", __name__)
 
@@ -311,7 +312,9 @@ def checkout():
                 charge, "EGP", order_id,
                 redirect_url=f"{site}/api/v1/payment/kashier/return",
                 webhook_url=f"{site}/api/v1/payment/kashier/webhook",
-                language=user.locale or "ar",
+                # The language the buyer is reading now. The account's own `locale` is "ar" for
+                # everybody: nothing on the site changes it.
+                language=(request.get_json(silent=True) or {}).get("lang") or user.locale or "ar",
                 card_only=visitor_is_abroad(),
             )
         except KashierError as e:
@@ -365,7 +368,21 @@ def payment_status(pid):
     # late or lost, and its own list knows the answer now.
     if request.args.get("check") == "1":
         settlement.check_payment(p)
-    return jsonify(payment=p.to_dict(), **meta_events.track(meta_events.purchase_twin(p)))
+    return jsonify(payment={**p.to_dict(), **_receipt(p)}, **meta_events.track(meta_events.purchase_twin(p)))
+
+
+def _receipt(p):
+    """What the result page prints: what was bought and where to go next."""
+    lang = req_lang()
+    kind, item = next(((k, i) for k, i in (("course", p.course), ("bundle", p.bundle), ("video", p.video)) if i),
+                      (None, None))
+    return {
+        "reference": p.invoice_id or f"BT-{p.id}",
+        # A payment made while the gateway is in test mode moved no money, and says so.
+        "is_test": bool(p.is_test),
+        "item": {"type": kind, "id": item.id, "title": loc(item.title, getattr(item, "title_en", None), lang),
+                 "slug": getattr(item, "slug", None), "image": getattr(item, "image", None)} if item else None,
+    }
 
 
 # ----------------------------- Fawaterak webhook (public, HMAC-verified) -----------------------------

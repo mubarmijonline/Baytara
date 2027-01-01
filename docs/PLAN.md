@@ -6,6 +6,20 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## Milestone 66: quality names
+
+See `docs/milestones/66-quality-names.md`: `SecureVdoPlayer.jsx`, `qualityLabels`.
+
+## Milestone 65: a course and its lectures agree on who may watch
+
+See `docs/milestones/65-access-in-step.md`: the stricter setting wins at playback
+(`catalog_access.video_access`), `services/access_alignment.py` finds and mends differences, and the
+panel asks through `choiceDialog` (`courseAccess.js`).
+
+## Milestone 64: the payment pages
+
+See `docs/milestones/64-payment-pages.md`: both pages in both languages, a receipt, and Kashier's page in ours.
+
 ## In flight, milestone 63: the app's home sections, and Android 1.0.9 (28)
 
 See `docs/milestones/63-app-1-0-9.md`: the same split as the website, in the bundle that replaces

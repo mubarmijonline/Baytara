@@ -7,6 +7,7 @@ import { useI18n } from '../lib/i18n.jsx';
 import { useSiteSettings } from '../lib/site-settings.jsx';
 import { auth, compact, isAuthed, mapCourse, useFetch, webapi } from '../lib/api.js';
 import { colors, gradients, thumbGradients } from '../theme/tokens.js';
+import PageLoader from '../components/PageLoader.jsx';
 
 const PER_PAGE = 12;
 const VIDEO_PREVIEW = 3;
@@ -244,7 +245,7 @@ export default function Courses() {
           )}
 
           {catalog.loading ? (
-            <div style={{ color: colors.muted }}>{t('common.loading')}</div>
+            <PageLoader />
           ) : catalog.error ? (
             <div style={{ color: '#9b2626' }}>{t('catalog.loadError')}</div>
           ) : !courses.length ? (

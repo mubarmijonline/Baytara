@@ -12,6 +12,7 @@ import { primeAudioWatermark } from '../lib/audioWatermark.js';
 import { captureProtected, useBrowserSupport } from '../lib/browserSupport.js';
 import BrowserGuidance from '../components/BrowserGuidance.jsx';
 import { useI18n } from '../lib/i18n.jsx';
+import PageLoader from '../components/PageLoader.jsx';
 
 const DARK = colors.utilityBar;
 const PLAYER_BG = '#0d1430';
@@ -162,7 +163,7 @@ export default function Learn() {
     if (next) openLesson(next);
   }
 
-  if (loading) return <div style={{ padding: '40px 24px', color: colors.muted }}>{t('common.loading')}</div>;
+  if (loading) return <PageLoader page />;
   if (error || !course) return <NotFound />;
 
   const percent = progress?.percent ?? 0;

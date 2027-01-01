@@ -12,6 +12,7 @@ import CaptureProbe from '../components/CaptureProbe.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { captureProtected, useBrowserSupport } from '../lib/browserSupport.js';
 import BrowserGuidance from '../components/BrowserGuidance.jsx';
+import PageLoader from '../components/PageLoader.jsx';
 
 // Playback denials the viewer can act on; anything else falls back to the generic message.
 const PLAY_ERROR_KEYS = {
@@ -59,7 +60,7 @@ export default function VideoDetail() {
     else navigate('/dashboard');
   };
 
-  if (loading) return <Container style={{ padding: '64px 24px' }}>{t('common.loading')}</Container>;
+  if (loading) return <PageLoader page />;
   if (error || !video) return <Container style={{ padding: '64px 24px' }}><h1>{t('video.notFound')}</h1></Container>;
 
   return (

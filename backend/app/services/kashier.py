@@ -127,6 +127,9 @@ def _signed_in(check):
     return next((m for m in ("live", "test") if _api_key(m) and check(m)), None)
 
 
+BRAND_COLOR = "#3048A0"
+
+
 def checkout_url(amount, currency, order_id, redirect_url, webhook_url, language="ar", card_only=False):
     """The hosted-checkout link. Signed here; nothing is sent to Kashier until the buyer
     opens it. The amount is formatted once and used for both the hash and the query, which
@@ -146,6 +149,8 @@ def checkout_url(amount, currency, order_id, redirect_url, webhook_url, language
         "serverWebhook": webhook_url,
         "allowedMethods": "card" if card_only else "card,wallet",
         "display": "ar" if language == "ar" else "en",
+        # The page's buttons and outlines. Read from the query by the page itself; not signed.
+        "brandColor": BRAND_COLOR,
     }
     # "/?" rather than "?": WhatsApp's link detector on iOS cut a host-only URL at the
     # "?" in the other system, and the hash covers a fixed string, so the slash is free.

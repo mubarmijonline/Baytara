@@ -6,6 +6,7 @@ import NotFound from './NotFound.jsx';
 import { colors } from '../theme/tokens.js';
 import { webapi, useFetch, mapCourse } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
+import PageLoader from '../components/PageLoader.jsx';
 
 export default function PathDetail() {
   const { slug } = useParams();
@@ -13,7 +14,7 @@ export default function PathDetail() {
   const { data, error, loading } = useFetch(() => webapi.path(slug), [slug]);
   const path = data?.path;
 
-  if (loading) return <Container style={{ padding: '40px 24px', color: colors.muted }}>{t('common.loading')}</Container>;
+  if (loading) return <PageLoader page />;
   if (error || !path) return <NotFound />;
 
   const hours = Math.round((path.total_minutes || 0) / 60);

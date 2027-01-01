@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { Container } from '../components/Primitives.jsx';
+import { Check, LockKeyhole } from 'lucide-react';
+import PageLoader from '../components/PageLoader.jsx';
 import PaymentBadges from '../components/PaymentBadges.jsx';
-import { colors, gradients } from '../theme/tokens.js';
+import PaymentSeal from '../components/PaymentSeal.jsx';
 import { webapi, auth } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useI18n } from '../lib/i18n.jsx';
@@ -65,11 +66,11 @@ export default function Buy() {
       return auth.quote(tg).then(applyQuote).catch((e) => {
         const er = e.data && e.data.error;
         if (er === 'needs_baytarian') { toast.error(t('lock.needs_baytarian')); navigate('/pricing'); }
-        else if (er === 'already_enrolled' || er === 'already_entitled') { setState('done'); setMsg('أنت مشترك بالفعل.'); }
-        else if (er === 'coming_soon') { setState('error'); setMsg('هذه الدورة قريباً. لم يُفتح الاشتراك فيها بعد.'); }
+        else if (er === 'already_enrolled' || er === 'already_entitled') { setState('done'); setMsg('already'); }
+        else if (er === 'coming_soon') { setState('error'); setMsg(t('pay.err.coming_soon')); }
         else if (er === 'rate_unavailable') { setState('error'); setMsg(t('pay.rateUnavailable')); }
       });
-    }).catch(() => setMsg(isBundle ? 'الحزمة غير موجودة.' : 'الدورة غير موجودة.'));
+    }).catch(() => setMsg(t(isBundle ? 'pay.err.bundle' : 'pay.err.course')));
   }, [slug, user, loading, navigate, isBundle, kind, auto, t]);
 
   const isPaid = item ? (isBundle ? true : (item.is_paid ?? Number(item.price) > 0)) : false;
@@ -83,11 +84,11 @@ export default function Buy() {
 
   async function enrollFree() {
     setState('working'); setMsg('');
-    try { await auth.enroll(item.id); setState('done'); setMsg('تم تسجيلك في الدورة!'); toast.success('تم التسجيل'); }
+    try { await auth.enroll(item.id); setState('done'); setMsg('enrolled'); }
     catch (e) {
       const er = e.data && e.data.error;
-      if (e.status === 409) { setState('done'); setMsg('أنت مسجّل بالفعل.'); }
-      else { setState('error'); setMsg(er === 'instructors_only' ? t('lock.instructors_only') : 'تعذّر التسجيل.'); }
+      if (e.status === 409) { setState('done'); setMsg('already'); }
+      else { setState('error'); setMsg(er === 'instructors_only' ? t('lock.instructors_only') : t('pay.err.enroll')); }
     }
   }
 
@@ -119,21 +120,31 @@ export default function Buy() {
     setState('working'); setMsg('');
     try {
       const r = await auth.checkout({ ...target, code: promo ? code.trim() : undefined });
-      window.location.href = r.url;  // redirect to Fawaterak hosted page
+      window.location.href = r.url;
     } catch (e) {
       const er = e.data && e.data.error;
+      if (er === 'already_enrolled' || er === 'already_entitled') { setState('done'); setMsg('already'); return; }
       setState('error');
       setMsg(er === 'needs_baytarian' ? t('lock.needs_baytarian')
-        : er === 'gateway_not_configured' ? 'الدفع غير مُفعّل حالياً — تواصل مع الدعم.'
-        : er === 'already_enrolled' || er === 'already_entitled' ? 'أنت مشترك بالفعل.'
-        : er === 'coming_soon' ? 'هذه الدورة قريباً. لم يُفتح الاشتراك فيها بعد.'
         : (er || '').startsWith('promo_') ? t(`promo.err.${er}`)
         : er === 'rate_unavailable' ? t('pay.rateUnavailable')
-        : er === 'gateway_error' ? 'تعذّر بدء الدفع، حاول مجدداً.'
-        : 'تعذّر بدء الدفع.');
+        : ['gateway_not_configured', 'coming_soon', 'gateway_error'].includes(er) ? t(`pay.err.${er}`)
+        : t('pay.err.start'));
       if (er === 'needs_baytarian') navigate('/pricing');
     }
   }
+
+  // Back from Kashier with the browser's own button: the page returns exactly as it was left,
+  // still "opening the payment page", with nothing happening behind it.
+  useEffect(() => {
+    const back = (event) => { if (event.persisted) setState((now) => (now === 'working' ? 'idle' : now)); };
+    window.addEventListener('pageshow', back);
+    return () => window.removeEventListener('pageshow', back);
+  }, []);
+
+  // The page is replaced by one short message, and the button that did it is at the bottom of a
+  // phone's screen: without this the message would be above, out of sight.
+  useEffect(() => { if (state === 'working' || state === 'done') window.scrollTo({ top: 0, behavior: 'instant' }); }, [state]);
 
   // The direct link's one job. Deliberately after the quote rather than on page load: the
   // amount comes from the server, and sending someone to pay before we know what they owe
@@ -145,111 +156,115 @@ export default function Buy() {
     payNow();
   });
 
-  if (!item) return <Container style={{ padding: 60 }}><div style={{ color: colors.muted }}>{msg || t('common.loading')}</div></Container>;
+  if (!item && !msg) return <PageLoader page />;
+  if (!item) {
+    return (
+      <div className="pay-page"><section className="pay-receipt"><div className="pay-weave" aria-hidden="true" />
+        <div className="pay-status" role="status"><PaymentSeal state="failed" /><h1>{msg}</h1></div>
+        <div className="pay-actions"><Link className="pay-button" to="/courses">{t('receipt.courses')}</Link></div>
+      </section></div>
+    );
+  }
 
-  const card = { background: '#fff', border: `1px solid ${colors.line}`, borderRadius: 18, padding: 26, boxShadow: '0 8px 30px rgba(30,42,94,.05)' };
-  const btn = { background: colors.accent, border: 'none', borderRadius: 12, color: '#fff', fontSize: 16, fontWeight: 800, padding: '14px 28px', cursor: 'pointer' };
-  const shown = price != null ? price : Number(item.price || 0);
-  const currency = money.currency || item.currency || t('common.egp');
-  const abroad = currency === 'USD';
+  const total = price != null ? price : Number(item.price || 0);
+  const code3 = money.currency || item.currency || 'EGP';
+  const abroad = code3 === 'USD';
+  const currency = code3 === 'EGP' ? t('common.egp') : code3;
+  const amount = (value) => `${Number(value).toLocaleString('en-US')} ${currency}`;
+  const image = item.image;
+  const facts = isBundle
+    ? [item.courses?.length ? t('pay.bundleItems', { n: item.courses.length }) : null]
+    : [
+      item.access_days ? t('course.includes.days', { n: item.access_days }) : t('access.lifetime'),
+      item.lessons_count > 0 ? (item.video_minutes >= 60
+        ? t('course.includes.lessons', { n: item.lessons_count, m: Math.round(item.video_minutes / 60) })
+        : t('course.includes.lessonsMinutes', { n: item.lessons_count, m: item.video_minutes || 0 })) : null,
+      item.has_certificate ? t('course.includes.certificate') : null,
+      t('course.includes.devices'),
+    ];
+
+  // Going to the gateway, or nothing left to pay: one thing to say, so one thing on the page.
+  if (state === 'done' || (state === 'working' && isPaid)) {
+    const done = state === 'done';
+    return (
+      <div className="pay-page">
+        <section className="pay-receipt">
+          <div className="pay-weave" aria-hidden="true" />
+          <div className="pay-status" role="status" aria-live="polite">
+            <PaymentSeal state={done ? 'paid' : 'working'} />
+            <h1>{t(done ? `pay.${msg}` : 'pay.going')}</h1>
+            <p>{t(done ? `pay.${msg}Sub` : 'pay.goingSub')}</p>
+          </div>
+          <dl className="pay-lines">
+            <div><dt>{t(isBundle ? 'receipt.item.bundle' : 'receipt.item.course')}</dt><dd><bdi>{item.title}</bdi></dd></div>
+            {!done && <div><dt>{t('receipt.amount')}</dt><dd><bdi>{amount(total)}</bdi></dd></div>}
+          </dl>
+          {done
+            ? <div className="pay-actions"><Link className="pay-button" to="/dashboard">{t('pay.dashboard')}</Link></div>
+            : <p className="pay-by">{t('receipt.by')} <img src="/brand/pay/kashier.png" alt="Kashier" width={151} height={38} /></p>}
+        </section>
+      </div>
+    );
+  }
 
   return (
-    <div style={{ background: colors.surfaceMuted, minHeight: '70vh' }}>
-      <div style={{ background: gradients.darkPanel, color: '#fff', padding: '34px 0' }}>
-        <Container>
-          <div style={{ fontSize: 13, color: '#c9c9dc', marginBottom: 8 }}>
-            {kind === 'bundle' ? 'حزمة تعليمية' : kind === 'renewal' ? 'تجديد الاشتراك' : 'إتمام الاشتراك'}
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-            <h1 style={{ fontSize: 26, fontWeight: 900, margin: 0 }}>{item.title}</h1>
-            <div style={{ background: 'rgba(255,255,255,.12)', borderRadius: 12, padding: '8px 18px', fontSize: 18, fontWeight: 900, color: '#F5D877' }}>
-              {isPaid ? `${shown} ${currency}` : t('access.free')}
-            </div>
-          </div>
-        </Container>
-      </div>
+    <div className="pay-page">
+      <div className="pay-order">
+        <header><h1>{t(`pay.head.${kind}`)}</h1><p>{!isPaid ? t('pay.freeIntro') : kind === 'renewal' ? t('pay.renewIntro') : t(abroad ? 'pay.introAbroad' : 'pay.intro')}</p></header>
 
-      <Container style={{ padding: '28px 24px 60px', maxWidth: 640 }}>
-        <div style={card}>
-          {state === 'done' ? (
-            <div style={{ textAlign: 'center', padding: 10 }}>
-              <div style={{ fontSize: 40, marginBottom: 8 }}>✅</div>
-              <p style={{ fontSize: 16, fontWeight: 700 }}>{msg}</p>
-              <button onClick={() => navigate('/dashboard')} style={btn}>الذهاب إلى لوحتي</button>
-            </div>
-          ) : !isPaid ? (
-            <>
-              <p style={{ fontSize: 15, color: colors.ink2, marginTop: 0 }}>هذه الدورة مجانية — سجّل مباشرةً وابدأ التعلّم.</p>
-              <button onClick={enrollFree} disabled={state === 'working'} style={btn}>
-                {state === 'working' ? '…' : (t('lang.name') === 'English' ? 'Enroll free' : 'التسجيل المجاني')}
-              </button>
-            </>
+        <section className="pay-item">
+          {image && <img src={image} alt="" />}
+          <div>
+            <h2><bdi>{item.title}</bdi></h2>
+            {item.instructor?.name && <p><bdi>{item.instructor.name}</bdi></p>}
+            <ul>{facts.filter(Boolean).map((fact) => <li key={fact}><Check size={16} aria-hidden="true" />{fact}</li>)}</ul>
+          </div>
+        </section>
+
+        <section className="pay-box" aria-label={t('pay.summary')}>
+          <div className="pay-weave" aria-hidden="true" />
+          <h2>{t('pay.summary')}</h2>
+          {!isPaid ? (
+            <button type="button" className="pay-button" onClick={enrollFree} disabled={state === 'working'}>{state === 'working' ? t('common.loading') : t('pay.freeEnroll')}</button>
           ) : (
             <>
-              <p style={{ fontSize: 15, color: colors.ink2, marginTop: 0, lineHeight: 1.8 }}>
-                {kind === 'renewal' ? 'جدّد اشتراكك وواصل الوصول للمحتوى.' : t(abroad ? 'pay.introAbroad' : 'pay.intro')}
-              </p>
-              {/* The code box sits above the pay button, because a buyer who has one wants
-                  to see the new total before committing, not after. */}
-              <div style={{ margin: '4px 0 16px' }}>
-                {promo ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
-                    background: '#eef7f1', border: '1px solid #bfe3ce', borderRadius: 10, padding: '10px 14px' }}>
-                    <span style={{ fontWeight: 800, color: '#1a7f4b', fontSize: 14 }}>
-                      {promo.code} · −{discount} {currency}
-                    </span>
-                    <button type="button" onClick={clearCode}
-                      style={{ background: 'transparent', border: 0, color: colors.muted,
-                        cursor: 'pointer', fontSize: 13, textDecoration: 'underline' }}>
-                      {t('promo.remove')}
-                    </button>
+              {/* The code sits above the total, because a buyer who has one wants to see the new
+                  figure before committing, not after. */}
+              {promo ? (
+                <div className="pay-code-on"><bdi>{promo.code}</bdi><button type="button" onClick={clearCode}>{t('promo.remove')}</button></div>
+              ) : (
+                <div className="pay-code">
+                  <label htmlFor="pay-code">{t('pay.haveCode')}</label>
+                  <div>
+                    <input id="pay-code" value={code} dir="ltr" autoComplete="off" placeholder={t('promo.placeholder')}
+                      aria-invalid={Boolean(promoError)} aria-describedby={promoError ? 'pay-code-error' : undefined}
+                      onChange={(e) => { setCode(e.target.value); setPromoError(''); }} onKeyDown={(e) => e.key === 'Enter' && applyCode()} />
+                    <button type="button" onClick={applyCode} disabled={checking || !code.trim()}>{checking ? t('common.loading') : t('promo.apply')}</button>
                   </div>
-                ) : (
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <input
-                      value={code}
-                      onChange={(e) => { setCode(e.target.value); setPromoError(''); }}
-                      onKeyDown={(e) => e.key === 'Enter' && applyCode()}
-                      placeholder={t('promo.placeholder')}
-                      dir="ltr"
-                      style={{ flex: '1 1 180px', minWidth: 0, border: `1px solid ${colors.line}`,
-                        borderRadius: 10, padding: '12px 14px', fontSize: 15, textTransform: 'uppercase' }}
-                    />
-                    <button type="button" onClick={applyCode} disabled={checking || !code.trim()}
-                      style={{ border: `1px solid ${colors.line}`, background: 'transparent',
-                        borderRadius: 10, padding: '12px 20px', fontWeight: 700, fontSize: 14,
-                        cursor: checking || !code.trim() ? 'default' : 'pointer', color: colors.ink }}>
-                      {checking ? '…' : t('promo.apply')}
-                    </button>
-                  </div>
-                )}
-                {promoError && (
-                  <p style={{ color: '#b3261e', fontSize: 13, margin: '8px 0 0', fontWeight: 600 }}>{promoError}</p>
-                )}
-              </div>
-
-              <button onClick={payNow} disabled={state === 'working'} style={{ ...btn, width: '100%' }}>
-                {state === 'working' ? '⏳ جارٍ التحويل للدفع…' : `${t('renew.pay') && kind === 'renewal' ? t('renew.pay') : 'ادفع الآن'} · ${shown} ${currency}`}
-              </button>
+                  {promoError && <p id="pay-code-error" role="alert">{promoError}</p>}
+                </div>
+              )}
+              <dl className="pay-lines pay-sums">
+                {discount > 0 && <div><dt>{t('pay.price')}</dt><dd><bdi>{amount(Number(total) + discount)}</bdi></dd></div>}
+                {discount > 0 && <div className="pay-off"><dt>{t('pay.discount')}</dt><dd><bdi>−{amount(discount)}</bdi></dd></div>}
+                <div className="pay-total"><dt>{t('pay.total')}</dt><dd><bdi>{amount(total)}</bdi></dd></div>
+              </dl>
               {abroad && money.charge != null && (
-                <p data-testid="charged-in-egp" style={{ fontSize: 13.5, color: colors.ink2, margin: '12px 0 0', textAlign: 'center', lineHeight: 1.8 }}>
+                <p className="pay-note" data-testid="charged-in-egp">
                   {t('pay.chargedInEgp').replace('{amount}', Number(money.charge).toLocaleString('en-US', { minimumFractionDigits: 2 }))}
                 </p>
               )}
-              <p style={{ fontSize: 12, color: colors.muted, margin: '14px 0 0', textAlign: 'center' }}>
-                سيتم تحويلك لصفحة الدفع الآمنة، ويُفعّل اشتراكك تلقائياً بعد نجاح العملية.{' '}
-                <Link to="/privacy" style={{ color: colors.accent, fontWeight: 700, textDecoration: 'underline' }}>{t('footer.privacy')}</Link>
-              </p>
-              {/* Before the button, not after the payment: what a buyer needs to know is
-                  which cards work, while they are still deciding. */}
-              <div style={{ marginTop: 16, paddingTop: 16, borderTop: `1px solid ${colors.line}` }}>
-                <PaymentBadges tone="light" align="center" />
-              </div>
+              <button type="button" className="pay-button" onClick={payNow} disabled={!target}>
+                <LockKeyhole size={18} aria-hidden="true" />{kind === 'renewal' ? t('renew.pay') : t('pay.now')} · {amount(total)}
+              </button>
+              {msg && state === 'error' && <p className="pay-error" role="alert">{msg}</p>}
+              <p className="pay-note">{t('pay.after')} <Link to="/privacy">{t('footer.privacy')}</Link></p>
+              <div className="pay-methods"><PaymentBadges tone="light" align="center" /></div>
             </>
           )}
-          {msg && state === 'error' && <p style={{ color: '#b3261e', marginTop: 14, fontWeight: 700 }}>{msg}</p>}
-        </div>
-      </Container>
+          {!isPaid && msg && state === 'error' && <p className="pay-error" role="alert">{msg}</p>}
+        </section>
+      </div>
     </div>
   );
 }

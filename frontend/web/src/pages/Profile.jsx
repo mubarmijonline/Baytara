@@ -10,6 +10,7 @@ import PasswordSection from '../components/PasswordSection.jsx';
 // gradients: certificate + course thumbnails; getDeviceId: marks the current device
 import { useAuth } from '../lib/auth.jsx';
 import { useI18n } from '../lib/i18n.jsx';
+import PageLoader from '../components/PageLoader.jsx';
 
 const DARK = colors.utilityBar;
 
@@ -275,7 +276,7 @@ export default function Profile() {
   }, [loading, user, navigate]);
 
   if (loading || !user || !form) {
-    return <Container style={{ padding: '40px 24px', color: colors.muted }}>{t('common.loading')}</Container>;
+    return <PageLoader page />;
   }
 
   if (next) return <PhoneGate next={next} />;

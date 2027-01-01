@@ -5,6 +5,7 @@ import { colors } from '../theme/tokens.js';
 import { webapi, useFetch } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
 import { useSiteSettings } from '../lib/site-settings.jsx';
+import PageLoader from '../components/PageLoader.jsx';
 
 export default function Paths() {
   const { t } = useI18n();
@@ -17,7 +18,7 @@ export default function Paths() {
       <PageHero title={t('paths.title')} subtitle={settings.home?.paths_subtitle || t('paths.subtitle')} />
       <Container style={{ padding: '32px 24px 60px' }}>
         {loading ? (
-          <div style={{ color: colors.muted }}>{t('common.loading')}</div>
+          <PageLoader />
         ) : paths.length === 0 ? (
           <div style={{ color: colors.muted, fontSize: 15 }}>{t('paths.empty')}</div>
         ) : (

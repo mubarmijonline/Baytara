@@ -3,6 +3,7 @@ import { Container } from '../components/Primitives.jsx';
 import { colors, gradients } from '../theme/tokens.js';
 import { webapi, useFetch } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
+import PageLoader from '../components/PageLoader.jsx';
 
 export default function Bundles() {
   const navigate = useNavigate();
@@ -26,7 +27,7 @@ export default function Bundles() {
 
       <Container style={{ padding: '32px 24px 60px' }}>
         {loading ? (
-          <div style={{ color: colors.muted }}>{t('common.loading')}</div>
+          <PageLoader />
         ) : bundles.length === 0 ? (
           <div style={{ color: colors.muted, fontSize: 15 }}>{t('bundles.empty')}</div>
         ) : (

@@ -9,13 +9,14 @@ import NotFound from './NotFound.jsx';
 import { colors, font } from '../theme/tokens.js';
 import { webapi, useFetch } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
+import PageLoader from '../components/PageLoader.jsx';
 
 export default function CompletionCertificate() {
   const { serial } = useParams();
   const { t, lang } = useI18n();
   const { data, error, loading } = useFetch(() => webapi.completionCertificate(serial), [serial]);
 
-  if (loading) return <Container style={{ padding: '40px 24px', color: colors.muted }}>{t('common.loading')}</Container>;
+  if (loading) return <PageLoader page />;
   if (error || !data?.completion_certificate) return <NotFound />;
 
   const certificate = data.completion_certificate;

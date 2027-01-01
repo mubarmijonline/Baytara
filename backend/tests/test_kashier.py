@@ -338,3 +338,31 @@ def test_an_unsigned_server_error_return_after_a_paid_notice_says_success(kashie
     assert r.headers["Location"] == f"https://baytara.test/payment/callback?status=fail&pid={other}"
     with app.app_context():
         assert db.session.get(Payment, other).status == "pending"
+
+
+def test_kashiers_page_speaks_the_buyers_language_in_our_colour(kashier_app):
+    app, ids = kashier_app
+    _configure(live=False)
+    client = app.test_client()
+    headers = _headers(client, "kashier-admin@example.test", register=False)
+    def opened(**extra):
+        url = client.post("/api/v1/payment/checkout", headers=headers,
+                          json={"kind": "enroll", "course_id": ids["course_id"], **extra}).get_json()["url"]
+        return dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+    assert opened(lang="en")["display"] == "en"
+    assert opened(lang="ar")["display"] == "ar" and opened()["display"] == "ar"
+    assert opened()["brandColor"] == "#3048A0"
+
+
+def test_the_result_page_gets_a_receipt(kashier_app):
+    app, ids = kashier_app
+    _configure(live=False)
+    client = app.test_client()
+    headers = _headers(client, "kashier-admin@example.test", register=False)
+    pid = _checkout(client, headers, ids["course_id"]).get_json()["payment_id"]
+    db.session.get(Course, ids["course_id"]).title_en = "Paid course EN"
+    db.session.commit()
+    row = client.get(f"/api/v1/payment/{pid}?lang=en", headers=headers).get_json()["payment"]
+    assert row["item"]["title"] == "Paid course EN" and row["item"]["slug"] == "kashier-paid-course"
+    assert row["item"]["type"] == "course" and row["is_test"] is True and row["reference"]
+    assert client.get(f"/api/v1/payment/{pid}?lang=ar", headers=headers).get_json()["payment"]["item"]["title"] == "Paid course"

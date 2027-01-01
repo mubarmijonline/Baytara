@@ -9,6 +9,7 @@ import { Container } from '../components/Primitives.jsx';
 import { useFetch, webapi } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.jsx';
 import { colors, gradients } from '../theme/tokens.js';
+import PageLoader from '../components/PageLoader.jsx';
 
 function Card({ to, cover, title, meta, excerpt }) {
   return (
@@ -65,7 +66,7 @@ export default function Library() {
         </div>
 
         {loading ? (
-          <p style={{ color: colors.muted }}>{t('common.loading')}</p>
+          <PageLoader />
         ) : !items.length ? (
           <p style={{ color: colors.muted }}>{t('library.empty')}</p>
         ) : (
