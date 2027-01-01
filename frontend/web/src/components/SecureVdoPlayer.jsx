@@ -44,6 +44,18 @@ function playerUrl(playback) {
   return `https://player.vdocipher.com/v2/?otp=${encodeURIComponent(playback.otp)}&playbackInfo=${encodeURIComponent(playback.playbackInfo)}`;
 }
 
+// The names people know a quality by, in VdoCipher's own menu, which otherwise lists bitrates
+// ("2000 kbps"). `qualityTrackLabels` is in their player but not in their documentation (read in
+// player.vdocipher.com/v2/index.js, 2027-01-01), so everything here may fail quietly: the menu
+// then says kbps, as it always did. Most videos have two versions of one height, so the height
+// alone would read "1080p, 1080p, 720p"; there, High, Medium and Low tell them apart.
+export function qualityLabels(qualities) {
+  const heights = qualities.map(({ width, height }) => Math.min(width, height));
+  if (!heights.length || heights.some((height) => !(height > 0))) return null;
+  return new Set(heights).size === heights.length
+    ? { label: ['PIXELS'], separator: '' } : { label: ['PIXELS', 'NATURAL'], separator: '·' };
+}
+
 // Speed and 10-second skip for VdoCipher lessons (client, 2026-12-21). VdoCipher documents
 // player.video as an HTMLVideoElement proxy with playbackRate and currentTime, and no
 // setting for these buttons, so they are drawn here, small, in the top corner of the player.
@@ -139,6 +151,18 @@ export default function SecureVdoPlayer({ playback, title, onEnded, onSecurityEr
       });
     };
 
+    let qualitiesNamed = false;
+    const nameQualities = async () => {
+      if (qualitiesNamed || !player) return;
+      try {
+        const { qualities = [] } = await player.api.getVideoQualities();
+        const labels = qualityLabels(qualities);
+        if (!labels || qualitiesNamed) return;
+        qualitiesNamed = true;
+        await player.api.updatePlayerConfig({ qualityTrackLabels: labels });
+      } catch { /* their menu keeps its own labels */ }
+    };
+
     loadPlayerApi().then((VdoPlayer) => {
       if (!active) return;
       player = VdoPlayer.getInstance(iframeRef.current);
@@ -163,6 +187,7 @@ export default function SecureVdoPlayer({ playback, title, onEnded, onSecurityEr
         play: async () => {
           playing = true;
           lastHeartbeat = Date.now();
+          nameQualities();
           // inaudible account watermark rides in the audio mix a recorder captures
           if (!stopWatermark) {
             stopWatermark = startAudioWatermark(playback.audio_mark);
@@ -172,6 +197,8 @@ export default function SecureVdoPlayer({ playback, title, onEnded, onSecurityEr
           played = true;
           return report(type);
         },
+        loadedmetadata: nameQualities,
+        canplay: nameQualities,
         pause: async () => {
           playing = false;
           if (stopWatermark) { stopWatermark(); stopWatermark = null; }
@@ -197,6 +224,8 @@ export default function SecureVdoPlayer({ playback, title, onEnded, onSecurityEr
         player.video.addEventListener(name, handler);
         subscriptions.push([name, handler]);
       });
+
+      nameQualities();
 
       // ?diag=1 — log what the player itself notices. If a blanked picture is observable
       // anywhere, it is here: the player owns the DRM key session.

@@ -3,7 +3,7 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import SecureVdoPlayer from './SecureVdoPlayer.jsx';
+import SecureVdoPlayer, { qualityLabels } from './SecureVdoPlayer.jsx';
 import { setToken } from '../lib/api.js';
 import { clearPublicCache } from '../lib/api.js';
 
@@ -91,7 +91,7 @@ it('reports official player transitions and throttles heartbeats', async () => {
   expect(onEnded).toHaveBeenCalledTimes(1);
 
   view.unmount();
-  expect(player.video.removeEventListener).toHaveBeenCalledTimes(5);
+  expect(player.video.removeEventListener).toHaveBeenCalledTimes(7);
 });
 
 it('seeks to the saved resume position when playback starts', async () => {
@@ -183,4 +183,30 @@ it('skips ten seconds and changes speed through the VdoCipher player API', async
   fireEvent.click(screen.getByTestId('vdo-speed'));
   expect(player.video.playbackRate).toBe(1.25);
   expect(screen.getByTestId('vdo-speed')).toHaveTextContent('1.25x');
+});
+
+it('names qualities by height, and tells two of one height apart', () => {
+  const at = (width, height) => ({ width, height });
+  expect(qualityLabels([at(1920, 1080), at(1280, 720)])).toEqual({ label: ['PIXELS'], separator: '' });
+  expect(qualityLabels([at(1920, 1080), at(1920, 1080), at(1280, 720)]).label).toEqual(['PIXELS', 'NATURAL']);
+  expect(qualityLabels([])).toBeNull();
+  expect(qualityLabels([{ bandwidth: 400000 }])).toBeNull();   // a player that stops giving sizes
+});
+
+it('hands the names to the player once it knows its qualities, and plays on without them', async () => {
+  const { player, listeners } = fakePlayer();
+  player.api.getVideoQualities = vi.fn(() => Promise.resolve({ adaptive: true, qualities: [] }));
+  player.api.updatePlayerConfig = vi.fn(() => Promise.resolve());
+  window.VdoPlayer = { getInstance: vi.fn(() => player) };
+  vi.stubGlobal('fetch', vi.fn(() => json({ session: { status: 'playing' } })));
+  const onSecurityError = vi.fn();
+  render(<SecureVdoPlayer playback={playback} title="Lesson" onSecurityError={onSecurityError} />);
+  await waitFor(() => expect(player.api.getVideoQualities).toHaveBeenCalled());
+  expect(player.api.updatePlayerConfig).not.toHaveBeenCalled();
+  player.api.getVideoQualities.mockResolvedValue({ adaptive: true, qualities: [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }] });
+  await act(async () => listeners.get('canplay')());
+  await act(async () => listeners.get('play')());
+  expect(player.api.updatePlayerConfig).toHaveBeenCalledTimes(1);
+  expect(player.api.updatePlayerConfig).toHaveBeenCalledWith({ qualityTrackLabels: { label: ['PIXELS'], separator: '' } });
+  expect(onSecurityError).not.toHaveBeenCalled();
 });
