@@ -10,6 +10,7 @@ import CourseGrantDialog from '../components/CourseGrantDialog.jsx';
 import { confirmDialog } from '../dialog.jsx';
 import { useAdminLanguage } from '../i18n.jsx';
 import { toast } from '../toast.jsx';
+import { askAboutCourse } from '../courseAccess.js';
 import { ErrText, Field } from '../ui.jsx';
 
 const COPY = {
@@ -144,6 +145,7 @@ export function CourseEditor({ routeParams = {} }) {
   const [loading, setLoading] = useState(editing);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const savedAccess = useRef(null);
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
   const coverRef = useRef(null);
 
@@ -180,7 +182,7 @@ export function CourseEditor({ routeParams = {} }) {
       }
       setInstructors(nextInstructors);
       setCategories(orderedCategories(categoryResult.categories || []));
-      if (courseResult) setForm(courseForm(courseResult.course));
+      if (courseResult) { setForm(courseForm(courseResult.course)); savedAccess.current = courseResult.course.access_type; }
       else setForm((current) => ({
         ...current, instructor_id: current.instructor_id || nextInstructors[0]?.id || '',
       }));
@@ -196,7 +198,17 @@ export function CourseEditor({ routeParams = {} }) {
     setSaving(true); setError('');
     try {
       if (editing) {
+        let scope = 'course';
+        if (savedAccess.current && form.access_type !== savedAccess.current) {
+          const { lectures = [] } = await api.courseAccessCheck(courseId, form.access_type);
+          scope = await askAboutCourse({ lectures, access: form.access_type, t, language });
+          if (!scope) return;
+        }
         await api.courseUpdate(courseId, payload(form));
+        if (scope === 'all') {
+          const { left = [] } = await api.courseAccessAlign(courseId, form.access_type);
+          toast.success(left.length ? t('access.left').replace('{count}', left.length) : t('access.saved'));
+        }
         navigate('/courses');
       } else {
         const result = await api.courseCreate(payload(form));

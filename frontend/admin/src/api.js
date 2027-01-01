@@ -238,6 +238,10 @@ export const api = {
   // The few videos shown first on the home page strip and in the public library, in order.
   pinnedVideos: () => req('/admin/videos/pinned'),
   pinnedVideosSet: (video_ids) => req('/admin/videos/pinned', { method: 'PUT', body: JSON.stringify({ video_ids }) }),
+  // Who may watch a course and its lectures: what would differ, both at once, or one lecture.
+  courseAccessCheck: (courseId, access_type) => req(`/admin/courses/${courseId}/access${qs({ access_type })}`),
+  courseAccessAlign: (courseId, access_type) => req(`/admin/courses/${courseId}/access`, { method: 'POST', body: JSON.stringify({ access_type }) }),
+  courseVideoAccess: (courseId, id, access_type) => req(`/admin/courses/${courseId}/videos/${id}/access`, { method: 'PUT', body: JSON.stringify({ access_type }) }),
   videoCoursesSet: (id, course_ids) => req(`/admin/videos/${id}/courses`, { method: 'POST', body: JSON.stringify({ course_ids }) }),
   videoCoursesAdd: (id, course_ids) => req(`/admin/videos/${id}/courses/add`, { method: 'POST', body: JSON.stringify({ course_ids }) }),
   videoCourseRemove: (id, courseId) => req(`/admin/videos/${id}/courses/${courseId}`, { method: 'DELETE' }),

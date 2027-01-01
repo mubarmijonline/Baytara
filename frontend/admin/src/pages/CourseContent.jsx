@@ -5,6 +5,8 @@ import { api } from '../api.js';
 import { catalogErrorCodes, durationLabel, localizedCatalogValue, posterFor } from '../catalog.js';
 import ThumbnailPicker from '../components/ThumbnailPicker.jsx';
 import { confirmDialog, promptDialog } from '../dialog.jsx';
+import { askAboutLecture, isFree } from '../courseAccess.js';
+import { toast } from '../toast.jsx';
 import { useAdminLanguage } from '../i18n.jsx';
 import { ErrText, Field, catalogErrorText } from '../ui.jsx';
 import CourseExamEditor from '../components/CourseExamEditor.jsx';
@@ -486,6 +488,10 @@ export default function CourseContent({ routeParams = {} }) {
   const available = useMemo(() => library.filter((video) => !assigned.has(video.id)), [library, assigned]);
   const pickedIds = useMemo(() => new Set(picked.map((video) => video.id)), [picked]);
   const controlsBusy = busy || ordering;
+  // A free course whose lectures are not all open to the same people. Said here as well as when a
+  // setting is changed, because a lecture can also arrive already set (from the library).
+  const mismatched = course && isFree(course.access_type)
+    ? videos.filter((video) => isFree(video.access_type) && video.access_type !== course.access_type) : [];
 
   async function persistOrder(next) {
     if (orderSaving.current) return;
@@ -562,6 +568,40 @@ export default function CourseContent({ routeParams = {} }) {
     catch { setError(c.unitError); await loadCourse({ clearError: false, showLoading: false }); }
   }
 
+  // One lecture, from here rather than from its own page: the first lecture of a paid course opened
+  // as a preview, or closed again at the course's price without typing one.
+  async function setAccess(video, access) {
+    if (access === video.access_type) return;
+    const title = localizedCatalogValue(video, 'title', language);
+    const answer = await askAboutLecture({ course, title, access, t, language });
+    if (!answer) return;
+    setBusy(true); setError('');
+    try {
+      if (answer === 'course') await alignCourse(access);
+      else {
+        await api.courseVideoAccess(courseId, video.id, access);
+        toast.success(video.assignment_count > 1
+          ? `${t('access.lectureSaved')} ${t('access.sharedNote').replace('{count}', video.assignment_count)}` : t('access.lectureSaved'));
+      }
+      await loadCourse({ showLoading: false });
+    } catch (failure) {
+      setError(catalogErrorCodes(failure).includes('paid_requires_vdocipher') ? t('access.errorLocal') : t('access.error'));
+    } finally { setBusy(false); }
+  }
+
+  async function alignCourse(access) {
+    const { left = [] } = await api.courseAccessAlign(courseId, access);
+    toast.success(left.length ? t('access.left').replace('{count}', left.length) : t('access.saved'));
+  }
+
+  async function makeVetsOnly() {
+    if (!await confirmDialog(`${t('access.noteAction')}?`)) return;
+    setBusy(true); setError('');
+    try { await alignCourse('vet_free'); await loadCourse({ showLoading: false }); }
+    catch { setError(t('access.error')); }
+    finally { setBusy(false); }
+  }
+
   async function remove(video) {
     if (!await confirmDialog(c.removeConfirm)) return;
     setBusy(true); setError('');
@@ -577,6 +617,11 @@ export default function CourseContent({ routeParams = {} }) {
     <div className="catalog-page-header"><div><h2>{c.heading}</h2>{course && <p>{localizedCatalogValue(course, 'title', language)}</p>}</div><Link className="btn btn-filled" to={`/videos/new?course=${courseId}`}><Upload size={16} /> {c.upload}</Link></div>
     <ErrText>{error}</ErrText>
     {error === c.orderConflict && <button className="btn btn-tonal btn-sm" type="button" onClick={() => loadCourse()}><RefreshCw size={14} /> {c.reload}</button>}
+    {!loading && mismatched.length > 0 && <div className="access-note" role="note">
+      <div><strong>{t('access.noteTitle').replace('{courseAccess}', t(`catalog.access.${course.access_type}`))}</strong>
+        <ul>{mismatched.map((video) => <li key={video.id}>{localizedCatalogValue(video, 'title', language)}: {t(`catalog.access.${video.access_type}`)}</li>)}</ul></div>
+      <button className="btn btn-tonal btn-sm" type="button" disabled={controlsBusy} onClick={makeVetsOnly}>{t('access.noteAction')}</button>
+    </div>}
     {loading ? <div className="empty">{c.loading}</div> : <div className="course-content-layout">
       <section className="catalog-panel course-order-panel">
         <div className="catalog-page-header"><h3>{c.units}</h3><button className="btn btn-tonal btn-sm" type="button" disabled={controlsBusy} onClick={addUnit}><Plus size={14} /> {c.newUnit}</button></div>
@@ -602,7 +647,7 @@ export default function CourseContent({ routeParams = {} }) {
               <GripVertical size={18} className="drag-handle" aria-hidden="true" />
               <span className="order-number">{index + 1}</span>
               <div className="ordered-video-poster">{poster ? <img src={poster} alt="" /> : <Video size={20} aria-hidden="true" />}</div>
-              <div className="ordered-video-copy"><strong>{title}</strong><span>{video.category ? localizedCatalogValue(video.category, 'name', language) : '—'} · {video.assignment_count ?? 1} {c.courses}</span><div className="ordered-video-meta"><DeliveryChip video={video} copy={c} /><span className="chip chip-role">{t(`catalog.access.${video.access_type}`)}</span>{video.plays != null ? <span className="chip chip-role" title={t('video.playsHint')}>{video.plays} {c.plays}</span> : null}{minutes ? <span><Clock3 size={13} aria-hidden="true" /> {minutes} {c.minutes}</span> : null}</div></div>
+              <div className="ordered-video-copy"><strong>{title}</strong><span>{video.category ? localizedCatalogValue(video.category, 'name', language) : '—'} · {video.assignment_count ?? 1} {c.courses}</span><div className="ordered-video-meta"><DeliveryChip video={video} copy={c} /><select className="access-select" aria-label={`${t('access.who')}: ${title}`} disabled={controlsBusy} value={video.access_type} onChange={(event) => setAccess(video, event.target.value)}>{[...new Set([course.access_type, 'vet_free', 'free', video.access_type])].filter(Boolean).map((access) => <option key={access} value={access}>{access === course.access_type ? t('access.likeCourse').replace('{access}', t(`catalog.access.${access}`)) : t(`catalog.access.${access}`)}</option>)}</select>{video.plays != null ? <span className="chip chip-role" title={t('video.playsHint')}>{video.plays} {c.plays}</span> : null}{minutes ? <span><Clock3 size={13} aria-hidden="true" /> {minutes} {c.minutes}</span> : null}</div></div>
               <div className="ordered-video-actions">
                 <select aria-label={`${c.unitOf}: ${title}`} disabled={controlsBusy}
                   value={videoUnit[video.id] ?? ''} onChange={(event) => setUnitFor(video.id, event.target.value)}>

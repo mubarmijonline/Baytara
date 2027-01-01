@@ -13,21 +13,32 @@ function Poster({ video }) {
   return poster ? <img className="video-poster" src={poster} alt="" /> : <div className="video-poster video-poster-fallback" role="img" aria-label={t('video.posterFallback')}>{t('admin.brand')}</div>;
 }
 
+function isLocal(video) {
+  return video.catalog?.source === 'local' || (!video.provider_id && Boolean(video.catalog));
+}
+
+// Where the video plays from and whether it can. An entry with no file anywhere (an upload that
+// stopped before it began) used to read "On our server" like the ones that work, in another colour.
 function Delivery({ video }) {
   const { t } = useAdminLanguage();
-  const local = video.catalog?.source === 'local' || (!video.provider_id && video.catalog);
-  if (!local) return <span className="chip chip-role">{t('video.deliveryProvider')}</span>;
+  if (!isLocal(video)) return <span className="chip chip-role">{t('video.deliveryProvider')}</span>;
   const status = video.catalog?.local_status;
+  if (!status || status === 'interrupted') {
+    return <span className="chip chip-unpublished" title={t('video.deliveryMissingHint')}>{t('video.deliveryMissing')}</span>;
+  }
   const tone = status === 'ready' ? 'published' : status === 'failed' ? 'unpublished' : 'draft';
   return (
     <span className={`chip chip-${tone}`} title={video.catalog?.local_error || ''}>
-      {t('video.deliveryLocal')}{status && status !== 'ready' ? ` · ${t(`videoUpload.status.${status}`)}` : ''}
+      {`${t('video.deliveryLocal')} (${t(`videoUpload.status.${status}`)})`}
     </span>
   );
 }
 
+// VdoCipher's own word on the file. It has none about a video on our server, where this said
+// "Unknown" beside a video that was working.
 function ProviderState({ video }) {
   const { t } = useAdminLanguage();
+  if (isLocal(video)) return null;
   const status = String(video.status || '').toLowerCase();
   return <span className={`chip chip-${status || 'unknown'}`}>{status ? t(`video.providerStatus.${status}`) : t('video.providerStatus.unknown')}</span>;
 }
@@ -110,27 +121,50 @@ function detailRows(video, language, t) {
   ];
 }
 
-function VideoDetailsDialog({ video, onClose, onDeleted }) {
+// Deleting takes the packaged files with it, so it is worth one confirmation naming the video.
+// A video in a course is not offered that question: the answer names the courses to detach it
+// from. The server refuses the same, and anything a purchase or a learner's progress depends on.
+function useVideoDelete(onDeleted) {
   const { language, t } = useAdminLanguage();
-  const [deleting, setDeleting] = useState(false);
-  const title = titleFor(video, language);
-  const catalogId = video.catalog?.id;
-
-  // Deleting takes the packaged files with it, so it is worth one confirmation naming
-  // the video. The server still refuses anything a course or a purchase depends on.
-  const remove = async () => {
-    if (!catalogId || !await confirmDialog(t('video.deleteConfirm').replace('{title}', title))) return;
-    setDeleting(true);
+  const [deleting, setDeleting] = useState(null);
+  const inUse = (names) => toast.error(names?.length ? `${t('video.deleteInCourses')} ${names.join(language === 'en' ? ', ' : '، ')}` : t('video.deleteInUse'));
+  const remove = async (video) => {
+    const id = video.catalog?.id;
+    if (!id || deleting) return false;
+    const courses = video.catalog.courses || [];
+    if (courses.length) { inUse(courses.map((course) => localized(course, 'title', 'title_en', language))); return false; }
+    if (!await confirmDialog(t('video.deleteConfirm').replace('{title}', titleFor(video, language)))) return false;
+    setDeleting(id);
     try {
-      await api.videoDelete(catalogId);
+      await api.videoDelete(id);
       toast.success(t('video.deleted'));
-      onDeleted?.(catalogId);
-      onClose();
+      onDeleted?.(id);
+      return true;
     } catch (error) {
-      toast.error(error.data?.error === 'video_in_use' ? t('video.deleteInUse') : t('errors.generic'));
-      setDeleting(false);
+      if (error.data?.error === 'video_in_use') inUse(error.data.courses);
+      else toast.error(t('errors.generic'));
+      return false;
+    } finally {
+      setDeleting(null);
     }
   };
+  return { remove, deleting };
+}
+
+function DeleteButton({ video, remove, deleting }) {
+  const { language, t } = useAdminLanguage();
+  if (!video.catalog?.id) return null;
+  return (
+    <button className="icon-button video-delete" type="button" disabled={deleting === video.catalog.id} title={t('common.delete')} aria-label={`${t('common.delete')} ${titleFor(video, language)}`} onClick={() => remove(video)}>
+      <Trash2 size={16} />
+    </button>
+  );
+}
+
+function VideoDetailsDialog({ video, onClose, remove, deleting }) {
+  const { language, t } = useAdminLanguage();
+  const title = titleFor(video, language);
+  const catalogId = video.catalog?.id;
   const description = localized(video.catalog, 'description', 'description_en', language) || video.description || '';
   return (
     <div className="video-detail-overlay" role="presentation" onMouseDown={onClose}>
@@ -161,8 +195,8 @@ function VideoDetailsDialog({ video, onClose, onDeleted }) {
         <div className="video-detail-actions">
           <Link className="btn btn-filled btn-sm" to={editTarget(video)}><Edit3 size={15} /> {t('video.editMetadata')}</Link>
           {catalogId && (
-            <button className="btn btn-error btn-sm" type="button" disabled={deleting} onClick={remove}>
-              <Trash2 size={15} /> {deleting ? t('video.deleting') : t('common.delete')}
+            <button className="btn btn-error btn-sm" type="button" disabled={deleting === catalogId} onClick={async () => { if (await remove(video)) onClose(); }}>
+              <Trash2 size={15} /> {deleting === catalogId ? t('video.deleting') : t('common.delete')}
             </button>
           )}
         </div>
@@ -189,14 +223,15 @@ export function VideoViewSwitcher({ view, onChange }) {
 export default function VideoViews({ view, videos, onDeleted }) {
   const { language, t } = useAdminLanguage();
   const [selected, setSelected] = useState(null);
+  const { remove, deleting } = useVideoDelete(onDeleted);
   const open = (video) => (event) => {
     event.preventDefault();
     setSelected(video);
   };
   const detail = selected
-    ? <VideoDetailsDialog video={selected} onClose={() => setSelected(null)} onDeleted={onDeleted} />
+    ? <VideoDetailsDialog video={selected} onClose={() => setSelected(null)} remove={remove} deleting={deleting} />
     : null;
-  if (view === 'table') return <>{detail}<div className="video-table-scroll" data-testid="video-table-scroll"><table className="table video-table" data-testid="video-table"><thead><tr><th>{t('video.title')}</th><th>{t('video.providerId')}</th><th>{t('video.uploadDate')}</th><th>{t('video.delivery')}</th><th>{t('video.providerState')}</th><th>{t('video.publication')}</th><th>{t('video.duration')}</th><th>{t('catalog.category')}</th><th>{t('catalog.accessType')}</th><th>{t('video.assignments')}</th><th>{t('video.plays')}</th></tr></thead><tbody>{videos.map((video) => <tr key={video.id}><td><VideoOpenButton video={video} className="video-title-button" onClick={open(video)}>{titleFor(video, language)}</VideoOpenButton></td><td dir="ltr"><ProviderId video={video} /></td><td>{video.uploaded_at || t('video.notAvailable')}</td><td><Delivery video={video} /></td><td><ProviderState video={video} /></td><td><Publication video={video} /></td><td><Duration video={video} /></td><td>{categoryFor(video, language) || t('video.notAvailable')}</td><td>{video.catalog?.access_type ? t(`catalog.access.${video.catalog.access_type}`) : t('video.notAvailable')}</td><td><Assignments video={video} names /></td><td><Plays video={video} /></td></tr>)}{!videos.length && <tr><td colSpan="11" className="empty">{t('video.empty')}</td></tr>}</tbody></table></div></>;
-  if (view === 'list') return <>{detail}<div className="video-list" data-testid="video-list">{videos.map((video) => <VideoOpenButton key={video.id} video={video} onClick={open(video)}><article className="video-list-row"><Poster video={video} /><div><strong>{titleFor(video, language)}</strong><small dir="ltr"><ProviderId video={video} /></small><Metadata video={video} compact /></div><div className="video-row-chips"><Delivery video={video} /><ProviderState video={video} /></div></article></VideoOpenButton>)}{!videos.length && <div className="empty">{t('video.empty')}</div>}</div></>;
-  return <>{detail}<div className="video-grid" data-testid="video-grid">{videos.map((video) => <VideoOpenButton key={video.id} video={video} onClick={open(video)}><article className="video-card"><Poster video={video} /><div className="video-card-body"><strong>{titleFor(video, language)}</strong><small dir="ltr"><ProviderId video={video} /></small><div className="video-row-chips"><Delivery video={video} /><ProviderState video={video} /></div><Metadata video={video} /></div></article></VideoOpenButton>)}{!videos.length && <div className="empty">{t('video.empty')}</div>}</div></>;
+  if (view === 'table') return <>{detail}<div className="video-table-scroll" data-testid="video-table-scroll"><table className="table video-table" data-testid="video-table"><thead><tr><th>{t('video.title')}</th><th>{t('video.providerId')}</th><th>{t('video.uploadDate')}</th><th>{t('video.delivery')}</th><th>{t('video.providerState')}</th><th>{t('video.publication')}</th><th>{t('video.duration')}</th><th>{t('catalog.category')}</th><th>{t('catalog.accessType')}</th><th>{t('video.assignments')}</th><th>{t('video.plays')}</th><th>{t('common.delete')}</th></tr></thead><tbody>{videos.map((video) => <tr key={video.id}><td><VideoOpenButton video={video} className="video-title-button" onClick={open(video)}>{titleFor(video, language)}</VideoOpenButton></td><td dir="ltr"><ProviderId video={video} /></td><td>{video.uploaded_at || t('video.notAvailable')}</td><td><Delivery video={video} /></td><td><ProviderState video={video} /></td><td><Publication video={video} /></td><td><Duration video={video} /></td><td>{categoryFor(video, language) || t('video.notAvailable')}</td><td>{video.catalog?.access_type ? t(`catalog.access.${video.catalog.access_type}`) : t('video.notAvailable')}</td><td><Assignments video={video} names /></td><td><Plays video={video} /></td><td><DeleteButton video={video} remove={remove} deleting={deleting} /></td></tr>)}{!videos.length && <tr><td colSpan="12" className="empty">{t('video.empty')}</td></tr>}</tbody></table></div></>;
+  if (view === 'list') return <>{detail}<div className="video-list" data-testid="video-list">{videos.map((video) => <div key={video.id} className="video-item"><VideoOpenButton video={video} onClick={open(video)}><article className="video-list-row"><Poster video={video} /><div><strong>{titleFor(video, language)}</strong><small dir="ltr"><ProviderId video={video} /></small><Metadata video={video} compact /></div><div className="video-row-chips"><Delivery video={video} /><ProviderState video={video} /></div></article></VideoOpenButton><DeleteButton video={video} remove={remove} deleting={deleting} /></div>)}{!videos.length && <div className="empty">{t('video.empty')}</div>}</div></>;
+  return <>{detail}<div className="video-grid" data-testid="video-grid">{videos.map((video) => <div key={video.id} className="video-item"><VideoOpenButton video={video} onClick={open(video)}><article className="video-card"><Poster video={video} /><div className="video-card-body"><strong>{titleFor(video, language)}</strong><small dir="ltr"><ProviderId video={video} /></small><div className="video-row-chips"><Delivery video={video} /><ProviderState video={video} /></div><Metadata video={video} /></div></article></VideoOpenButton><DeleteButton video={video} remove={remove} deleting={deleting} /></div>)}{!videos.length && <div className="empty">{t('video.empty')}</div>}</div></>;
 }

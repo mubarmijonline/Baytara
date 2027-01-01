@@ -1,9 +1,10 @@
 import { ArrowLeft, Eye, FolderInput, Save, Trash2, Upload } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { confirmDialog } from '../dialog.jsx';
 import { toast } from '../toast.jsx';
+import { askAboutLecture } from '../courseAccess.js';
 import { ACCESS_TYPES, localizedCatalogValue, providerReady, usdPayload } from '../catalog.js';
 import VideoFolderTree from '../components/VideoFolderTree.jsx';
 import ThumbnailPicker from '../components/ThumbnailPicker.jsx';
@@ -208,6 +209,8 @@ export default function VideoEditor({ routeParams, searchParams, setSearchParams
   const [categories, setCategories] = useState([]);
   const [instructors, setInstructors] = useState([]);
   const [courses, setCourses] = useState([]);
+  // What the server has, to know whether a save changes who may watch.
+  const saved = useRef(null);
   const [dropped, setDropped] = useState(0);
   const [provider, setProvider] = useState(null);
   const [providerOnly, setProviderOnly] = useState(false);
@@ -339,6 +342,7 @@ export default function VideoEditor({ routeParams, searchParams, setSearchParams
       try {
         const result = await api.video(videoId);
         const video = result.video;
+        set(() => { saved.current = { access_type: video.access_type, course_ids: (video.courses || []).map((course) => course.id) }; });
         set(() => setForm({ ...emptyForm, ...video, category_id: video.category?.id || '', instructor_id: video.instructor?.id || video.instructor_id || '', price: String(video.price ?? 0), price_usd: video.price_usd ?? '', access_days: video.access_days ?? '', duration_minutes: video.duration_minutes ?? '', course_ids: (video.courses || []).map((course) => course.id) }));
         if (video.vdocipher_video_id) await loadProvider(video.vdocipher_video_id, video);
       } catch (error) {
@@ -439,7 +443,22 @@ export default function VideoEditor({ routeParams, searchParams, setSearchParams
       if (providerOnly) {
         const result = await api.vdocipherImport({ ...payloadWithProvider(form, provider, true), video_id: providerId });
         navigate(`/videos/${result.video.id}`);
-      } else { await api.videoUpdate(videoId, payloadWithProvider(form, provider)); await api.videoCoursesSet(videoId, form.course_ids); }
+      } else {
+        // Ask about each course this would leave with a different setting, before saving anything.
+        const before = saved.current;
+        const whole = [];
+        for (const course of courses.filter((item) => form.course_ids.includes(item.id))) {
+          if (before && before.access_type === form.access_type && before.course_ids.includes(course.id)) continue;
+          const answer = await askAboutLecture({ course, title: form.title, access: form.access_type, t, language });
+          if (!answer) return;
+          if (answer === 'course') whole.push(course.id);
+        }
+        await api.videoUpdate(videoId, payloadWithProvider(form, provider));
+        await api.videoCoursesSet(videoId, form.course_ids);
+        for (const id of whole) await api.courseAccessAlign(id, form.access_type);
+        saved.current = { access_type: form.access_type, course_ids: form.course_ids };
+        if (whole.length) toast.success(t('access.saved'));
+      }
     } catch (error) { setLocalError(saveFailure(error)); } finally { setPhase('idle'); }
   };
   const saveProvider = async () => {

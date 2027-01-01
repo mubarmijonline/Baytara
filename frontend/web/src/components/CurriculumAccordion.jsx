@@ -6,7 +6,7 @@ import { useI18n } from '../lib/i18n.jsx';
 // Curriculum units. Shared by the course page and the lesson player's sidebar, which is
 // why selection is a callback rather than a hardcoded navigate.
 export default function CurriculumAccordion({
-  modules = [], onSelect, activeId = null, doneIds = {}, dense = false,
+  modules = [], onSelect, activeId = null, doneIds = {}, dense = false, vetPreviews = false,
 }) {
   const { t } = useI18n();
   // The unit holding the active lesson opens first; otherwise the first unit does.
@@ -78,6 +78,11 @@ export default function CurriculumAccordion({
                           {done ? <Check size={15} strokeWidth={3} /> : <Play size={13} fill="currentColor" />}
                         </span>
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{video.title}</span>
+                        {vetPreviews && video.access_type === 'vet_free' && (
+                          <span style={{ background: '#e9f0fa', color: '#2b6cb0', fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6, flex: 'none' }}>
+                            {t('access.vet_free')}
+                          </span>
+                        )}
                         {video.access_type === 'free' && (
                           <span style={{ background: '#e8f4ee', color: '#1a7f4b', fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6, flex: 'none' }}>
                             {t('course.preview')}

@@ -24,7 +24,7 @@ from ...services.catalog_access import (
 )
 from ...utils import slugify
 from flask_jwt_extended import get_jwt_identity
-from ...services import device_swaps, exam_authoring, exam_import, kashier, promo as promo_service, push, usd_rate, vdocipher_admin, vet_verification, video_poster
+from ...services import access_alignment, device_swaps, exam_authoring, exam_import, kashier, promo as promo_service, push, usd_rate, vdocipher_admin, vet_verification, video_poster
 from ...services.account_deletion import delete_account
 from ...services.settlement import SETTLED, cancel_enrollment
 from ...services.vdocipher_admin import VdoCipherAdminError
@@ -1698,7 +1698,9 @@ def _delete_catalog_video(video_id):
         or LessonProgress.query.filter_by(lesson_id=video_id).count()
     )
     if has_dependencies:
-        return jsonify(error="video_in_use"), 409
+        # Named, so the admin knows where to detach it rather than hunting for it.
+        courses = [row.course.title for row in video.course_assignments]
+        return jsonify(error="video_in_use", courses=courses), 409
     # A self-hosted video owns files on disk. Dropping only the row would leave its
     # packaged HLS behind, counted by the storage card and served to nobody.
     from ...services import local_video
@@ -2142,6 +2144,52 @@ def course_video_module(cid, vid):
     row.module_id = module_id
     db.session.commit()
     return jsonify(ok=True, video_id=vid, module_id=module_id)
+
+
+@bp.get("/courses/<int:cid>/access")
+@require_role("admin")
+def course_access_check(cid):
+    """Which lectures would not match the course if it were set to `access_type`."""
+    course = db.session.get(Course, cid)
+    if not course:
+        return jsonify(error="not_found"), 404
+    access_type = request.args.get("access_type") or course.access_type
+    if access_type not in ACCESS_TYPES:
+        return jsonify(error="invalid_access_type"), 422
+    return jsonify(lectures=access_alignment.differing(course, access_type))
+
+
+@bp.post("/courses/<int:cid>/access")
+@require_role("admin")
+def course_access_align(cid):
+    """One setting for the course and its lectures together."""
+    course = db.session.get(Course, cid)
+    if not course:
+        return jsonify(error="not_found"), 404
+    try:
+        changed, left = access_alignment.align(course, (request.get_json() or {}).get("access_type"))
+    except CatalogValidationError as exc:
+        db.session.rollback()
+        return jsonify(error="catalog_validation_failed", errors=list(exc.errors)), 422
+    db.session.commit()
+    return jsonify(course=course.to_dict(), changed=changed, left=left)
+
+
+@bp.put("/courses/<int:cid>/videos/<int:vid>/access")
+@require_role("admin")
+def course_video_access(cid, vid):
+    """Who may watch one lecture, set from the course page: a free preview, or back again."""
+    course = db.session.get(Course, cid)
+    row = CourseVideo.query.filter_by(course_id=cid, video_id=vid).first()
+    if not course or not row:
+        return jsonify(error="not_found"), 404
+    try:
+        access_alignment.set_lecture(row.video, (request.get_json() or {}).get("access_type"), course)
+    except CatalogValidationError as exc:
+        db.session.rollback()
+        return jsonify(error="catalog_validation_failed", errors=list(exc.errors)), 422
+    db.session.commit()
+    return jsonify(video=_video_dict(row.video))
 
 
 @bp.post("/courses/<int:cid>/videos/reorder")

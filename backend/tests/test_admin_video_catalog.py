@@ -12,6 +12,7 @@ from app.config import BaseConfig
 from app.extensions import db
 from app.models import Category, Course, CourseModule, CourseVideo, Lesson, User
 from app.security import hash_password
+from app.services.catalog_access import video_access
 
 
 @pytest.fixture
@@ -246,6 +247,7 @@ def test_catalog_lists_paginated_filtered_videos_and_protects_dependencies(admin
     blocked = admin_client.delete(f"/api/v1/admin/videos/{matching['id']}")
     assert blocked.status_code == 409
     assert blocked.get_json()["error"] == "video_in_use"
+    assert len(blocked.get_json()["courses"]) == 1   # the admin is told which course holds it
     legacy_blocked = admin_client.delete(f"/api/v1/admin/lessons/{matching['id']}")
     assert legacy_blocked.status_code == 409
     assert legacy_blocked.get_json()["error"] == "video_in_use"
@@ -661,3 +663,78 @@ def test_a_section_or_presenter_that_is_named_still_has_to_exist(admin_client, c
     })
     assert refused.status_code == 422
     assert "invalid_instructor" in refused.get_json()["errors"]
+
+
+# ------------------- a course and its lectures agree on who may watch -------------------
+
+def _course_with(app, catalog_data, access_type, lectures, price=0):
+    """Course one at `access_type`, holding (title, access_type, source) lectures. Returns ids."""
+    course_id = catalog_data["courses"][0]
+    with app.app_context():
+        course = db.session.get(Course, course_id)
+        course.access_type, course.price, course.category_id = access_type, price, catalog_data["category_id"]
+        ids = []
+        for position, (title, access, source) in enumerate(lectures):
+            lecture = Lesson(title=title, access_type=access, source=source, status="published",
+                             price=price if access in ("baytarian", "general") else 0,
+                             local_status="ready" if source == "local" else None)
+            db.session.add(lecture)
+            db.session.flush()
+            db.session.add(CourseVideo(course_id=course_id, video_id=lecture.id, position=position))
+            ids.append(lecture.id)
+        db.session.commit()
+    return course_id, ids
+
+
+def test_a_free_course_and_its_lectures_are_closed_to_vets_together(app, admin_client, catalog_data):
+    course_id, (intro, lecture) = _course_with(
+        app, catalog_data, "free", [("Intro", "free", "local"), ("Lecture", "vet_free", "local")])
+
+    check = admin_client.get(f"/api/v1/admin/courses/{course_id}/access").get_json()
+    assert [row["id"] for row in check["lectures"]] == [lecture]
+
+    done = admin_client.post(f"/api/v1/admin/courses/{course_id}/access", json={"access_type": "vet_free"})
+    assert done.status_code == 200, done.get_json()
+    assert done.get_json()["changed"] == [intro] and done.get_json()["left"] == []
+    with app.app_context():
+        assert db.session.get(Course, course_id).access_type == "vet_free"
+        assert {db.session.get(Lesson, i).access_type for i in (intro, lecture)} == {"vet_free"}
+
+
+def test_matching_never_gives_a_paid_lecture_away_or_sells_one_without_drm(app, admin_client, catalog_data):
+    course_id, (paid, local, hosted) = _course_with(
+        app, catalog_data, "baytarian",
+        [("Paid", "baytarian", "vdocipher"), ("Local", "free", "local"), ("Hosted", "vet_free", "vdocipher")], price=900)
+
+    up = admin_client.post(f"/api/v1/admin/courses/{course_id}/access", json={"access_type": "baytarian"}).get_json()
+    assert up["changed"] == [hosted] and up["left"] == [local]
+    down = admin_client.post(f"/api/v1/admin/courses/{course_id}/access", json={"access_type": "vet_free"}).get_json()
+    assert down["changed"] == [local]
+    with app.app_context():
+        assert db.session.get(Lesson, paid).access_type == "baytarian"
+        assert db.session.get(Lesson, hosted).price == 900
+
+    assert admin_client.post(f"/api/v1/admin/courses/{course_id}/access", json={"access_type": "x"}).status_code == 422
+
+
+def test_the_first_lecture_of_a_paid_course_opens_and_closes_in_one_step(app, admin_client, catalog_data):
+    course_id, (first, second, local) = _course_with(
+        app, catalog_data, "baytarian",
+        [("First", "baytarian", "vdocipher"), ("Second", "baytarian", "vdocipher"), ("Ours", "free", "local")], price=900)
+    url = f"/api/v1/admin/courses/{course_id}/videos/{first}/access"
+
+    for access in ("vet_free", "free"):
+        opened = admin_client.put(url, json={"access_type": access})
+        assert opened.status_code == 200 and opened.get_json()["video"]["access_type"] == access
+    with app.app_context():
+        assert video_access(None, db.session.get(Lesson, first)) == (True, None)
+        assert not video_access(None, db.session.get(Lesson, second))[0]
+
+    closed = admin_client.put(url, json={"access_type": "baytarian"})   # no price typed
+    assert closed.status_code == 200, closed.get_json()
+    with app.app_context():
+        lecture = db.session.get(Lesson, first)
+        assert lecture.price == 900 and not video_access(None, lecture)[0]
+    refused = admin_client.put(url.replace(f"/{first}/", f"/{local}/"), json={"access_type": "baytarian"})
+    assert refused.status_code == 422 and refused.get_json()["errors"] == ["paid_requires_vdocipher"]
+    assert admin_client.put(f"/api/v1/admin/courses/{course_id}/videos/999999/access", json={"access_type": "free"}).status_code == 404

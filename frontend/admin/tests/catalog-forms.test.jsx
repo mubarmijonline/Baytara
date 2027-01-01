@@ -136,7 +136,7 @@ it('assigns, uploads, removes, drags, and orders reusable videos only inside the
   expect(firstRow).toBeTruthy();
   expect(firstRow.querySelector('img')).toHaveAttribute('src', 'https://media.test/first.jpg');
   expect(within(firstRow).getByText(/2 min/)).toBeVisible();
-  expect(within(firstRow).getByText('Free for everyone')).toHaveClass('chip');
+  expect(within(firstRow).getByLabelText('Who can watch: First exam')).toHaveValue('free');
 
   await user.click(screen.getByRole('button', { name: 'Move First exam down' }));
   await waitFor(() => {

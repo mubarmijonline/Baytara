@@ -416,6 +416,10 @@ body:has(.login-card) { background: radial-gradient(1200px 520px at 50% -10%, #e
 .video-table-scroll { overflow-x: auto; }
 .video-table { min-width: 980px; }
 .video-table td { vertical-align: middle; }
+.video-item { position: relative; min-width: 0; }
+.video-item .video-delete { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; background: var(--surface); box-shadow: 0 2px 8px rgba(20,30,66,.18); }
+.video-item .video-list-row { padding-inline-end: 60px; }
+.video-delete { color: var(--error); }
 .video-title-button { color: var(--primary); font-weight: 800; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .video-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 14px; color: var(--muted); font-size: 13px; }
 .video-error { margin: 0 0 12px; }
@@ -508,7 +512,13 @@ body:has(.login-card) { background: radial-gradient(1200px 520px at 50% -10%, #e
 .ordered-video-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ordered-video-meta > span { display: inline-flex; align-items: center; gap: 4px; }
 .ordered-video-meta .chip, .catalog-selector small .chip { color: var(--on-primary-container); font-size: 11px; }
-.ordered-video-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.access-select { width: auto; max-width: 100%; min-height: 32px; padding-block: 4px; padding-inline: 12px 30px; border: 1px solid var(--primary); border-radius: 999px; background-color: var(--surface); color: var(--primary); font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.access-note { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; padding: 14px 16px; border: 1px solid #ecd9a4; border-radius: 12px; background: #fdf8ea; }
+.access-note ul { margin: 6px 0 0; padding-inline-start: 18px; font-size: 13px; }
+.choice-detail { margin: -6px 0 16px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+.choice-items { max-height: 240px; margin: 0 0 16px; padding-inline-start: 18px; overflow-y: auto; font-size: 13.5px; line-height: 1.8; }
+.choice-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.ordered-video-actions { grid-column: 3 / -1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .empty.compact { padding: 24px 0; }
 .taxonomy-create { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) auto; align-items: end; gap: 10px; margin-bottom: 16px; }
 .taxonomy-create .field { margin-bottom: 0; }

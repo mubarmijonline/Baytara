@@ -975,3 +975,32 @@ it('offers the free lectures among the sections, and says what leaving them mean
   expect(screen.getByText(/now free for everyone/)).toBeVisible();
   expect(screen.queryByLabelText('Specialty (optional)')).toBeNull();
 });
+
+it('says which videos work and which never received a file, and deletes from the row', async () => {
+  const working = { id: 'catalog-1', provider_id: null, title: 'Works', catalog: { id: 1, title: 'Works', source: 'local', local_status: 'ready', courses: [{ id: 5, title: 'Dawara One' }] } };
+  const empty = { id: 'catalog-2', provider_id: null, title: 'Empty', catalog: { id: 2, title: 'Empty', source: 'vdocipher', local_status: null, courses: [] } };
+  const deleted = vi.fn();
+  const removals = [];
+  vi.stubGlobal('fetch', vi.fn((input, options = {}) => {
+    if (options.method === 'DELETE') removals.push(String(input));
+    return Promise.resolve(new Response('{"deleted": 2}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+  }));
+  const user = userEvent.setup();
+  for (const view of ['grid', 'list', 'table']) {
+    const shown = render(<MemoryRouter><LanguageProvider><VideoViews view={view} videos={[working, empty]} onDeleted={deleted} /><DialogHost /></LanguageProvider></MemoryRouter>);
+    expect(screen.getByText('Our server (Ready)')).toHaveClass('chip-published');
+    expect(screen.getByText('Upload incomplete: no file')).toHaveClass('chip-unpublished');
+    expect(screen.queryByText('Unknown')).toBeNull();
+    // In a course: refused before any question, and nothing is sent.
+    await user.click(screen.getByRole('button', { name: 'Delete Works' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    shown.unmount();
+  }
+  expect(removals).toEqual([]);
+  render(<MemoryRouter><LanguageProvider><VideoViews view="grid" videos={[working, empty]} onDeleted={deleted} /><DialogHost /></LanguageProvider></MemoryRouter>);
+  await user.click(screen.getByRole('button', { name: 'Delete Empty' }));
+  await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(deleted).toHaveBeenCalledWith(2));
+  expect(removals).toHaveLength(1);
+  expect(removals[0]).toMatch(/\/admin\/videos\/2$/);
+});

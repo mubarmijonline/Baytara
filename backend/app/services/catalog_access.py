@@ -225,8 +225,11 @@ def video_access(user, video):
 
     # A course with no fee is watched, not joined: there is no enrollment to look for,
     # so belonging to one is enough on its own. The audience rule still applies —
-    # vet_free costs nothing but is still instructors only.
-    if course_ids:
+    # vet_free costs nothing but is still for verified vets only, and that holds for the
+    # video as much as for the course: a lecture marked for verified vets stays theirs
+    # inside a course that is free for everyone.
+    vets_only = audience_error(user, video.access_type) == "needs_baytarian"
+    if course_ids and not vets_only:
         from ..models.catalog import Course as _Course
 
         free_courses = _Course.query.filter(

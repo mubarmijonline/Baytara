@@ -62,6 +62,11 @@ What verification unlocks, by access tier:
 - A verified vet is never offered a price or a buy button on a general item; they are told the
   tier is for non-vets.
 - A non-vet looking at vet-only content is told to verify, not asked to pay.
+- A course and each lecture in it carry a tier of their own. A lecture for verified vets is closed
+  to everyone else even inside a course that is free for all, and an admin who makes the two differ
+  is asked whether the whole course should follow. Anything that teaches is for verified vets;
+  "Free" is for promotional clips and short excerpts (client, 2027-01-01).
+- One lecture of a paid course can be opened as a free preview, for everyone or for verified vets.
 
 ### Instructor
 - Uses the instructor portal only. Sees and edits only their own courses, units, lessons,

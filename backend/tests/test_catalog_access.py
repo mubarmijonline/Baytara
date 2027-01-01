@@ -296,6 +296,30 @@ def test_associated_videos_fall_back_to_their_own_access_type_without_course_gra
         assert video_access(student, paid_video) == (False, "not_entitled")
 
 
+def test_a_course_free_for_all_does_not_open_a_lecture_kept_for_verified_vets(catalog_app):
+    with catalog_app.app_context():
+        student = User(name="S", email="free-course-s@example.test", password_hash="x")
+        vet = User(name="V", email="free-course-v@example.test", password_hash="x", is_baytarian=True)
+        instructor = User(name="I", email="free-course-i@example.test", password_hash="x", role="instructor")
+        db.session.add_all([student, vet, instructor])
+        db.session.flush()
+        course = Course(title="Free for all", slug="free-for-all", access_type="free", status="published",
+                        instructor_id=instructor.id)
+        db.session.add(course)
+        db.session.flush()
+        lecture = Lesson(title="Lecture", access_type="vet_free", status="published", source="local", local_status="ready")
+        intro = Lesson(title="Intro", access_type="free", status="published", source="local", local_status="ready")
+        db.session.add_all([lecture, intro])
+        db.session.flush()
+        db.session.add_all([CourseVideo(course_id=course.id, video_id=v.id) for v in (lecture, intro)])
+        db.session.commit()
+
+        assert video_access(student, lecture) == (False, "needs_baytarian")
+        assert video_access(None, lecture) == (False, "needs_baytarian")
+        assert video_access(vet, lecture) == (True, None)
+        assert video_access(student, intro) == (True, None)
+
+
 def test_reusable_video_progress_and_completion_are_scoped_to_each_course(catalog_app):
     with catalog_app.app_context():
         category = Category(name="Equine", slug="equine-progress")
