@@ -1,12 +1,13 @@
 import { useCallback, useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Activity, Bell, LayoutDashboard, LogOut, Menu, Search, User, UserCog, X } from 'lucide-react';
+import { Activity, Bell, Download, LayoutDashboard, LogOut, Menu, Search, User, UserCog, X } from 'lucide-react';
 import { colors, gradients, layout } from '../theme/tokens.js';
 import { auth } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useI18n } from '../lib/i18n.jsx';
 import { useDismissable } from '../lib/useDismissable.js';
 import { useSiteSettings } from '../lib/site-settings.jsx';
+import { devicePlatform, PLAY_URL } from '../pages/AppDownload.jsx';
 
 function UserMenu() {
   const navigate = useNavigate();
@@ -141,6 +142,18 @@ function NotificationBell() {
   );
 }
 
+
+/** "Get the app" in the phone header (client, 2027-01-01): the only one a phone had was at the
+ *  very bottom of the home page. Android goes straight to the store; anything else gets /app,
+ *  which says what there is for that device. Shown by global.css on phone widths only. */
+function AppLink({ className, onNavigate, size, label }) {
+  const inner = <><Download size={size} strokeWidth={2.4} aria-hidden="true" /><span>{label}</span></>;
+  return devicePlatform() === 'android' ? (
+    <a className={className} href={PLAY_URL} target="_blank" rel="noopener noreferrer" aria-label={label} onClick={onNavigate}>{inner}</a>
+  ) : (
+    <Link className={className} to="/app" aria-label={label} onClick={onNavigate}>{inner}</Link>
+  );
+}
 
 // One list drives both the desktop bar and the mobile drawer — they used to drift.
 const NAV = [
@@ -293,7 +306,7 @@ export default function Header() {
             {NAV.map(([to, key]) => navItem(to, t(key)))}
           </nav>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginInlineStart: 'auto', flex: 'none' }}>
+          <div className="site-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 12, marginInlineStart: 'auto', flex: 'none' }}>
             <button
               className="hide-sm"
               aria-label={t('nav.search')}
@@ -345,6 +358,9 @@ export default function Header() {
             >
               {t('common.enroll')}
             </button>
+            {pathname !== '/app' && (
+              <AppLink className={`header-app${user ? ' is-signed-in' : ''}`} size={17} label={t('common.getApp')} />
+            )}
             {user && <NotificationBell />}
             {user && <UserMenu />}
             <button
@@ -387,6 +403,7 @@ export default function Header() {
               <span>{t('nav.sonar')}</span>
               <em>{t('sonar.promo.badge')}</em>
             </a>
+            <AppLink className="drawer-app" size={18} label={t('common.getApp')} onNavigate={() => setMenuOpen(false)} />
             {NAV.map(([to, label]) => (
               <span
                 key={to}
