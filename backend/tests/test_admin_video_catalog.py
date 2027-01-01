@@ -735,6 +735,6 @@ def test_the_first_lecture_of_a_paid_course_opens_and_closes_in_one_step(app, ad
     with app.app_context():
         lecture = db.session.get(Lesson, first)
         assert lecture.price == 900 and not video_access(None, lecture)[0]
-    refused = admin_client.put(url.replace(f"/{first}/", f"/{local}/"), json={"access_type": "baytarian"})
+    refused = admin_client.put(f"/api/v1/admin/courses/{course_id}/videos/{local}/access", json={"access_type": "baytarian"})
     assert refused.status_code == 422 and refused.get_json()["errors"] == ["paid_requires_vdocipher"]
     assert admin_client.put(f"/api/v1/admin/courses/{course_id}/videos/999999/access", json={"access_type": "free"}).status_code == 404
