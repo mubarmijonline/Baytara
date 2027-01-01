@@ -70,6 +70,23 @@ def register_cli(app):
         for outcome, ids in changed.items():
             click.echo(f"{outcome}: {', '.join(str(i) for i in ids)}")
 
+    @app.cli.command("video-traffic")
+    @click.option("--logs", "log_dir", default="/var/log/nginx", show_default=True, help="Folder holding access.log.")
+    @click.option("--all", "everything", is_flag=True, help="Read every kept log, not just the last two days.")
+    @click.option("--history", type=click.Path(exists=True, dir_okay=False),
+                  help="Once: fill the days before nginx's logs from the API's own log.")
+    def video_traffic_command(log_dir, everything, history):
+        """Add up what was sent for self-hosted videos. Run by deploy/baytara-traffic.timer."""
+        from .services import video_traffic
+
+        try:
+            changed = video_traffic.read_nginx(log_dir, everything)
+        except OSError as error:
+            raise click.ClickException(f"nginx's log could not be read: {error}") from error
+        if history:
+            changed += video_traffic.read_history(history)
+        click.echo(f"video traffic: {changed} days updated")
+
     @app.cli.command("refresh-egypt-networks")
     @click.argument("registry_file", type=click.Path(exists=True, dir_okay=False))
     def refresh_egypt_networks(registry_file):

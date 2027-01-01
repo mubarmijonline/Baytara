@@ -1,0 +1,9 @@
+[Unit]
+Description=Read nginx's log for video traffic every ten minutes
+
+[Timer]
+# On the fives: the logs rotate at midnight, and this must not read them while they move.
+OnCalendar=*:5/10
+
+[Install]
+WantedBy=timers.target

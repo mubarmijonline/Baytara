@@ -23,6 +23,7 @@ import Videos from './pages/Videos.jsx';
 import VideoEditor from './pages/VideoEditor.jsx';
 import VideoUpload from './pages/VideoUpload.jsx';
 import VideoReports from './pages/VideoReports.jsx';
+import VideoTraffic from './pages/VideoTraffic.jsx';
 
 const sectionRoutes = [
   ['dashboard', Dashboard],
@@ -40,6 +41,7 @@ const sectionRoutes = [
   ['videos/upload', VideoUpload],
   ['videos/:videoId', VideoEditor],
   ['video-reports', VideoReports],
+  ['video-traffic', VideoTraffic],
   ['video-reports/:sessionId', VideoReports],
   ['bundles', Bundles],
   ['bundles/new', Bundles],

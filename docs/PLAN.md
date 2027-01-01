@@ -6,6 +6,11 @@ This file holds the plan for the work currently in flight.
 
 ---
 
+## Milestone 68: video traffic page in the admin
+
+See `docs/milestones/68-video-traffic.md`: bytes of our own videos from nginx's log, priced at
+Google's rate plus the service percent.
+
 ## Milestone 66: quality names
 
 See `docs/milestones/66-quality-names.md`: `SecureVdoPlayer.jsx`, `qualityLabels`.

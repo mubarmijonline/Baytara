@@ -485,6 +485,9 @@ body:has(.login-card) { background: radial-gradient(1200px 520px at 50% -10%, #e
 .catalog-form-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 .table-scroll { width: 100%; overflow-x: auto; }
 .table-scroll .table { min-width: 860px; }
+.table-scroll .traffic-table { min-width: 0; }
+.traffic-table td:first-child { overflow-wrap: anywhere; }
+.traffic-table td:not(:first-child) { white-space: nowrap; }
 .bundle-content-grid, .course-content-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .catalog-search { width: 100%; min-height: 40px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font: inherit; color: var(--text); background: var(--surface); }
 .catalog-selector { display: grid; gap: 6px; max-height: 330px; overflow-y: auto; margin-bottom: 12px; }
@@ -537,7 +540,7 @@ body:has(.login-card) { background: radial-gradient(1200px 520px at 50% -10%, #e
 }
 
 /* ---- video security reports ---- */
-.video-report-page { min-width: 0; display: grid; gap: 16px; }
+.video-report-page { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .report-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 0; padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(135deg, #fff, var(--primary-container)); }
 .report-header h2 { margin-bottom: 4px; }
 .report-header p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }

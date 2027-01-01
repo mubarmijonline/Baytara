@@ -15,13 +15,15 @@ FLASK_APP=wsgi.py .venv/bin/flask db upgrade
 
 echo "==> install units, restart API"
 for unit in baytara-backend.service baytara-payments.service baytara-payments.timer \
-            baytara-payments-daily.service baytara-payments-daily.timer baytara-db-firewall.service; do
+            baytara-payments-daily.service baytara-payments-daily.timer baytara-db-firewall.service \
+            baytara-traffic.service baytara-traffic.timer; do
   sudo install -m 644 "$ROOT/deploy/$unit" "/etc/systemd/system/$unit"
 done
 sudo install -m 644 "$ROOT/deploy/baytara-logrotate.conf" /etc/logrotate.d/baytara
 sudo systemctl daemon-reload
 sudo systemctl restart baytara-backend
-sudo systemctl enable --now baytara-db-firewall.service baytara-payments.timer baytara-payments-daily.timer
+sudo systemctl enable --now baytara-db-firewall.service baytara-payments.timer baytara-payments-daily.timer \
+  baytara-traffic.timer
 
 echo "==> build + publish main site"
 cd "$ROOT/frontend/web"

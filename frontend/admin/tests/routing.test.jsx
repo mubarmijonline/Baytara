@@ -33,6 +33,7 @@ const NAV_DESTINATIONS = [
   { path: '/admin/articles', link: /مكتبة بيطرة|baytara library/i, heading: /مكتبة بيطرة|baytara library/i },
   { path: '/admin/users', link: /المستخدمون|users/i, heading: /المستخدمون|users/i },
   { path: '/admin/messages', link: /الرسائل|messages/i, heading: /الرسائل|messages/i },
+  { path: '/admin/video-traffic', link: /ترافيك الفيديو|video traffic/i, heading: /ترافيك الفيديو|video traffic/i },
   { path: '/admin/settings', link: /إعدادات الموقع|site settings/i, heading: /إعدادات الموقع|site settings/i },
 ];
 
@@ -99,6 +100,7 @@ beforeEach(() => {
     if (url.includes('/admin/baytarian-requests')) return json({ requests: [] });
     if (url.includes('/admin/videos')) return json({ videos: [] });
     if (url.includes('/admin/video-reports/summary')) return json({ attempts: 0, successful: 0, active: 0, unique_viewers: 0, watch_seconds: 0, completion_rate: 0, denied: 0, failures: 0 });
+    if (url.includes('/admin/video-reports/traffic')) return json({ month: '2027-01', bytes: 0, charge_usd: 0, charge_egp: 0, viewers: 0, months: [], videos: [], students: [] });
     if (url.includes('/admin/video-reports/sessions')) return json({ sessions: [], total: 0, page: 1, per_page: 25, pages: 0 });
     if (url.includes('/admin/courses')) return json({ courses: [] });
     if (url.includes('/admin/users')) return json({ users: [] });

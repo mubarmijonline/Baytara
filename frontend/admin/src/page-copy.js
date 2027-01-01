@@ -92,6 +92,15 @@ const COPY = {
       noCourses: 'لا دورات لهذا المدرّب.', empty: 'لا مدرّبين بعد — أضِف مدرّباً من المستخدمين.',
       courseError: 'تعذّر تحميل الدورة', coursesError: 'تعذّر تحميل الدورات',
     },
+    videoTraffic: {
+      heading: 'ترافيك الفيديو', subtitle: 'الترافيك الخاص بالفيديوهات المرفوعة على سيرفرنا فقط، بدون VdoCipher.',
+      refresh: 'تحديث', loading: 'جارٍ التحميل…', loadError: 'تعذّر تحميل الترافيك.', empty: 'لا يوجد ترافيك مسجّل بعد.',
+      stale: 'الأرقام لم تتحدّث منذ أكثر من ساعة.', traffic: 'الترافيك', amount: 'المبلغ', amountDue: 'المبلغ المستحق (شامل رسوم الخدمة)',
+      egp: 'جنيه', atRate: 'بسعر الدولار اليوم', viewers: 'المشاهدون', estimated: 'تقديري', month: 'الشهر', months: 'كل الشهور',
+      google: 'تكلفة Google', percent: 'نسبتنا', onlyYou: 'هذا السطر لا يظهر لباقي المديرين.', noPercent: 'لم تُضبط نسبة الخدمة بعد، لذلك لا يظهر مبلغ.',
+      byVideo: 'حسب الفيديو', byStudent: 'حسب الطالب', name: 'الاسم', deletedVideo: 'فيديو محذوف', deletedUser: 'حساب محذوف',
+      note: 'الشهور التقديرية محسوبة من حجم الملفات وليس من الترافيك الفعلي.',
+    },
     videoReports: {
       heading: 'مراقبة الفيديو', subtitle: 'تقارير الأمان والمشاهدة لكل جلسات فيديو بيطرة.',
       detailHeading: 'جلسة المشاهدة', back: 'العودة إلى التقارير', refresh: 'تحديث', export: 'تصدير CSV', view: 'عرض',
@@ -302,6 +311,15 @@ const COPY = {
       enrolled: 'enrolled', noModules: 'No modules', noLessons: 'No lessons', video: 'Video', noVideo: 'No video',
       noCourses: 'No courses for this instructor.', empty: 'No instructors yet — add one from Users.',
       courseError: 'Unable to load course', coursesError: 'Unable to load courses',
+    },
+    videoTraffic: {
+      heading: 'Video traffic', subtitle: 'Traffic of the videos uploaded to our own server only, without VdoCipher.',
+      refresh: 'Refresh', loading: 'Loading…', loadError: 'Unable to load the traffic.', empty: 'No traffic recorded yet.',
+      stale: 'These figures have not been updated for more than an hour.', traffic: 'Traffic', amount: 'Amount', amountDue: 'Amount due (includes the service fee)',
+      egp: 'EGP', atRate: "At today's dollar rate,", viewers: 'Viewers', estimated: 'estimate', month: 'Month', months: 'All months',
+      google: 'Google cost', percent: 'our percent', onlyYou: 'The other admins do not see this line.', noPercent: 'The service percent is not set yet, so no amount is shown.',
+      byVideo: 'By video', byStudent: 'By student', name: 'Name', deletedVideo: 'Deleted video', deletedUser: 'Deleted account',
+      note: 'Estimated months are worked out from file sizes, not from what was really sent.',
     },
     videoReports: {
       heading: 'Video monitoring', subtitle: 'Security and viewing reports for every Baytara video session.',

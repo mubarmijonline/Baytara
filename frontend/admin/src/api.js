@@ -95,6 +95,7 @@ export const api = {
   // Disk taken by self-hosted video. Its own call: it walks the filesystem, and the
   // dashboard counters should not wait on that.
   storage: () => req('/admin/storage'),
+  videoTraffic: (month) => req('/admin/video-reports/traffic' + qs({ month })),
 
   // users
   users: (params) => req('/admin/users' + qs(params)),

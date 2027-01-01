@@ -149,3 +149,19 @@ class VideoPlaybackEvent(db.Model):
             "metadata": self.details or {},
             "created_at": _iso(self.created_at),
         }
+
+
+class VideoTrafficDay(db.Model):
+    """Bytes this server sent for one self-hosted video to one viewer in one day.
+
+    Filled from nginx's log by services/video_traffic.py. Plain ids, not foreign keys: the bytes
+    were sent and are billed even after the video or the account is gone."""
+
+    __tablename__ = "video_traffic_days"
+
+    day = db.Column(db.Date, primary_key=True)
+    lesson_id = db.Column(db.Integer, primary_key=True, autoincrement=False)
+    user_id = db.Column(db.Integer, primary_key=True, autoincrement=False)
+    bytes = db.Column(db.BigInteger, nullable=False)
+    # Counted from file sizes, not from what was really sent (days before nginx's logs).
+    estimated = db.Column(db.Boolean, nullable=False, default=False, server_default=db.text("false"))

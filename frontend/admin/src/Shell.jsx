@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BadgeCheck, BarChart3, BookOpen, Boxes, CircleUserRound, ClipboardList, FolderTree, Gauge, GraduationCap, Languages, Library, LogOut, Mail, Menu, Newspaper, PanelLeftClose, PanelLeftOpen, Route as RouteIcon, Search, Settings, Star, Tags, TicketPercent, Upload, UserCheck, X } from 'lucide-react';
+import { Activity, BadgeCheck, BarChart3, BookOpen, Boxes, CircleUserRound, ClipboardList, FolderTree, Gauge, GraduationCap, Languages, Library, LogOut, Mail, Menu, Newspaper, PanelLeftClose, PanelLeftOpen, Route as RouteIcon, Search, Settings, Star, Tags, TicketPercent, Upload, UserCheck, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ADMIN_DATA_CHANGED_EVENT } from './admin-data-events.js';
 import { ADMIN_STATS_CHANGED_EVENT } from './admin-stats.js';
@@ -37,6 +37,7 @@ const NAV_GROUPS = [
   ]],
   ['nav.group.system', [
     ['video-reports', 'nav.videoReports', BarChart3],
+    ['video-traffic', 'nav.videoTraffic', Activity],
     ['settings', 'nav.settings', Settings],
   ]],
 ];

@@ -1,0 +1,15 @@
+[Unit]
+Description=Baytara: add up what the self-hosted videos sent (admin, Video traffic)
+After=docker.service
+
+[Service]
+Type=oneshot
+User=ahmeddiab
+Group=ahmeddiab
+# nginx writes its logs for the adm group.
+SupplementaryGroups=adm
+WorkingDirectory=/development/projects/baytara/backend
+EnvironmentFile=-/development/projects/baytara/backend/.env
+ExecStart=/development/projects/baytara/backend/.venv/bin/flask --app app:create_app video-traffic
+Nice=15
+TimeoutStartSec=300

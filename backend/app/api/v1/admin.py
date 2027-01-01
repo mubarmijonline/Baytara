@@ -24,7 +24,7 @@ from ...services.catalog_access import (
 )
 from ...utils import slugify
 from flask_jwt_extended import get_jwt_identity
-from ...services import access_alignment, device_swaps, exam_authoring, exam_import, kashier, promo as promo_service, push, usd_rate, vdocipher_admin, vet_verification, video_poster
+from ...services import access_alignment, device_swaps, exam_authoring, exam_import, kashier, promo as promo_service, push, usd_rate, vdocipher_admin, vet_verification, video_poster, video_traffic
 from ...services.account_deletion import delete_account
 from ...services.settlement import SETTLED, cancel_enrollment
 from ...services.vdocipher_admin import VdoCipherAdminError
@@ -2530,6 +2530,7 @@ def settings_put():
     # The daily rate is the server's own record. The settings page sends every key back, and
     # an old page would otherwise overwrite today's rate with the one it loaded.
     data.pop(usd_rate.AUTO_KEY, None)
+    data.pop(video_traffic.READ_KEY, None)
     for key in data:
         if key.startswith("secret_kashier_") and isinstance(data[key], str):
             data[key] = data[key].strip()  # pasted with a line break, a key signs nothing

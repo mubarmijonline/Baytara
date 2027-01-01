@@ -39,8 +39,10 @@ def issue_token(lesson_id, user_id, session_public_id):
     return f"{payload}.{signature}"
 
 
-def verify_token(token, lesson_id):
-    """Return the payload dict when the token is valid for this video, else None."""
+def verify_token(token, lesson_id, allow_expired=False):
+    """Return the payload dict when the token is valid for this video, else None.
+
+    `allow_expired` is for reading old log lines (services/video_traffic.py), never for serving."""
     if not token:
         return None
     parts = token.split(".")
@@ -54,7 +56,7 @@ def verify_token(token, lesson_id):
     if str(lesson_id) != video:
         return None
     try:
-        if int(expires) < int(time.time()):
+        if not allow_expired and int(expires) < int(time.time()):
             return None
     except ValueError:
         return None

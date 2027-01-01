@@ -303,7 +303,8 @@ Sidebar in four groups with a quick search on Ctrl/Cmd+K; drawer on phones; Arab
   role, enable or disable, delete; device change requests approve or decline), instructors (enable, video
   permission switches), reviews (publish, hide, delete).
 - **System:** video monitoring (every playback attempt and refusal with reason, device and
-  address; suspicious events; export), site settings (all public copy, contact details, socials,
+  address; suspicious events; export), video traffic (what our own stored videos sent each month, by
+  video and student, and the amount due for it), site settings (all public copy, contact details, socials,
   testimonials, business page, and integrations: gateway keys and test or live mode, protected
   video host key, and the playback policy switches).
 

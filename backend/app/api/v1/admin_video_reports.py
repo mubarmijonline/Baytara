@@ -2,11 +2,13 @@ import csv
 import io
 from datetime import date, datetime, time, timedelta, timezone
 
-from flask import Blueprint, Response, jsonify, request
+from flask import Blueprint, Response, current_app, jsonify, request
+from flask_jwt_extended import get_jwt_identity
 
 from ...extensions import db
 from ...models import PLAYBACK_SESSION_STATUSES, VideoPlaybackSession
 from ...security import require_role
+from ...services import video_traffic
 from ...services.catalog_access import ACCESS_TYPES
 from ...services.video_monitoring import OPEN_SESSION_STATUSES, mark_stale_sessions_abandoned
 
@@ -234,3 +236,18 @@ def export_csv():
     response.headers["Content-Disposition"] = "attachment; filename=baytara-video-report.csv"
     response.headers["X-Export-Limit"] = str(EXPORT_LIMIT)
     return response
+
+
+@bp.get("/traffic")
+@require_role("admin")
+def traffic():
+    """What our own videos sent this month and the amount due. How the amount is made up goes
+    only to the accounts in VIDEO_TRAFFIC_OWNERS."""
+    month = request.args.get("month") or None
+    if month:
+        try:
+            datetime.strptime(month, "%Y-%m")
+        except ValueError as exc:
+            raise ReportQueryError("invalid_month") from exc
+    owner = int(get_jwt_identity()) in current_app.config["VIDEO_TRAFFIC_OWNERS"]
+    return jsonify(video_traffic.report(month, parts=owner))

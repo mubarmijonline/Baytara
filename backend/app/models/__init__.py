@@ -29,6 +29,7 @@ from .video_monitoring import (
     PLAYBACK_EVENT_TYPES,
     PLAYBACK_SESSION_STATUSES,
     VideoPlaybackEvent,
+    VideoTrafficDay,
     VideoPlaybackSession,
 )
 
@@ -42,5 +43,5 @@ __all__ = [
     "PASS_PERCENT_DEFAULT", "grade", "passed_attempt",
     "Enrollment", "LessonProgress", "VideoEntitlement", "InstapayAccount", "InstapayPayment",
     "Payment", "PromoCode", "Setting", "Article", "Book", "ContactMessage", "Notification", "push_notification",
-    "SonarExam", "PLAYBACK_EVENT_TYPES", "PLAYBACK_SESSION_STATUSES", "VideoPlaybackEvent", "VideoPlaybackSession",
+    "SonarExam", "PLAYBACK_EVENT_TYPES", "PLAYBACK_SESSION_STATUSES", "VideoPlaybackEvent", "VideoPlaybackSession", "VideoTrafficDay",
 ]
