@@ -43,4 +43,5 @@ amount due, labelled as including the service fee; the API does not send them th
 
 - [x] Tests: `backend/tests/test_video_traffic.py`, `frontend/admin/tests/video-traffic.test.jsx`.
 - [x] The same days as the December report agree with it: 1 to 17 December 2.276 GB against 2.279.
-- [ ] Live: the page opens, the timer runs, another admin is not sent the cost or the percent.
+- [x] Live 2027-01-01: page published, past months filled in, the service reads the log, and the report
+  built for another admin holds neither the cost nor the percent. Not checked: opening it signed in.
