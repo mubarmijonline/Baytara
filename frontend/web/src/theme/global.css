@@ -1366,3 +1366,10 @@ a.app-badge:focus-visible { outline: 3px solid #E9BE43; outline-offset: 3px; }
   .header-app { padding: 0 9px; gap: 5px; font-size: 13px; }
   .header-app.is-signed-in { display: none; }
 }
+
+/* Quotes differ in length by a factor of six. In grid rows one long quote stretched its two
+   neighbours into mostly empty cards; in columns every card is as tall as its own words. */
+.testimonial-columns { columns: 3; column-gap: 20px; margin-bottom: -20px; }
+.testimonial-columns > * { break-inside: avoid; margin-bottom: 20px !important; }
+@media (max-width: 900px) { .testimonial-columns { columns: 2; } }
+@media (max-width: 640px) { .testimonial-columns { columns: 1; } }

@@ -371,10 +371,10 @@ function Testimonials() {
         </Container>
       )}
       {/* The brief asks for carousel transitions here; this section has never been a
-          carousel, it is a three-up grid. It gets the same arrival as the other rows
+          carousel, it is three columns, each as tall as its own quotes. It gets the same arrival as the other rows
           rather than a slider nobody asked to scroll. */}
       <Container className="home-section" style={{ padding: '46px 24px' }}>
-      <Stagger className="grid-3" style={{ gap: 20 }}>
+      <Stagger className="testimonial-columns">
         {items.map((item) => <TestimonialCard key={item.quote} item={item} />)}
       </Stagger>
       </Container>
